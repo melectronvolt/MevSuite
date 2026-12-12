@@ -100,7 +100,7 @@ Pour contrôler un changement d’import CSV, les trois autres logiciels de la s
 bash packaging/test-echanges.sh build/mevpix build/mevcine build/mevsono build/mevreg
 ```
 
-Le dernier résultat, `TestCore::imports_de_la_suite()`, indique si MeVReg a retrouvé les valeurs et les unités dans ces fichiers. [Essai d’échange entre logiciels](../packaging/test-echanges.sh)
+Le dernier résultat, `TestCore::imports_de_la_suite()`, indique si MeVReg a retrouvé les valeurs et les unités dans ces fichiers. Pour MeVSono, l’essai vérifie les deux parcours du guide en français et en anglais. Il importe le spectre déjà calculé, puis lit le signal temporel et recalcule son spectre. Le pic à 440 Hz doit réapparaître sans rééchantillonnage. [Essai d’échange entre logiciels](../packaging/test-echanges.sh)
 
 ## Interpréter un contrôle de la mémoire
 

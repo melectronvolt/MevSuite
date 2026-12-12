@@ -24,13 +24,18 @@ bool ligne_vide(const QStringList &cells)
 bool contient_mesure(const QStringList &row, Decimal decimal)
 {
     static const QStringList manquantes{u"absent"_s, u"absente"_s, u"na"_s, u"n/a"_s, u"nan"_s, u"—"_s, u"-"_s};
-    bool manque = false;
+    bool manque = false, autreTexte = false;
     for (const QString &cell : row) {
         if (nombre(cell, decimal))
             return true;
-        manque |= manquantes.contains(cell.toLower());
+        if (manquantes.contains(cell.toLower()))
+            manque = true;
+        else if (!cell.isEmpty())
+            autreTexte = true;
     }
-    return manque;
+    // « N/A » seul réserve une ligne vide. Dans « t;Na », les autres noms
+    // indiquent un en-tête, même si le symbole du sodium ressemble à « NA ».
+    return manque && !autreTexte;
 }
 
 /// Valeur la plus fréquente (la plus petite en cas d'égalité) ; 0 pour une liste vide.
@@ -106,24 +111,39 @@ QString texte_nombre(double v, bool decimalComma)
 {
     if (!std::isfinite(v))
         return {};
-    QString s = plus_court(v);
+    QString s = decimal_sans_exposant(v);
     if (decimalComma)
         s.replace(u'.', u',');
     return s;
 }
 
+/// Retrouver la paire extérieure de « flux (mol/(m²·s)) ».
+qsizetype debut_unite(const QString &texte)
+{
+    if (!texte.endsWith(u')') && !texte.endsWith(u']'))
+        return -1;
+    const QChar fermeture = texte.back();
+    const QChar ouverture = fermeture == u')' ? u'(' : u'[';
+    int profondeur = 0;
+    for (qsizetype i = texte.size() - 1; i >= 0; --i) {
+        if (texte[i] == fermeture)
+            ++profondeur;
+        else if (texte[i] == ouverture && --profondeur == 0)
+            return i;
+    }
+    return -1;
+}
+
 QString retire_crochets(QString unit)
 {
-    while (!unit.isEmpty() && (unit.startsWith(u'(') || unit.startsWith(u'[')))
-        unit.remove(0, 1);
-    while (!unit.isEmpty() && (unit.endsWith(u')') || unit.endsWith(u']')))
-        unit.chop(1);
-    return unit.trimmed();
+    while (debut_unite(unit) == 0)
+        unit = unit.mid(1, unit.size() - 2).trimmed();
+    return unit;
 }
 
 } // namespace
 
-QStringList lignes_texte(const QString &raw)
+static QStringList decoupe_texte(const QString &raw, bool collage)
 {
     QString text = raw;
     if (text.startsWith(QChar(0xfeff)))
@@ -176,9 +196,21 @@ QStringList lignes_texte(const QString &raw)
     } else {
         lines << cur;
     }
-    while (!lines.isEmpty() && lines.back().trimmed().isEmpty())
-        lines.removeLast();
+    if (collage) {
+        // Le tableur termine chaque rangée, y compris la dernière, par un
+        // retour à la ligne. Les autres rangées vides font partie de la sélection.
+        if (!lines.isEmpty() && lines.back().isEmpty())
+            lines.removeLast();
+    } else {
+        while (!lines.isEmpty() && lines.back().trimmed().isEmpty())
+            lines.removeLast();
+    }
     return lines;
+}
+
+QStringList lignes_texte(const QString &raw)
+{
+    return decoupe_texte(raw, false);
 }
 
 QStringList decoupe_ligne(const QString &line, QChar separator)
@@ -188,6 +220,14 @@ QStringList decoupe_ligne(const QString &line, QChar separator)
         for (const QString &c : line.split(QRegularExpression(u"\\s+"_s), Qt::SkipEmptyParts))
             out << retire_guillemets(c);
         return out.isEmpty() ? QStringList{QString()} : out;
+    }
+    // Les grands fichiers de mesures contiennent surtout des lignes numériques.
+    // Seules les lignes avec guillemets nécessitent une lecture caractère par caractère.
+    if (!line.contains(u'"')) {
+        QStringList cellules = line.split(separator, Qt::KeepEmptyParts);
+        for (QString &cellule : cellules)
+            cellule = cellule.trimmed();
+        return cellules;
     }
     QStringList out;
     QString cur;
@@ -226,9 +266,6 @@ ReadOptions detecte(const QStringList &lines, Decimal fallback)
 {
     ReadOptions o;
     o.separator = detecte_separateur(lines);
-    std::vector<QStringList> cells;
-    for (const QString &l : lines)
-        cells.push_back(decoupe_ligne(l, o.separator));
     // séparateur décimal : celui des nombres du fichier (la virgule ne peut pas servir deux fois)
     if (o.separator == u',') {
         o.decimal = Decimal::Point;
@@ -236,8 +273,10 @@ ReadOptions detecte(const QStringList &lines, Decimal fallback)
         static const QRegularExpression comma(u"^[+\\-−]?\\d+,\\d+([eE][+\\-−]?\\d+)?$"_s);
         static const QRegularExpression point(u"^[+\\-−]?\\d*\\.\\d+([eE][+\\-−]?\\d+)?$"_s);
         qsizetype commas = 0, points = 0;
-        for (size_t i = 0; i < cells.size() && i < 500; ++i)
-            for (const QString &c : cells[i]) {
+        // Détecter le format sur un échantillon, sans dupliquer tout le signal en mémoire.
+        const qsizetype echantillon = std::min<qsizetype>(lines.size(), 500);
+        for (qsizetype i = 0; i < echantillon; ++i)
+            for (const QString &c : decoupe_ligne(lines[i], o.separator)) {
                 const bool virgule = c.contains(u',');
                 if (!virgule && !c.contains(u'.'))
                     continue;
@@ -249,33 +288,31 @@ ReadOptions detecte(const QStringList &lines, Decimal fallback)
             }
         o.decimal = commas > points ? Decimal::Comma : points > commas ? Decimal::Point : fallback;
     }
-    // Une mesure suffit à identifier une rangée de données, même si sa voisine est illisible.
-    int first = -1;
-    for (size_t i = 0; i < cells.size(); ++i)
-        if (contient_mesure(cells[i], o.decimal)) {
-            first = static_cast<int>(i);
-            break;
+    // La première mesure peut se trouver au-delà de l'échantillon. Seules les deux
+    // dernières lignes non vides qui la précèdent servent à lire les noms et unités.
+    int precedente = -1, derniere = -1;
+    for (int i = 0; i < lines.size(); ++i) {
+        const auto cellules = decoupe_ligne(lines[i], o.separator);
+        if (ligne_vide(cellules))
+            continue;
+        if (!contient_mesure(cellules, o.decimal)) {
+            precedente = derniere;
+            derniere = i;
+            continue;
         }
-    if (first < 0)
-        return o;
-    o.firstLine = first;
-    // en-têtes : la dernière ligne non vide avant les valeurs donne les noms, ou l'avant-dernière
-    // si la dernière ressemble à une ligne d'unités
-    std::vector<int> before;
-    for (int i = 0; i < first; ++i)
-        if (!ligne_vide(cells[static_cast<size_t>(i)]))
-            before.push_back(i);
-    if (before.size() == 1) {
-        o.nameLine = before.front();
-    } else if (before.size() >= 2) {
-        const QStringList &last = cells[static_cast<size_t>(before.back())];
-        const bool units = std::all_of(last.begin(), last.end(), [](const QString &c) { return c.size() <= 8 && !c.contains(u' '); });
-        if (units) {
-            o.nameLine = before[before.size() - 2];
-            o.unitLine = before.back();
-        } else {
-            o.nameLine = before.back();
+        o.firstLine = i;
+        o.nameLine = derniere;
+        if (precedente >= 0) {
+            const auto entete = decoupe_ligne(lines[derniere], o.separator);
+            const bool unites = std::all_of(entete.begin(), entete.end(), [](const QString &c) {
+                return (c.size() <= 8 && !c.contains(u' ')) || c.contains(u'/') || c.contains(u'·');
+            });
+            if (unites) {
+                o.nameLine = precedente;
+                o.unitLine = derniere;
+            }
         }
+        break;
     }
     return o;
 }
@@ -287,6 +324,9 @@ static Reading lit_tableau(const QStringList &lines, const ReadOptions &o, bool 
     const QStringList names = cellsOf(o.nameLine), units = cellsOf(o.unitLine);
     std::vector<QStringList> data;
     std::vector<int> widths;
+    data.reserve(lines.size());
+    widths.reserve(lines.size());
+    out.rows.reserve(lines.size());
     for (int i = std::max(0, o.firstLine); i < lines.size(); ++i) {
         if (i == o.nameLine || i == o.unitLine)
             continue;
@@ -343,8 +383,11 @@ Reading lit(const QStringList &lines, const ReadOptions &o)
 
 Reading lit_collage(const QString &text)
 {
-    const QStringList lines = lignes_texte(text);
+    const QStringList lines = decoupe_texte(text, true);
     auto options = detecte(lines);
+    options.firstLine = std::max(options.nameLine, options.unitLine) + 1;
+    if (text.contains(u'\t') && text.trimmed().isEmpty())
+        options.separator = u'\t';
     options.skipEmpty = false;
     // Les dimensions du rectangle copié sont conservées, même pour une colonne vide.
     return lit_tableau(lines, options, true);
@@ -353,17 +396,9 @@ Reading lit_collage(const QString &text)
 std::pair<QString, QString> decoupe_en_tete(const QString &cell)
 {
     const QString c = cell.trimmed();
-    for (auto [open, close] : {std::make_pair(u'(', u')'), std::make_pair(u'[', u']')}) {
-        if (c.endsWith(close)) {
-            const qsizetype i = c.lastIndexOf(open);
-            if (i >= 0) {
-                const QString name = c.left(i).trimmed();
-                const QString unit = c.mid(i + 1, c.size() - i - 2).trimmed();
-                if (!name.isEmpty())
-                    return {name, unit};
-            }
-        }
-    }
+    const qsizetype i = debut_unite(c);
+    if (i > 0)
+        return {c.left(i).trimmed(), c.mid(i + 1, c.size() - i - 2).trimmed()};
     const qsizetype k = c.indexOf(u" / "_s);
     if (k >= 0)
         return {c.left(k).trimmed(), c.mid(k + 3).trimmed()};

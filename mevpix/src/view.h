@@ -79,8 +79,12 @@ private:
 void dessine_segment(QPainter &painter, QPointF a, QPointF b, const QColor &color, bool handles, double scale);
 /// Bande de moyennage autour de la ligne de coupe (en coordonnées écran).
 void dessine_bande(QPainter &painter, QPointF a, QPointF b, QPointF halfWidth, QColor color);
-/// Texte sur fond sombre semi-transparent, centré horizontalement au-dessus de `pos`, dans la police
-/// de l'interface ; `name` : nom d'un curseur (demi-gras).
-void dessine_etiquette(QPainter &painter, QPointF pos, const QString &text, const QColor &color, double scale, bool name = false);
-/// Position écran conseillée pour l'étiquette d'un segment : au milieu, décalée sur le côté.
-QPointF ancre_etiquette(const VueImage &view, const Segment &seg, double scale);
+struct EtiquetteImage {
+    QPointF ancre; ///< Milieu du segment ou position du curseur, dans les coordonnées du dessin.
+    QString texte;
+    QColor couleur;
+    bool curseur = false;
+};
+
+/// Dessiner après tous les segments pour garder les textes lisibles, à l'écran comme sur le PNG.
+void dessine_etiquettes(QPainter &dessin, QSize cadre, double echelle, const std::vector<EtiquetteImage> &etiquettes);

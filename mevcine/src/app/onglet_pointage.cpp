@@ -974,11 +974,7 @@ ControlesPointage::ControlesPointage(App &app, QWidget *parent)
     m_ips = new QLabel(this);
     m_saisie_ips = new QLineEdit(this);
     m_saisie_ips->setMaximumWidth(QFontMetrics(m_saisie_ips->font()).horizontalAdvance(u"0000,000"_s) + 16);
-    connect(m_saisie_ips, &QLineEdit::textEdited, this, [this](const QString &t) {
-        m_app.saisie_cadence = t;
-        m_app.controle_cadence();
-        m_app.rafraichit();
-    });
+    m_app.relie_saisie_cadence(m_saisie_ips);
     ligne_ips->addWidget(m_ips);
     ligne_ips->addWidget(m_saisie_ips);
     ligne_ips->addStretch(1);

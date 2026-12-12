@@ -96,6 +96,12 @@ la durée du film sont deux valeurs différentes. Dans la vidéo de test à cade
 l’image 119 commence à **4,30 s** et reste affichée jusqu’à **4,33 s**. Si la prise de vue a
 été faite au ralenti, la cadence de capture choisie par l’élève sert à retrouver la durée du mouvement.
 
+Un arrêt sur la dernière image peut aussi fausser la cadence moyenne du fichier. Prenons dix
+images à 25 images/s. Les neuf intervalles entre la première et la dernière image durent ensemble
+0,36 s. Si la dernière reste affichée une seconde, la durée totale atteint 1,36 s. MeVCine retrouve
+la cadence en divisant 9 par 0,36 et garde les dix images. L’essai `video_derniere_image_prolongee`
+compare chacune d’elles à celle du film d’origine.
+
 À l’ouverture, MeVCine demande une seule image. À partir de la deuxième, il prépare un petit lot
 pour les clics suivants. La limite porte sur les pixels que FFmpeg peut envoyer d’avance.
 Le cache, dans `LecteurVideo`, garde séparément les images déjà consultées pour qu’un retour en
@@ -119,6 +125,9 @@ fonctionnent dans un terminal Linux ou MSYS2/UCRT64 sous Windows.
 
 ```sh
 ./build/mevcine_tests decodage_par_lots video_cadence_variable
+./build/mevcine_tests video_derniere_image_prolongee dates_voisines_dans_les_exports projet_reglages_incoherents
+QT_QPA_PLATFORM=offscreen ./build/mevcine_tests_interface cadence_validee_a_la_fin_de_la_saisie
+QT_QPA_PLATFORM=offscreen ./build/mevcine_tests_interface confirmation_apres_ajout_extension fermeture_immediate_apres_erreur_ouverture
 QT_QPA_PLATFORM=offscreen ./build/mevcine_tests_interface enregistrer_entre_deux_objets
 QT_QPA_PLATFORM=offscreen ./build/mevcine_tests_interface recuperer_deux_seances_du_meme_film
 ```

@@ -23,6 +23,7 @@
 #include <QTemporaryDir>
 #include <QTest>
 
+#include <algorithm>
 #include <cmath>
 #include <limits>
 #include <numbers>
@@ -1123,7 +1124,9 @@ private Q_SLOTS:
         QCOMPARE(ws.usages(u).size(), size_t(1));
         QVERIFY(ws.renomme_grandeur(x, u"pos"_s).isEmpty());
         QCOMPARE(*ws.doc.obtient(v)->formula, u"deriv(pos, t)"_s);
-        QCOMPARE(ws.graphs[0].plots[0].fits[0].kind.expression, u"a*t + b*pos*0"_s);
+        // À droite du signe égal implicite, seul t est une mesure du modèle.
+        // Le x de cette expression est un coefficient libre, distinct de l'ordonnée.
+        QCOMPARE(ws.graphs[0].plots[0].fits[0].kind.expression, u"a*t + b*x*0"_s);
         ws.supprime_grandeur(x);
         QVERIFY(std::find(ws.tables[0].columns.begin(), ws.tables[0].columns.end(), x) == ws.tables[0].columns.end());
         QVERIFY(ws.graphs[0].plots[0].curves.empty());
@@ -1256,7 +1259,8 @@ private Q_SLOTS:
         if (dest.isEmpty())
             QSKIP("Lancé avec les exports des trois logiciels par packaging/test-echanges.sh");
         const QStringList noms{u"profil-fr.csv"_s, u"profil-en.csv"_s, u"trajectoire.csv"_s,
-                               u"spectre-fr.csv"_s, u"spectre-en.csv"_s};
+                               u"spectre-fr.csv"_s, u"spectre-en.csv"_s,
+                               u"extrait-fr.csv"_s, u"extrait-en.csv"_s};
         for (const QString &nom : noms) {
             QFile f(QDir(dest).filePath(nom));
             QVERIFY(f.open(QIODevice::ReadOnly));
@@ -1277,6 +1281,23 @@ private Q_SLOTS:
                 QCOMPARE(doc.valeurs(ids[1]).back(), 0.4);
                 QCOMPARE(doc.valeurs(ids[1]).size(), size_t(4));
                 QCOMPARE(doc.valeurs(ids[3]).size(), size_t(3));
+            } else if (nom.startsWith(u"extrait")) {
+                // TP du diapason : le CSV du signal doit donner 440 Hz sans rééchantillonnage.
+                QCOMPARE(ids.size(), size_t(2));
+                QCOMPARE(doc.obtient(ids[0])->unit, u"s"_s);
+                const auto &temps = doc.valeurs(ids[0]);
+                const auto &signal = doc.valeurs(ids[1]);
+                QCOMPARE(temps.size(), size_t(4410));
+                QCOMPARE(signal.size(), temps.size());
+                QString erreur;
+                const auto spectre = fft::spectre_amplitude(temps, signal, {}, &erreur);
+                QVERIFY2(spectre, qPrintable(erreur));
+                const auto &amplitudes = spectre->amplitude;
+                const auto pic = std::max_element(amplitudes.begin(), amplitudes.end());
+                QVERIFY(pic != amplitudes.end());
+                const size_t indice = static_cast<size_t>(pic - amplitudes.begin());
+                QVERIFY(std::abs(spectre->freq[indice] - 440.0) < 0.001);
+                QVERIFY(std::abs(*pic - 0.5) < 0.001);
             } else {
                 QCOMPARE(ids.size(), size_t(3));
                 QCOMPARE(doc.obtient(ids[0])->unit, u"Hz"_s);
@@ -1286,6 +1307,19 @@ private Q_SLOTS:
                 QVERIFY(doc.valeurs(ids[1])[10] > 0.4);
             }
         }
+    }
+
+    void csv_entete_apres_cinq_cents_lignes()
+    {
+        QStringList lignes(510, QString());
+        lignes << u"t;U"_s << u"s;V"_s << QString() << u"0;1"_s << u"1;2"_s;
+        const auto options = csv::detecte(lignes);
+        QCOMPARE(options.nameLine, 510);
+        QCOMPARE(options.unitLine, 511);
+        QCOMPARE(options.firstLine, 513);
+        const auto lecture = csv::lit(lignes, options);
+        QCOMPARE(lecture.columns.size(), size_t(2));
+        QCOMPARE(lecture.columns[1].values, (std::vector<double>{1, 2}));
     }
 
     void csv_francais()
@@ -1802,6 +1836,167 @@ np.testing.assert_equal(xm, [17, 18])
         maj_modeles(empty, Document{});
         QVERIFY(!empty.fits[0].result);
         QVERIFY(resout(empty, Document{}, NumberStyle{}).series.empty());
+    }
+
+    void renommage_modele_personnel()
+    {
+        Seance ws;
+        auto &doc = ws.doc;
+        const auto x = *doc.ajoute_experimentale(u"x"_s, {}, {0, 1, 2, 3});
+        const auto y = *doc.ajoute_experimentale(u"y"_s, {}, {4, 6, 8, 10});
+        const auto autre = *doc.ajoute_experimentale(u"a"_s, {}, {8, 8, 9, 10});
+        Plot &p = ws.graphe_modifiable(ws.ajoute_graphe())->plots.front();
+        p.ajoute_courbe(x, y);
+        p.fits.push_back(FitSpec::fabrique({fit::ModelKind::User, 3, u"y = a*x+b"_s}, x, y, PALETTE[0]));
+        auto &f = p.fits.front();
+        maj_modeles(p, doc);
+        QVERIFY(f.result);
+        const auto avant = *f.result;
+        QCOMPARE(f.paramNames, (QStringList{u"a"_s, u"b"_s}));
+        QVERIFY(ws.renomme_grandeur(autre, u"b"_s).isEmpty());
+        maj_modeles(p, doc);
+        QCOMPARE(f.kind.expression, u"y = a*x+b"_s);
+        QCOMPARE(f.result->params, avant.params);
+        QCOMPARE(f.result->r2, avant.r2);
+
+        QVERIFY(!ws.renomme_grandeur(x, u"a"_s).isEmpty());
+        QCOMPARE(doc.nom(x), u"x"_s);
+        QVERIFY(ws.renomme_grandeur(x, u"t"_s).isEmpty());
+        QVERIFY(ws.renomme_grandeur(y, u"U"_s).isEmpty());
+        QCOMPARE(f.kind.expression, u"U = a*t+b"_s);
+        ws.supprime_grandeur(autre);
+        const auto a = *doc.ajoute_parametre(u"a"_s, {}, 3);
+        maj_modeles(p, doc);
+        QVERIFY(f.result);
+        const auto contraint = *f.result;
+        QCOMPARE(f.paramNames, QStringList{u"b"_s});
+        QVERIFY(!ws.renomme_parametre(a, u"b"_s).isEmpty());
+        QCOMPARE(doc.parametre(a)->name, u"a"_s);
+        QVERIFY(ws.renomme_parametre(a, u"k"_s).isEmpty());
+        maj_modeles(p, doc);
+        QCOMPARE(f.kind.expression, u"U = k*t+b"_s);
+        QCOMPARE(f.paramNames, QStringList{u"b"_s});
+        QVERIFY(f.result);
+        QCOMPARE(f.result->params, contraint.params);
+        QCOMPARE(f.result->r2, contraint.r2);
+    }
+
+    void suppression_de_e_et_constante_euler()
+    {
+        Seance ws;
+        auto &doc = ws.doc;
+        const auto epaisseur = *doc.ajoute_experimentale(u"e"_s, u"mm"_s, {1, 2, 3});
+        const auto doubleEpaisseur = *doc.ajoute_calculee(u"S"_s, u"mm"_s, u"2*e"_s);
+        const auto total = *doc.ajoute_calculee(u"T"_s, u"mm"_s, u"sum(S)"_s);
+        QCOMPARE(doc.valeurs(doubleEpaisseur), (std::vector<double>{2, 4, 6}));
+        ws.supprime_grandeur(epaisseur);
+        QVERIFY(!doc.obtient(doubleEpaisseur)->error.isEmpty());
+        QVERIFY(doc.valeurs(doubleEpaisseur).empty());
+        QVERIFY(!doc.obtient(total)->error.isEmpty());
+        auto relue = phy::charge(phy::enregistre(ws, QJsonValue()), nullptr);
+        QVERIFY(relue);
+        auto &copie = relue->seance.doc;
+        QVERIFY(!copie.obtient(doubleEpaisseur)->error.isEmpty());
+        QVERIFY(copie.valeurs(total).empty());
+        verifie_export(pyexport::exporte_script(relue->seance), u"assert S.size == T.size == 0"_s);
+
+        // Deux réparations possibles, rétablir la donnée ou saisir une nouvelle formule.
+        const auto e = *copie.ajoute_parametre(u"e"_s, u"mm"_s, 4);
+        QCOMPARE(copie.valeurs(doubleEpaisseur), std::vector<double>{8});
+        QVERIFY(!copie.obtient(doubleEpaisseur)->eSupprime);
+        copie.retire_parametre(e);
+        QVERIFY(copie.valeurs(doubleEpaisseur).empty());
+        QVERIFY(copie.definit_formule(doubleEpaisseur, u"2*exp(1)"_s).isEmpty());
+        QVERIFY(!copie.obtient(doubleEpaisseur)->eSupprime);
+        QCOMPARE(copie.valeurs(doubleEpaisseur).front(), 2 * std::numbers::e);
+
+        // Une ancienne séance peut employer intentionnellement « e » sans mesure de ce nom.
+        Seance ancienne;
+        const auto id = *ancienne.doc.ajoute_calculee(u"Y"_s, {}, u"2*e"_s);
+        const QByteArray fichier = phy::enregistre(ancienne, QJsonValue());
+        QVERIFY(!fichier.contains("missing_e"));
+        const auto lecture = phy::charge(fichier, nullptr);
+        QVERIFY(lecture);
+        QCOMPARE(lecture->seance.doc.valeurs(id).front(), 2 * std::numbers::e);
+    }
+
+    void collage_conserve_bords_vides()
+    {
+        for (const auto &fin : {u"\n"_s, u"\r\n"_s}) {
+            const auto lecture = csv::lit_collage(QStringList{u"\t"_s, u"1\t2"_s, u"3\t4"_s, u"\t"_s, {}}.join(fin));
+            QCOMPARE(lecture.columns.size(), 2U);
+            QCOMPARE(lecture.rows.size(), 4U);
+            QCOMPARE(lecture.badCells, 0);
+            for (const auto &colonne : lecture.columns) {
+                QVERIFY(std::isnan(colonne.values.front()));
+                QVERIFY(std::isnan(colonne.values.back()));
+            }
+            QCOMPARE(lecture.columns[0].values[1], 1.);
+            QCOMPARE(lecture.columns[1].values[2], 4.);
+        }
+        const auto avecNoms = csv::lit_collage(u"t (s)\tU (V)\n\t\n0\t1\n1\t2\n"_s);
+        QCOMPARE(avecNoms.rows.size(), 3U);
+        QCOMPARE(avecNoms.columns[0].name, u"t"_s);
+        QVERIFY(std::isnan(avecNoms.columns[1].values[0]));
+        QCOMPARE(avecNoms.columns[1].values[1], 1.);
+    }
+
+    void csv_unites_et_sodium()
+    {
+        Document doc;
+        const auto id = *doc.ajoute_experimentale(u"flux"_s, u"mol/(m²·s)"_s, {1, 2});
+        for (auto entete : {csv::ExportOptions::Header::NameUnit, csv::ExportOptions::Header::TwoLines}) {
+            auto options = csv::FRENCH;
+            options.header = entete;
+            const auto lecture = csv::analyse(csv::texte_export(doc, {id}, options), nullptr);
+            QVERIFY(lecture);
+            QCOMPARE(lecture->columns.front().name, u"flux"_s);
+            QCOMPARE(lecture->columns.front().unit, u"mol/(m²·s)"_s);
+        }
+        const auto sodium = csv::lit_collage(u"t;Na\n0;1\n1;2\n"_s);
+        QCOMPARE(sodium.badCells, 0);
+        QCOMPARE(sodium.columns[1].name, u"Na"_s);
+        QCOMPARE(sodium.columns[1].values, (std::vector<double>{1, 2}));
+    }
+
+    void export_unicode_et_puissance_negative()
+    {
+        Seance ws;
+        auto &doc = ws.doc;
+        const auto t = *doc.ajoute_experimentale(u"µ"_s, {}, {1, 2, 3});
+        doc.ajoute_experimentale(u"μ"_s, {}, {4, 5, 6});
+        const auto u = *doc.ajoute_experimentale(u"U₁"_s, {}, {0, 1, 2});
+        doc.ajoute_parametre(u"U1"_s, {}, 3.);
+        doc.ajoute_calculee(u"A"_s, {}, u"µ+μ"_s);
+        doc.ajoute_calculee(u"B"_s, {}, u"pow(10,-3)*U₁"_s);
+        doc.ajoute_calculee(u"C"_s, {}, u"U₁+U1"_s);
+        ws.graphe_modifiable(ws.ajoute_graphe())->plots.front().ajoute_courbe(t, u);
+        verifie_export(pyexport::exporte_script(ws), uR"PY(
+np.testing.assert_equal(A, [5, 7, 9])
+np.testing.assert_allclose(B, [0, 0.001, 0.002])
+np.testing.assert_equal(C, [3, 4, 5])
+x, y = plt.courbes["U₁"]
+np.testing.assert_equal(x, [1, 2, 3])
+np.testing.assert_equal(y, [0, 1, 2])
+)PY"_s);
+    }
+
+    void sommes_compensees()
+    {
+        Seance ws;
+        auto &doc = ws.doc;
+        const auto x = *doc.ajoute_experimentale(u"x"_s, {}, {1e16, 1, -1e16});
+        const auto s = *doc.ajoute_calculee(u"S"_s, {}, u"sum(x)"_s);
+        const auto m = *doc.ajoute_calculee(u"M"_s, {}, u"mean(x)"_s);
+        QCOMPARE(doc.valeurs(s).front(), 1.);
+        QCOMPARE(doc.valeurs(m).front(), stats::resume(doc.valeurs(x))->moyenne);
+        verifie_export(pyexport::exporte_script(ws), u"assert S == 1 and M == 1/3"_s);
+        doc.definit_valeurs(x, {-1e16, NAN, 1, 1e16});
+        QCOMPARE(doc.valeurs(s).front(), 1.);
+        QCOMPARE(doc.valeurs(m).front(), 1. / 3.);
+        doc.definit_valeurs(x, {});
+        QCOMPARE(doc.valeurs(s).front(), 0.);
+        QVERIFY(std::isnan(doc.valeurs(m).front()));
     }
 };
 

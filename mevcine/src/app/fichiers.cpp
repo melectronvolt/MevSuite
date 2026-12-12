@@ -25,15 +25,24 @@ using namespace Qt::StringLiterals;
 
 namespace {
 
-/// ajoute une extension au chemin s'il n'en a pas une des extensions permises
-QString avec_extension(const QString &chemin, const QStringList &permises)
+/// La boîte de dialogue de Qt vérifie uniquement le nom qu'elle renvoie.
+/// Si l'on ajoute une extension, il faut vérifier le nouveau nom avant d'écrire.
+QString chemin_enregistrement(QWidget *parent, const QString &titre, const QString &propose,
+                              const QString &filtre, const QStringList &extensions)
 {
+    const QString chemin = QFileDialog::getSaveFileName(parent, titre, propose, filtre);
+    if (chemin.isEmpty())
+        return {};
     const QString ext = QFileInfo(chemin).suffix();
-    for (const QString &p : permises) {
-        if (ext.compare(p, Qt::CaseInsensitive) == 0)
-            return chemin;
-    }
-    return permises.isEmpty() ? chemin : chemin + u'.' + permises.first();
+    if (extensions.contains(ext, Qt::CaseInsensitive))
+        return chemin;
+
+    const QString cible = chemin + u'.' + extensions.first();
+    if (QFileInfo::exists(cible) && QMessageBox::question(parent, titre,
+            trad("Le fichier {} existe déjà. Voulez-vous le remplacer ?", QDir::toNativeSeparators(cible)),
+            QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Cancel) != QMessageBox::Yes)
+        return {};
+    return cible;
 }
 
 } // namespace
@@ -239,10 +248,10 @@ void App::ecrit_projet_ui()
     if (!enregistrement_permis())
         return;
     const QString propose = QDir(chemins::dossier_documents()).filePath(nom_de_base() + u'.' + prefs::EXTENSION_PROJET);
-    const QString chemin = QFileDialog::getSaveFileName(this, trad("Enregistrer le projet MeVCine"), propose,
-                                                        trad("Projet MeVCine") + u" (*.mevcine)"_s);
+    const QString chemin = chemin_enregistrement(this, trad("Enregistrer le projet MeVCine"), propose,
+                                                 trad("Projet MeVCine") + u" (*.mevcine)"_s, {prefs::EXTENSION_PROJET});
     if (!chemin.isEmpty())
-        ecrit_projet(avec_extension(chemin, {prefs::EXTENSION_PROJET}));
+        ecrit_projet(chemin);
 }
 
 prefs::Config App::config_projet() const
@@ -482,10 +491,10 @@ void App::exporte_csv()
         return;
     }
     const QString propose = QDir(chemins::dossier_documents()).filePath(nom_de_base() + u".csv"_s);
-    const QString chemin = QFileDialog::getSaveFileName(this, trad("Enregistrer les mesures en CSV"), propose,
-                                                        trad("Fichier CSV") + u" (*.csv)"_s);
+    const QString chemin = chemin_enregistrement(this, trad("Enregistrer les mesures en CSV"), propose,
+                                                 trad("Fichier CSV") + u" (*.csv)"_s, {u"csv"_s});
     if (!chemin.isEmpty())
-        ecrit_csv(avec_extension(chemin, {u"csv"_s}));
+        ecrit_csv(chemin);
 }
 
 void App::ecrit_csv(const QString &chemin)
@@ -550,11 +559,10 @@ void App::tout_recommencer()
 void App::enregistre_image(const QPixmap &capture, const QString &titre_dialogue, const QString &filtre, const QString &extension)
 {
     const QString propose = QDir(chemins::dossier_documents()).filePath(nom_de_base() + u'.' + extension);
-    QString chemin = QFileDialog::getSaveFileName(this, titre_dialogue, propose, filtre);
+    const QStringList permises = extension == u"png" ? QStringList{u"png"_s} : QStringList{u"jpg"_s, u"png"_s, u"jpeg"_s};
+    const QString chemin = chemin_enregistrement(this, titre_dialogue, propose, filtre, permises);
     if (chemin.isEmpty())
         return;
-    const QStringList permises = extension == u"png" ? QStringList{u"png"_s} : QStringList{u"jpg"_s, u"png"_s, u"jpeg"_s};
-    chemin = avec_extension(chemin, permises);
     QString erreur;
     if (capture.isNull())
         erreur = trad("image vide");

@@ -68,9 +68,13 @@ void MainWindow::prepare_chargement(std::optional<audio::Audio> sonDejaLu)
 
 void MainWindow::apres_chargement()
 {
-    // chargement interrompu par la fermeture de la fenêtre
-    if (m_cancelLoad)
+    if (m_cancelLoad) {
+        // Si l'élève renonce à fermer la fenêtre, il retrouve sa prise et peut ouvrir un autre son.
+        m_loadingPath.clear();
+        affiche_statut(m_statutAvantChargement);
+        rafraichit();
         return;
+    }
     const Tr &t = tr();
     Chargement chargement;
     try {

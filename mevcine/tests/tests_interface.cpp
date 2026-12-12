@@ -720,6 +720,85 @@ private slots:
         QCOMPARE(suivante->mode, Mode::Expert);
     }
 
+    void cadence_validee_a_la_fin_de_la_saisie()
+    {
+        auto app = fenetre(outils::mire(16), Mode::Expert);
+        QLineEdit *cadence = nullptr;
+        for (auto *champ : app->findChildren<QLineEdit *>()) {
+            if (champ->isVisible() && champ->text() == app->saisie_cadence)
+                cadence = champ;
+        }
+        QVERIFY(cadence);
+        cadence->setFocus();
+        cadence->selectAll();
+        QTest::keyClicks(cadence, "240");
+        QCOMPARE(app->cadence_prise_de_vue, 25.0);
+        QTest::keyClick(cadence, Qt::Key_Return);
+        QCOMPARE(app->pointage.delta_t, 1.0 / 240);
+        for (int i = 0; i < 3; ++i)
+            QTest::keyClick(cadence, Qt::Key_Backspace);
+        QVERIFY(cadence->text().isEmpty());
+        QTest::keyClick(cadence, Qt::Key_Tab);
+        QCOMPARE(cadence->text(), u"240"_s);
+        QCOMPARE(app->cadence_prise_de_vue, 240.0);
+        QCOMPARE(app->pointage.delta_t, 1.0 / 240);
+        QVERIFY(!app->statut.isEmpty());
+    }
+
+    void confirmation_apres_ajout_extension()
+    {
+        auto app = fenetre(outils::mire(16), Mode::Expert);
+        app->lance_pointage();
+        clic_image(*app, {60, 115});
+        QTemporaryDir dossier;
+        QVERIFY(dossier.isValid());
+        const bool sans_dialogues_natifs = QApplication::testAttribute(Qt::AA_DontUseNativeDialogs);
+        QApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
+        const auto retablit = qScopeGuard([=] {
+            QApplication::setAttribute(Qt::AA_DontUseNativeDialogs, sans_dialogues_natifs);
+        });
+
+        for (const QString &extension : {u"mevcine"_s, u"csv"_s, u"png"_s}) {
+            const QString cible = dossier.filePath(u"seance."_s + extension);
+            ecrit_texte(cible, u"travail précédent"_s);
+            // Saisir « seance » puis annuler la demande de remplacement.
+            int confirmations = 0;
+            bool saisi = false;
+            QTimer minuterie;
+            connect(&minuterie, &QTimer::timeout, app.get(), [&] {
+                QWidget *fenetre = QApplication::activeModalWidget();
+                if (auto *question = qobject_cast<QMessageBox *>(fenetre)) {
+                    ++confirmations;
+                    question->reject();
+                } else if (auto *choix = qobject_cast<QFileDialog *>(fenetre)) {
+                    if (saisi)
+                        return;
+                    saisi = true;
+                    QTimer::singleShot(5000, choix, &QDialog::reject);
+                    choix->setDirectory(dossier.path());
+                    // selectFile() ne remplace pas toujours le nom proposé si le champ a le focus.
+                    if (auto *nom = choix->findChild<QLineEdit *>(u"fileNameEdit"_s))
+                        nom->setText(u"seance"_s);
+                    if (choix->selectedFiles().value(0) != dossier.filePath(u"seance"_s)) {
+                        choix->reject();
+                        return;
+                    }
+                    QMetaObject::invokeMethod(choix, "accept", Qt::QueuedConnection);
+                }
+            });
+            minuterie.start(20);
+            if (extension == u"mevcine")
+                app->ecrit_projet_ui();
+            else if (extension == u"csv")
+                app->exporte_csv();
+            else
+                app->enregistre_image(app->grab(), u"Image"_s, u"PNG (*.png)"_s, extension);
+            minuterie.stop();
+            QCOMPARE(confirmations, 1);
+            QCOMPARE(lit_texte(cible), u"travail précédent"_s);
+        }
+    }
+
     /// La page sans vidéo (ouvrir une vidéo) est épurée et tient sans chevauchement dans la fenêtre à
     /// sa taille minimale, dans chaque langue et dans chaque thème
     void pages_d_accueil_a_la_taille_minimale()
@@ -1038,9 +1117,13 @@ private slots:
         const QString avant = a.saisie_cadence;
         QTest::keyClicks(cadence, "240");
         QCOMPARE(a.saisie_cadence, u"240"_s);
+        QTest::keyClick(cadence, Qt::Key_Return);
+        QCOMPARE(a.pointage.delta_t, 1.0 / 240);
         efface(cadence);
         tape(cadence, avant);
         QVERIFY(clique(a, u"Vidéo au ralenti ?"_s));
+        QCOMPARE(a.saisie_cadence, avant);
+        QCOMPARE(a.pointage.delta_t, 0.04);
         QVERIFY(!bouton(a, u"Terminer le pointage"_s));
         QVERIFY(!a.etape_accessible(Etape::Export));
         // Un projet étalonné peut reprendre avant son tout premier point.
@@ -2888,6 +2971,17 @@ private slots:
         QCOMPARE(app->video->rotation(), 0);
         QCOMPARE(app->pointage.point_de_l_objet(1, 0), position);
         QCOMPARE(app->index, 2);
+    }
+
+    void fermeture_immediate_apres_erreur_ouverture()
+    {
+        configuration(std::nullopt);
+        App app(temporaire(u"introuvable.mevcine"_s), Mode::Expert);
+        app.show();
+        QVERIFY(app.ecran_demarrage());
+        QVERIFY(!app.dialogues.empty());
+        QVERIFY(app.close());
+        // Le dialogue en attente ne doit pas être ouvert pendant la destruction de la fenêtre.
     }
 
     /// L'écran de démarrage : MeVCine et son auteur, puis il s'efface tout seul (ou au premier clic),

@@ -1557,11 +1557,22 @@ private slots:
         const auto sp = spectre(x, RATE, {Window::Hann, 1024});
         const QString dest = qEnvironmentVariable("MEVSUITE_CSV_TEST");
         if (!dest.isEmpty()) {
+            // Le test d'échange avec MeVReg suit le parcours du TP, depuis le fichier WAV.
+            QTemporaryDir dossier;
+            QVERIFY(dossier.isValid());
+            const QString chemin = dossier.filePath(u"sinus.wav"_s);
+            QVERIFY(audio::ecrit_wav(chemin, int(RATE), {x}));
+            const auto son = audio::charge(chemin);
+            QVERIFY(son.audio);
             for (Lang langue : {Lang::Fr, Lang::En}) {
-                QFile f(QDir(dest).filePath(u"spectre-%1.csv"_s.arg(code_langue(langue))));
-                QVERIFY(f.open(QIODevice::WriteOnly));
-                const auto bytes = csv_spectre(textes(langue), *sp).toUtf8();
-                QCOMPARE(f.write(bytes), bytes.size());
+                const auto ecrit = [&](const QString &nom, const QString &contenu) {
+                    QFile fichier(QDir(dest).filePath(nom + u'-' + code_langue(langue) + u".csv"_s));
+                    QVERIFY(fichier.open(QIODevice::WriteOnly));
+                    const auto octets = contenu.toUtf8();
+                    QCOMPARE(fichier.write(octets), octets.size());
+                };
+                ecrit(u"spectre"_s, csv_spectre(textes(langue), *sp));
+                ecrit(u"extrait"_s, csv_extrait(textes(langue), *son.audio->mix, 0, son.audio->rate));
             }
         }
         QString csv = csv_spectre(tr, *sp);
@@ -1569,7 +1580,7 @@ private slots:
         QCOMPARE(csv.count(u'\n'), 1 + 513);
         QCOMPARE(csv_spectre(tr, *sp, 0, 400) + csv_spectre(tr, *sp, 400, 113), csv);
         csv = csv_extrait(textes(Lang::En), std::vector<float>{0.25f, -0.5f}, 44100, RATE);
-        QCOMPARE(csv, u"t (s),signal\n1.000000,0.250000\n1.000023,-0.500000\n"_s);
+        QCOMPARE(csv, u"t (s),signal\n1.000000000,0.250000\n1.000022676,-0.500000\n"_s);
         const std::vector<Harmonic> h = {{1, 440.0, Peak{440.0, 0.5}}, {2, 880.0, std::nullopt}};
         const QStringList table = texte_tableau_harmoniques(tr, h).split(u'\n');
         QCOMPARE(table[0], u"Rang\tf (Hz)\tf / f₁\tA (dB)\tA / A₁ (%)"_s);
@@ -1581,6 +1592,24 @@ private slots:
         QCOMPARE(t2[1], u"1\t\t\t\t"_s);
         QCOMPARE(t2[2], u"2\t440,00\t2,0000\t-6,02\t"_s);
         QCOMPARE(t2[3], u"3\t660,00\t3,0000\t-12,04\t"_s);
+    }
+
+    void pas_de_temps_extrait_csv()
+    {
+        // Deux blocs loin du début du son, comme lors d'un export d'une longue prise.
+        const std::vector<float> signal(100);
+        for (const int cadence : {44100, 48000, 96000, 192000}) {
+            const size_t debut = 1700 * cadence;
+            const Tr &langue = textes(Lang::En);
+            const QString csv = csv_extrait(langue, signal, debut, cadence)
+                                + csv_extrait(langue, signal, debut + signal.size(), cadence, false);
+            const QStringList lignes = csv.split(u'\n', Qt::SkipEmptyParts);
+            QCOMPARE(lignes.size(), 201);
+            for (int i = 0; i < 200; ++i) {
+                const double date = lignes.at(i + 1).section(u',', 0, 0).toDouble();
+                QVERIFY(std::abs(date - (1700.0 + double(i) / cadence)) < 1e-9);
+            }
+        }
     }
 
     void extension_csv_ajoutee()

@@ -273,9 +273,11 @@ void CalculationsPanel::reconstruit()
             if (!p || nameEdit->text().trimmed() == p->name)
                 return;
             QString err;
-            store.edite([&](Seance &ws) { err = ws.doc.renomme_parametre(id, nameEdit->text()).error; });
-            if (!err.isEmpty())
+            store.edite([&](Seance &ws) { err = ws.renomme_parametre(id, nameEdit->text()); });
+            if (!err.isEmpty()) {
+                nameEdit->setText(p->name);
                 store.message(err, icons::Status::Error);
+            }
         });
         connect(unitEdit, &QLineEdit::editingFinished, this, [&store, id, unitEdit] {
             store.edite([&](Seance &ws) {

@@ -711,12 +711,43 @@ private slots:
         QVERIFY(w->session().loaded->id != id);
         QVERIFY(affiche_partie(w.get(), t.inputFailure));
         const auto prisePartielle = w->session().loaded->id;
-        QTimer::singleShot(50, w.get(), [] {
-            if (auto *m = qobject_cast<QMessageBox *>(QApplication::activeModalWidget()))
-                m->button(QMessageBox::Cancel)->click();
+        const auto longueurPrise = w->session().loaded->audio.longueur();
+
+        // L'ouverture peut se terminer pendant la confirmation de fermeture ou le choix du WAV.
+        // Il faut une seule question, même si on renonce à fermer la fenêtre.
+        const QString destination = dir.filePath(u"prise-partielle.wav"_s);
+        int questions = 0;
+        auto reponse = QMessageBox::Cancel;
+        QTimer dialogues;
+        connect(&dialogues, &QTimer::timeout, w.get(), [&] {
+            auto *dialogue = QApplication::activeModalWidget();
+            if (auto *question = qobject_cast<QMessageBox *>(dialogue)) {
+                ++questions;
+                question->button(reponse)->click();
+            } else if (auto *choix = qobject_cast<QFileDialog *>(dialogue)) {
+                choix->setDirectory(dir.path());
+                choix->findChild<QLineEdit *>(u"fileNameEdit"_s)->setText(QFileInfo(destination).fileName());
+                QMetaObject::invokeMethod(choix, "accept");
+            }
         });
+        dialogues.start(50);
+        w->charge_chemin(signal);
         QVERIFY(!w->close());
+        QTRY_VERIFY(action(*w, t.saveTake)->isEnabled());
+        QCOMPARE(questions, 1);
         QCOMPARE(w->session().loaded->id, prisePartielle);
+
+        // Une nouvelle ouverture est possible. Cette fois l'élève enregistre sa prise et quitte.
+        reponse = QMessageBox::Save;
+        w->charge_chemin(signal);
+        QVERIFY(!action(*w, t.saveTake)->isEnabled());
+        QVERIFY(w->close());
+        dialogues.stop();
+        QCOMPARE(questions, 2);
+        QCOMPARE(w->session().loaded->id, prisePartielle);
+        const auto sauvegarde = audio::charge(destination);
+        QVERIFY(sauvegarde.audio);
+        QCOMPARE(sauvegarde.audio->longueur(), longueurPrise);
         tonalite.waitForFinished(5000);
     }
 
@@ -1243,6 +1274,51 @@ private slots:
         QVERIFY(affiche_partie(w.get(), textes(Lang::Fr).selectedPeak));
         QTest::keyClick(sp, Qt::Key_Escape);
         QVERIFY(!sp->pic_selectionne());
+    }
+
+    void pic_hors_du_spectre_visible()
+    {
+        auto fenetre = banc_essai(Lang::Fr, true);
+        charge(*fenetre, 440, {1});
+        montre_onglet(*fenetre, Tool::Extract);
+        QVERIFY(attend_analyse(*fenetre));
+        auto *spectre = fenetre->graphique_spectre();
+        for (bool logarithmique : {false, true}) {
+            if (logarithmique)
+                menu(*fenetre, textes(Lang::Fr).axisLog);
+            spectre->repaint();
+            QTest::keyClick(spectre, Qt::Key_Right);
+            QVERIFY(spectre->pic_selectionne());
+            QVERIFY(std::abs(spectre->pic_selectionne()->freq - 440) < 0.5);
+
+            const double debut = logarithmique ? std::log10(1000.0) : 1000.0;
+            const double fin = logarithmique ? std::log10(2000.0) : 2000.0;
+            spectre->definit_vue_x(debut, fin);
+            // Le zoom reste centré dans la vue, même avec une ancienne sélection à 440 Hz.
+            QTest::keyClick(spectre, Qt::Key_Plus);
+            QCOMPARE(spectre->vue_x0() + spectre->vue_x1(), debut + fin);
+            const QPoint centre = spectre->cadre_graphique().center().toPoint();
+            survol(spectre, centre);
+            QVERIFY(!spectre->pic_survole());
+            QTest::mouseClick(spectre, Qt::LeftButton, Qt::NoModifier, centre);
+            QTRY_VERIFY(!spectre->pic_selectionne());
+            QTest::keyClick(spectre, Qt::Key_Right);
+            QVERIFY(!spectre->pic_selectionne());
+
+            // Le menu contextuel ne doit pas proposer la fondamentale invisible.
+            bool aucunPic = false;
+            souris(spectre, QEvent::MouseButtonPress, centre, Qt::RightButton, Qt::RightButton);
+            QTimer::singleShot(0, spectre, [&] {
+                if (auto *menu = qobject_cast<QMenu *>(QApplication::activePopupWidget())) {
+                    const auto actions = menu->actions();
+                    aucunPic = actions.size() == 1 && !actions.front()->isEnabled()
+                               && actions.front()->text() == textes(Lang::Fr).noPeak;
+                    menu->close();
+                }
+            });
+            souris(spectre, QEvent::MouseButtonRelease, centre, Qt::RightButton, Qt::NoButton);
+            QVERIFY(aucunPic);
+        }
     }
 
     void zoom_spectral_et_pic_sous_la_souris()

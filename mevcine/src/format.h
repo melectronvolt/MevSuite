@@ -26,9 +26,9 @@ QString nombre_local(double v, int p);
 /// de projet
 QString texte_reel(double v);
 
-/// un nombre pour un programme Python : 6 chiffres significatifs, et toujours l'écriture d'un
+/// un nombre pour un programme Python : 6 chiffres significatifs par défaut, et toujours l'écriture d'un
 /// flottant (« 120.0 » et non « 120 »), pour que numpy en fasse un tableau de flottants
-QString nombre_python(double v);
+QString nombre_python(double v, int chiffres = 6);
 
 /// les unités de la longueur de l'étalon, au choix de l'élève
 enum class Unite { Millimetre, Centimetre, Metre };

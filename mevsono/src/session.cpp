@@ -360,11 +360,13 @@ QString csv_extrait(const Tr &langue, std::span<const float> echantillons, size_
     if (entete)
         texte = langue.csvTime + separateur + langue.csvSignal + u'\n';
 
-    texte.reserve(qsizetype(echantillons.size()) * 22);
+    texte.reserve(qsizetype(echantillons.size()) * 26);
     for (size_t i = 0; i < echantillons.size(); ++i) {
         // Le bloc commence à « debut » dans le son. La date reste celle du son entier.
+        // À 48 kHz, arrondir à la microseconde alternerait des pas de 20 et 21 µs.
+        // La nanoseconde préserve un pas assez régulier pour la FFT de MeVReg.
         const double date = double(debut + i) / cadence;
-        ajoute_decimal(texte, date, 6, decimale);
+        ajoute_decimal(texte, date, 9, decimale);
         texte += separateur;
         ajoute_decimal(texte, echantillons[i], 6, decimale);
         texte += u'\n';

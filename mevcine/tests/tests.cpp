@@ -819,6 +819,25 @@ private slots:
         QVERIFY(texte_csv(p).startsWith(u"t (s),x (px),y (px)\r\n0,10,50\r\n"_s));
     }
 
+    void dates_voisines_dans_les_exports()
+    {
+        // À 240 images/s, deux trames juste après 1 000 s. Le saut initial évite
+        // d'avoir à fabriquer les 240 000 lignes qui les précèdent.
+        Pointage p;
+        p.alloue_mesures(1, 1.0 / 240, 3);
+        p.instants = std::vector<double>{0, 240000, 240001};
+        for (int i = 0; i < 3; ++i)
+            p.memorise_point(1, {double(i), 0}, i);
+        const auto csv = texte_csv(p).split(u"\r\n"_s);
+        const auto python = texte_python(p, {}).section(u"lst_t = np.array(["_s, 1).section(u']', 0, 0).split(u", "_s);
+        QCOMPARE(python.size(), 3);
+        for (int i = 0; i < 3; ++i) {
+            const double date = csv.at(i + 1).section(u',', 0, 0).toDouble();
+            QCOMPARE(date, p.date(i));
+            QCOMPARE(python.at(i).toDouble(), date);
+        }
+    }
+
     void python()
     {
         QString s = texte_python(exemple_export(1), u"chute.mp4"_s);
@@ -950,6 +969,29 @@ private slots:
         QVERIFY(projet.has_value());
         QVERIFY(projet->config.est_mevcine() && projet->config.version_ok());
         QCOMPARE(projet->config.valeur_entiere(u"nb_obj"_s), 1);
+    }
+
+    void projet_reglages_incoherents()
+    {
+        QTemporaryDir dossier;
+        const QString chemin = dossier.filePath(u"mesures.mevcine"_s);
+        const auto lit = [&](const QString &reglages, const QString &lignes) {
+            const QString texte = u"# version = mevcine 1.0\n"_s + reglages + u"t x1 y1\n"_s + lignes;
+            if (!prefs::ecrit_projet(chemin, texte).isEmpty())
+                return false;
+            return prefs::lit_projet(chemin).has_value();
+        };
+        const QString tableau = u"0 1 2\n0.040 3 4\n"_s;
+        QVERIFY(lit(u"# etalon_org = None\n# etalon_ext = None\n"_s, tableau));
+        QVERIFY(lit(u"# etalon_org = (0, 0)\n# etalon_ext = (100, 0)\n"_s, tableau));
+        for (const QString &reglage : {u"deltat = nan"_s, u"deltat = -1"_s, u"sens_x = 0"_s,
+                                      u"sens_y = 2"_s, u"origine = None"_s, u"taille_image = (0,0)"_s,
+                                      u"nb_obj = inconnu"_s, u"etalon_ext = illisible"_s,
+                                      u"etalon_org = (0, 0)"_s, u"etalon_org = (0, 0)\n# etalon_ext = (0, 0)"_s}) {
+            QVERIFY2(!lit(u"# "_s + reglage + u'\n', tableau), qPrintable(reglage));
+        }
+        QVERIFY(!lit({}, u"0 1 2\n3.14 3 4\n0.08 5 6\n"_s));
+        QVERIFY(lit({}, u"0 1 2\n0 3 4\n0.001 5 6\n"_s));
     }
 
     void noms_de_video_dans_les_projets()
@@ -1428,6 +1470,34 @@ private slots:
             v.oublie_cache_et_flux();
             const auto image = v.image(i);
             QVERIFY2(image && *image == sequentielles[i - 1], qUtf8Printable(u"%1 : image %2"_s.arg(nom).arg(i)));
+        }
+    }
+
+    void video_derniere_image_prolongee()
+    {
+        const auto original = outils::video_test(u"reference-25.mp4"_s,
+            {u"-f"_s, u"lavfi"_s, u"-i"_s, u"testsrc2=s=160x100:r=25:d=0.4"_s,
+             u"-c:v"_s, u"libx264"_s, u"-bf"_s, u"0"_s, u"-video_track_timescale"_s, u"1000"_s});
+        if (!original)
+            QSKIP("libx264 absent");
+        const auto prolongee = outils::video_test(u"derniere-image-prolongee.mp4"_s,
+            {u"-i"_s, *original, u"-c"_s, u"copy"_s, u"-bsf:v"_s,
+             u"setts=duration='if(eq(N,9),1000,DURATION)':time_base=1/1000"_s,
+             u"-video_track_timescale"_s, u"1000"_s});
+        if (!prolongee)
+            QSKIP("filtre setts absent");
+        auto reference = LecteurVideo::ouvre(*original);
+        auto film = LecteurVideo::ouvre(*prolongee);
+        QVERIFY(reference && film);
+        const auto &info = (*film)->info;
+        QCOMPARE(info.nb_images, 10);
+        QCOMPARE(info.cadence_lecture, 25.0);
+        QCOMPARE(info.duree_lecture, 1.36);
+        for (int i = 1; i <= 10; ++i) {
+            const auto avant = (*reference)->image(i);
+            const auto apres = (*film)->image(i);
+            QVERIFY(avant && apres);
+            QCOMPARE(*avant, *apres);
         }
     }
 

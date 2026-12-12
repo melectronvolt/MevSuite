@@ -22,17 +22,10 @@ void annote_photo(QPainter &dessin, const Seance &seance, const Textes &tr, cons
     police.setPixelSize(std::max(1, qRound(13 * style)));
     dessin.setFont(police);
     dessin.setClipRect(QRect(QPoint(), taille));
-    const auto etiquette = [&](QPointF position, const QString &texte, QColor couleur, bool nom = false) {
-        const QFontMetricsF metriques(dessin.font());
-        const double demi = std::min(taille.width() / 2.0, metriques.horizontalAdvance(texte) / 2 + 6 * style);
-        position.setX(std::clamp(position.x(), demi, taille.width() - demi));
-        position.setY(std::clamp(position.y(), std::min(double(taille.height()), metriques.height() + 8 * style),
-                                 double(taille.height())));
-        dessine_etiquette(dessin, position, texte, couleur, style, nom);
-    };
+    std::vector<EtiquetteImage> etiquettes;
     const auto trace = [&](const Segment &segment, QColor couleur, const QString &texte) {
         dessine_segment(dessin, segment.a, segment.b, couleur, false, style);
-        etiquette(segment.point_en(0.5) - QPointF(0, 6 * style), texte, couleur);
+        etiquettes.push_back({segment.point_en(0.5), texte, couleur});
     };
     if (options.etalon && seance.segmentEtalon) {
         const QString longueur = texte_longueur(seance.segmentEtalon->longueur_px(), seance.etalonnage, tr.decimal);
@@ -62,9 +55,10 @@ void annote_photo(QPainter &dessin, const Seance &seance, const Textes &tr, cons
             dessin.setPen(QPen(Qt::black, style));
             dessin.setBrush(couleur);
             dessin.drawEllipse(point, 5 * style, 5 * style);
-            etiquette(point + QPointF((i == 0 ? -9 : 9) * style, -6 * style), i == 0 ? u"A"_s : u"B"_s, couleur, true);
+            etiquettes.push_back({point, i == 0 ? u"A"_s : u"B"_s, couleur, true});
         }
     }
+    dessine_etiquettes(dessin, taille, style, etiquettes);
 }
 
 } // namespace

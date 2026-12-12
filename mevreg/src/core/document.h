@@ -50,6 +50,9 @@ struct Grandeur {
     std::optional<std::uint64_t> origin;
     /// Erreur de calcul (formule invalide, dépendance circulaire…), non enregistrée.
     QString error;
+    /// La formule attend une mesure ou un paramètre « e » qui a été supprimé.
+    /// Sans ce repère, « e » serait interprété comme la constante d'Euler à la réouverture.
+    bool eSupprime = false;
 
     bool est_calculee() const { return formula.has_value(); }
     /// Nombre de valeurs renseignées.
@@ -146,6 +149,7 @@ private:
     void calcule_colonne(Grandeur &colonne, const expr::Parsed &formule) const;
     void recalcule_apres_saisie(const QString &nomModifie);
     void renomme_dans_formules(const QString &oldName, const QString &newName);
+    void signale_suppression_e();
 
     std::uint64_t m_nextId = 1;
     std::uint64_t m_revision = 0;

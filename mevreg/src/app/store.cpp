@@ -159,6 +159,7 @@ Store::Store(QObject *parent) : QObject(parent)
 
 void Store::modifie()
 {
+    prolonge_saisie_inachevee();
     ++m_revision;
     rafraichit_modeles(ws);
     Q_EMIT espace_travail_change();
@@ -179,6 +180,17 @@ void Store::message(const QString &text, icons::Status kind)
 }
 
 void Store::marque_modifie(bool d)
+{
+    // Un enregistrement ou une récupération de secours fixe une nouvelle référence.
+    valide_maintenant();
+    if (d)
+        m_etatEnregistre.reset();
+    else
+        m_etatEnregistre = m_etat.numero;
+    signale_modification(d);
+}
+
+void Store::signale_modification(bool d)
 {
     if (m_dirty != d) {
         m_dirty = d;
@@ -233,7 +245,8 @@ std::optional<CasesModifiees> petites_corrections(const Grandeur &avant, const G
 
 } // namespace
 
-Store::Etape::Etape(Seance etat, const Seance &voisin) : document(std::move(etat))
+Store::Etape::Etape(Seance etat, const Seance &voisin, Etat marqueurs)
+    : document(std::move(etat)), reperes(std::move(marqueurs))
 {
     for (auto &colonne : document.doc.quantities) {
         if (colonne.values.size() < 128)
@@ -271,13 +284,52 @@ void Store::valide_maintenant()
     m_commitTimer.stop();
     if (m_revision == m_snapshotRevision)
         return;
-    m_undo.emplace_back(std::move(m_snapshot), ws);
+    m_undo.emplace_back(std::move(m_snapshot), ws, std::move(m_etat));
     if (m_undo.size() > UNDO_LIMIT)
         m_undo.erase(m_undo.begin());
     m_redo.clear();
     m_snapshot = ws;
     m_snapshotRevision = m_revision;
-    marque_modifie(true);
+    m_etat.numero = m_revision;
+    memorise_empreintes();
+    signale_modification(true);
+}
+
+void Store::memorise_empreintes()
+{
+    m_etat.empreintes.clear();
+    for (const auto &[id, execution] : runs)
+        if (execution.inputHash)
+            m_etat.empreintes.emplace(id, *execution.inputHash);
+    // Un script en cours garde l'empreinte du dernier résultat effectivement
+    // affiché. Une mesure modifiée depuis ce résultat attend encore son calcul.
+    m_etat.calculEnAttente = std::any_of(ws.scripts.begin(), ws.scripts.end(), [&](const Script &s) {
+        if (!s.linked || blockedScripts.count(s.id))
+            return false;
+        const auto it = m_etat.empreintes.find(s.id);
+        return it == m_etat.empreintes.end() || it->second != empreinte_entrees(ws, s.id);
+    });
+}
+
+void Store::memorise_entrees_script(ViewId id)
+{
+    const QByteArray empreinte = empreinte_entrees(ws, id);
+    runs[id].inputHash = empreinte;
+    m_etat.empreintes[id] = empreinte;
+}
+
+void Store::prolonge_saisie_inachevee()
+{
+    // Tant qu'un résultat lié manque, conserver une seule étape, même si
+    // d'autres saisies (une note ou une nouvelle mesure) ont lieu entretemps.
+    if (!m_etat.calculEnAttente || m_revision != m_snapshotRevision || m_undo.empty())
+        return;
+    // Les différences des grandes colonnes sont relatives au voisin actuel.
+    // Reconstituer l'état précédent avant de remplacer ce voisin.
+    auto &precedente = m_undo.back();
+    m_snapshot = std::move(precedente).recompose(m_snapshot);
+    m_etat = std::move(precedente.reperes);
+    m_undo.pop_back();
 }
 
 bool Store::peut_annuler() const
@@ -285,8 +337,18 @@ bool Store::peut_annuler() const
     return !m_undo.empty() || m_revision != m_snapshotRevision;
 }
 
-void Store::restaure(Seance w)
+void Store::restaure(Seance w, Etat reperes)
 {
+    m_linkedTimer.stop();
+    m_etat = std::move(reperes);
+    // Les résultats déjà calculés ne nécessitent aucune exécution.
+    for (auto &[id, execution] : runs) {
+        auto it = m_etat.empreintes.find(id);
+        if (it != m_etat.empreintes.end())
+            execution.inputHash = it->second;
+        else
+            execution.inputHash.reset();
+    }
     // le code des scripts n'est pas concerné : chaque éditeur a son propre « annuler »
     for (auto &s : w.scripts) {
         if (const Script *cur = ws.script(s.id))
@@ -298,7 +360,11 @@ void Store::restaure(Seance w)
     m_snapshot = ws;
     ++m_revision;
     m_snapshotRevision = m_revision;
-    marque_modifie(true);
+    signale_modification(m_etatEnregistre != m_etat.numero);
+    // Ctrl+Z a pu précéder la fin du calcul. Dans ce cas seulement, Ctrl+Y
+    // reprend le calcul en respectant les scripts bloqués à l'ouverture.
+    if (m_etat.calculEnAttente)
+        m_linkedTimer.start(60);
     Q_EMIT espace_travail_change();
 }
 
@@ -308,10 +374,11 @@ void Store::defait()
     valide_maintenant();
     if (m_undo.empty())
         return;
-    Seance prev = std::move(m_undo.back()).recompose(ws);
+    Etape etape = std::move(m_undo.back());
     m_undo.pop_back();
-    m_redo.emplace_back(ws, prev);
-    restaure(std::move(prev));
+    Seance prev = std::move(etape).recompose(ws);
+    m_redo.emplace_back(ws, prev, std::move(m_etat));
+    restaure(std::move(prev), std::move(etape.reperes));
 }
 
 void Store::retablit()
@@ -319,10 +386,11 @@ void Store::retablit()
     valide_maintenant();
     if (m_redo.empty())
         return;
-    Seance next = std::move(m_redo.back()).recompose(ws);
+    Etape etape = std::move(m_redo.back());
     m_redo.pop_back();
-    m_undo.emplace_back(ws, next);
-    restaure(std::move(next));
+    Seance next = std::move(etape).recompose(ws);
+    m_undo.emplace_back(ws, next, std::move(m_etat));
+    restaure(std::move(next), std::move(etape.reperes));
 }
 
 void Store::reinitialise(Seance w)
@@ -335,6 +403,7 @@ void Store::reinitialise(Seance w)
     m_snapshot = ws;
     ++m_revision;
     m_snapshotRevision = m_revision;
+    m_etat = {m_revision, {}};
     // scripts de l'ancien document encore en cours ou en attente : arrêtés, et leurs résultats
     // ne seront pas appliqués au nouveau (`apres_script_termine` ne les connaît plus)
     for (const auto &[job, script] : m_jobs)
@@ -412,7 +481,10 @@ void Store::definit_code_script(ViewId id, const QString &code)
     s->code = code;
     if (Script *snap = m_snapshot.script_modifiable(id))
         snap->code = code;
-    marque_modifie(true);
+    // Le texte suit l'historique propre à l'éditeur et survit à Ctrl+Z
+    // dans le tableur. Le point de sauvegarde global ne suffit donc plus.
+    m_etatEnregistre.reset();
+    signale_modification(true);
     Q_EMIT code_script_change();
     if (s->linked)
         m_linkedTimer.start(700);
@@ -432,10 +504,9 @@ void Store::lance_script(ViewId id)
     python::ScriptInput input = entree_script(ws, id);
     input.folder = documentFolder;
     const std::uint64_t job = python::Engine::instance().lance(s->code, input);
-    m_jobs[job] = id;
+    m_jobs.emplace(job, Execution{id, empreinte_entrees(ws, id)});
     ScriptRun &r = runs[id];
     r.running = job;
-    r.inputHash = empreinte_entrees(ws, id);
     Q_EMIT etat_script_change(id);
 }
 
@@ -464,7 +535,8 @@ void Store::apres_script_termine(std::uint64_t job, const python::ScriptOutput &
     auto it = m_jobs.find(job);
     if (it == m_jobs.end())
         return;
-    const ViewId id = it->second;
+    const Execution execution = std::move(it->second);
+    const ViewId id = execution.script;
     m_jobs.erase(it);
     ScriptRun &r = runs[id];
     if (r.running == job)
@@ -473,9 +545,14 @@ void Store::apres_script_termine(std::uint64_t job, const python::ScriptOutput &
     r.stdoutText = out.stdoutText;
     r.error = out.error;
     r.durationMs = out.durationMs;
-    const bool entreesIdentiques = r.inputHash == empreinte_entrees(ws, id);
+    const bool entreesIdentiques = execution.entrees == empreinte_entrees(ws, id);
     if (out.error || !ws.script(id) || !entreesIdentiques) {
         r.messages.clear();
+        if (out.error && entreesIdentiques) {
+            r.inputHash = execution.entrees; // Ne pas relancer en boucle le même échec.
+            if (m_revision == m_snapshotRevision)
+                memorise_empreintes();
+        }
         if (out.error)
             r.messages << u"Le document a conservé son état avant le script."_s;
         else if (!entreesIdentiques)

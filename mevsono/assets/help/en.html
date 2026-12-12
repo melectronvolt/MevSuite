@@ -265,6 +265,7 @@
 <tr><th scope="row">Export the spectrum (CSV)…</th><td><code>spectrum.csv</code> has one row per FFT bin from 0 to <em>f</em><sub>s</sub> / 2, even when the plot is zoomed in. The columns are <code>f (Hz)</code>, <code>A</code> and <code>A (dB)</code>. The file contains FFT bins for the current sound. The interpolated frequency shown under “Selected peak” can lie between two rows in the CSV.</td></tr>
 <tr><th scope="row">Export the signal extract (CSV)…</th><td><code>extract.csv</code> contains samples of the selected channel between A and B. The columns are <code>t (s)</code>, measured from the start of the sound, and <code>signal</code>.</td></tr>
 </tbody></table>
+<p>To calculate the spectrum in MeVReg, export the signal extract. Times in seconds have nine decimal places to preserve the sampling interval. To plot amplitude against frequency directly, export the spectrum.</p>
 <p>Choose a folder and filename. MeVSono adds <code>.csv</code> to a name without an extension and asks before replacing a file. The progress dialog lets you cancel the export.</p>
 <p>The interface language determines the format. English uses commas between columns and a decimal point. French uses semicolons between columns and a decimal comma. If the spreadsheet puts a whole row into a single cell, select the corresponding column delimiter when importing the file. For a playable audio file, use <a href="#record">Save recording as WAV…</a></p>
 </section>

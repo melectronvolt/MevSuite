@@ -26,6 +26,7 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QMessageBox>
 #include <QFormLayout>
 #include <QGuiApplication>
 #include <QHBoxLayout>
@@ -394,6 +395,27 @@ QLineEdit *champ_formule(const QString &text, const QString &placeholder, QWidge
 } // namespace
 
 namespace dialogs {
+
+QString fichier_de_sortie(QWidget *parent, const QString &titre, const QString &proposition,
+                          const QString &filtre, const QString &extension)
+{
+    const QString saisie = QFileDialog::getSaveFileName(parent, titre, proposition, filtre);
+    if (saisie.isEmpty() || !QFileInfo(saisie).suffix().isEmpty())
+        return saisie;
+
+    // Le dialogue a vérifié « mesures ». Il reste à protéger « mesures.csv ».
+    const QString cible = saisie + u'.' + extension;
+    if (QFileInfo::exists(cible)) {
+        QMessageBox question(QMessageBox::Question, titre,
+                             u"Le fichier « %1 » existe déjà. Voulez-vous le remplacer ?"_s.arg(cible),
+                             QMessageBox::Yes | QMessageBox::No, parent);
+        question.setTextFormat(Qt::PlainText);
+        question.setDefaultButton(QMessageBox::No);
+        if (question.exec() != QMessageBox::Yes)
+            return {};
+    }
+    return cible;
+}
 
 QString texte_formule(const QString &s)
 {
@@ -1475,11 +1497,9 @@ void export_python(MainWindow &win)
     QDialog *d = box.dlg;
     QObject::connect(save, &QPushButton::clicked, box.dlg, [&win, text, d] {
         const QString base = win.chemin_actuel().isEmpty() ? u"mesures.py"_s : QFileInfo(win.chemin_actuel()).completeBaseName() + u".py"_s;
-        QString path = QFileDialog::getSaveFileName(d, u"Enregistrer le script Python"_s, base, u"Script Python (*.py)"_s);
+        const QString path = fichier_de_sortie(d, u"Enregistrer le script Python"_s, base, u"Script Python (*.py)"_s, u"py"_s);
         if (path.isEmpty())
             return;
-        if (QFileInfo(path).suffix().isEmpty())
-            path += u".py"_s;
         const QByteArray bytes = text.toUtf8();
         QSaveFile file(path);
         if (!file.open(QIODevice::WriteOnly) || !ecrit_tout(file, bytes) || !file.commit()) {

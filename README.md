@@ -16,7 +16,7 @@ les archives portables et leurs sommes de contrôle sont distribués dans les re
 | **MeVReg** | traiter les données d'un TP : tableur de grandeurs, graphes, modélisation, incertitudes, Python intégré | français | MIT |
 | **MeVSono** | analyser un son : signal, mesure de la période, spectre, fondamentale et harmoniques | français, anglais | MIT |
 
-Les quatre logiciels partagent des conventions d’interface et portent le numéro de version 0.5.0.
+Les quatre logiciels partagent des conventions d’interface et portent le numéro de version 0.5.1.
 Les nouveautés de cette version figurent dans le
 [journal des modifications](CHANGELOG.md).
 
@@ -100,7 +100,7 @@ https://github.com/melectronvolt/MevSuite/releases/latest/download/SHA256SUMS.tx
 
 Chaque version et ses notes sont dans les
 [Releases](https://github.com/melectronvolt/MevSuite/releases). Chaque fichier y est
-publié deux fois : avec son numéro de version (`MeVCine-0.5.0-windows-x64-setup.exe`), pour
+publié deux fois : avec son numéro de version (`MeVCine-0.5.1-windows-x64-setup.exe`), pour
 garder une version précise, et sans (`MeVCine-windows-x64-setup.exe`), pour les liens ci-dessus.
 
 ## Installer
@@ -127,6 +127,13 @@ votre ordinateur ». Cliquer sur « Informations complémentaires », puis « Ex
   Pour les photos HEIC, MeVPix utilise le décodeur `libheif-freeworld` du même dépôt.
   Les versions AppImage et Windows de MeVPix intègrent ce décodeur HEVC via libde265.
 
+Sous **Fedora 45 x86_64**, cette commande Bash installe les quatre RPM de la dernière
+publication ou met à jour les versions déjà présentes.
+
+```bash
+sudo dnf --refresh install https://github.com/melectronvolt/MevSuite/releases/latest/download/{mevpix,mevcine,mevreg,mevsono}.fc45.x86_64.rpm
+```
+
 Les versions Windows et les AppImage contiennent tout ce qu'il faut : Qt, Python pour MeVReg, ffmpeg
 pour MeVCine (et pour MeVSono sous Windows). Les paquets `.deb` et `.rpm` utilisent le Qt, le Python
 et le ffmpeg du système.
@@ -143,8 +150,8 @@ et le ffmpeg du système.
   `https://github.com/melectronvolt/MevSuite/releases/latest/download/<fichier sans version>`
   (adresses complètes dans « Télécharger »). Pour connaître le numéro de la dernière version :
   `https://api.github.com/repos/melectronvolt/MevSuite/releases/latest` renvoie un JSON dont le
-  champ `tag_name` le donne (`v0.5.0`) ; sans l'API, l'adresse
-  `https://github.com/melectronvolt/MevSuite/releases/latest` redirige vers `…/releases/tag/v0.5.0`.
+  champ `tag_name` le donne (`v0.5.1`) ; sans l'API, l'adresse
+  `https://github.com/melectronvolt/MevSuite/releases/latest` redirige vers `…/releases/tag/v0.5.1`.
 - **Réglages imposés (MeVPix, MeVSono).** Un fichier `<logiciel>.ini` à côté du programme sous
   Windows, ou `/etc/MeVSuite/<logiciel>.ini` sous Linux, peut imposer des valeurs au démarrage.
   Pour MeVPix sous Linux, si ce fichier est absent, le programme cherche aussi à côté de l’exécutable.

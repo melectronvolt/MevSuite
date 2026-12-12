@@ -329,6 +329,7 @@ void CanevasImage::dessine_surcouches(QPainter &painter) const
     const auto &calib = m_seance.etalonnage;
     const auto versEcran = [&](QPointF p) { return m_vue.vers_ecran(p); };
     const double s = m_echelleInterface;
+    std::vector<EtiquetteImage> etiquettes;
 
     // Chaque outil n'affiche que ses segments : l'étalon (jaune) avec Étalonner, les mesures (bleu)
     // avec Mesurer, la ligne de coupe (rose) avec Profil d'intensité.
@@ -337,14 +338,14 @@ void CanevasImage::dessine_surcouches(QPainter &painter) const
         const QString value = calib && calib->correspond(Etalonnage{calib->longueurReelle, seg->longueur_px(), calib->unite})
                                   ? texte_nombre(calib->longueurReelle, 3, d) + u' ' + symbole_unite(calib->unite)
                                   : texte_nombre(seg->longueur_px(), 4, d) + u" px"_s;
-        dessine_etiquette(painter, ancre_etiquette(m_vue, *seg, s), tr.calibTag(value), COLOR_CALIB, s);
+        etiquettes.push_back({versEcran(seg->point_en(0.5)), tr.calibTag(value), COLOR_CALIB});
     }
 
     for (qsizetype i = 0; m_seance.outil == Outil::Mesurer && i < m_seance.mesures.size(); ++i) {
         const Segment &seg = m_seance.mesures.at(i);
         dessine_segment(painter, versEcran(seg.a), versEcran(seg.b), COLOR_MEASURE, true, s);
         const QString text = tr.measureTag(static_cast<int>(i) + 1, texte_longueur(seg.longueur_px(), calib, d));
-        dessine_etiquette(painter, ancre_etiquette(m_vue, seg, s), text, COLOR_MEASURE, s);
+        etiquettes.push_back({versEcran(seg.point_en(0.5)), text, COLOR_MEASURE});
     }
 
     if (m_seance.outil == Outil::Profil && m_seance.coupe) {
@@ -365,7 +366,7 @@ void CanevasImage::dessine_surcouches(QPainter &painter) const
             painter.setBrush(curseurs[i].second);
             painter.drawEllipse(p, 6.0 * s, 6.0 * s);
             painter.restore();
-            dessine_etiquette(painter, p + QPointF(0.0, -10.0 * s), curseurs[i].first, curseurs[i].second, s, true);
+            etiquettes.push_back({p, curseurs[i].first, curseurs[i].second, true});
         }
     }
 
@@ -376,6 +377,7 @@ void CanevasImage::dessine_surcouches(QPainter &painter) const
         dessine_segment(painter, versEcran(seg->a), versEcran(seg->b), color, false, s);
         const QString text = m_seance.outil == Outil::Etalonner ? texte_nombre(seg->longueur_px(), 4, d) + u" px"_s
                                                                : texte_longueur(seg->longueur_px(), calib, d);
-        dessine_etiquette(painter, ancre_etiquette(m_vue, *seg, s), text, color, s);
+        etiquettes.push_back({versEcran(seg->point_en(0.5)), text, color});
     }
+    dessine_etiquettes(painter, size(), s, etiquettes);
 }

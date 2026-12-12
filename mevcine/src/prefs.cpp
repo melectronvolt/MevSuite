@@ -1,5 +1,6 @@
 #include "prefs.h"
 
+#include "echelle.h"
 #include "ecriture_fichier.h"
 
 #include <QCryptographicHash>
@@ -366,6 +367,42 @@ bool est_entete_mesures(const QStringList &champs)
     return true;
 }
 
+/// Les anciens projets peuvent omettre certains réglages, complétés par Config.
+/// Une valeur écrite mais illisible ne doit jamais changer le repère ou les dates en silence.
+QString reglage_invalide(const Config &config)
+{
+    const auto dt = config.valeur_reelle(u"deltat"_s);
+    if (!dt || *dt <= 0.0 || !std::isfinite(*dt) || !std::isfinite(1.0 / *dt))
+        return u"deltat"_s;
+    const auto nombre = config.valeur_entiere(u"nb_obj"_s);
+    if (!nombre || *nombre < 1 || *nombre > 20)
+        return u"nb_obj"_s;
+    const auto taille = config.valeur_vecteur(u"taille_image"_s);
+    if (!taille || taille->x <= 0 || taille->y <= 0)
+        return u"taille_image"_s;
+    if (!config.valeur_vecteur(u"origine"_s))
+        return u"origine"_s;
+    for (const QString &cle : {u"sens_x"_s, u"sens_y"_s}) {
+        const auto sens = config.valeur_entiere(cle);
+        if (sens != 1 && sens != -1)
+            return cle;
+    }
+
+    // Sans étalon les deux extrémités valent « None » et les mesures sont en pixels.
+    if (config.valeur_texte(u"etalon_org"_s) == u"None" && config.valeur_texte(u"etalon_ext"_s) == u"None")
+        return {};
+    const auto debut = config.valeur_vecteur(u"etalon_org"_s);
+    const auto fin = config.valeur_vecteur(u"etalon_ext"_s);
+    if (!debut)
+        return u"etalon_org"_s;
+    if (!fin)
+        return u"etalon_ext"_s;
+    const Echelle echelle{*debut, *fin};
+    if (!echelle.est_definie() || !std::isfinite(echelle.etalon_pixels()))
+        return u"etalon_org / etalon_ext"_s;
+    return {};
+}
+
 std::expected<std::vector<double>, QString> lit_mesure(const QStringList &champs, qsizetype colonnes, qsizetype numero)
 {
     if (champs.size() > colonnes || champs.size() % 2 == 0)
@@ -426,14 +463,23 @@ std::expected<Projet, QString> lit_projet(const QString &chemin)
             auto mesure = lit_mesure(champs, colonnes, numero);
             if (!mesure)
                 return std::unexpected(mesure.error());
+            // Le projet arrondit les dates à la milliseconde. Deux dates peuvent donc
+            // être égales sur une vidéo rapide, mais elles ne peuvent pas reculer.
+            if (!projet.donnees.empty() && mesure->front() < projet.donnees.back().front())
+                return std::unexpected(trad("Ligne {}. La date précède celle de l'image précédente.", numero));
             projet.donnees.push_back(std::move(*mesure));
         }
     }
     if (colonnes == 0)
         return std::unexpected(trad("Le tableau des mesures manque dans le projet."));
     projet.config.lit_ini(lignes_config);
+    const QString cle = reglage_invalide(projet.config);
+    if (!cle.isEmpty())
+        return std::unexpected(trad("Le réglage « {} » du projet est invalide.", cle));
     // Certaines séances anciennes décrivent les objets uniquement dans l’en-tête du tableau.
     const qsizetype objets_du_tableau = (colonnes - 1) / 2;
+    if (objets_du_tableau > 20)
+        return std::unexpected(trad("Le projet contient plus de 20 objets."));
     if (projet.config.valeur_entiere(u"nb_obj"_s).value_or(1) < objets_du_tableau)
         projet.config.definit(u"nb_obj"_s, QString::number(objets_du_tableau));
     return projet;

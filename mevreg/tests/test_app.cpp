@@ -33,6 +33,7 @@
 #include <QDialog>
 #include <QDir>
 #include <QDockWidget>
+#include <QFileDialog>
 #include <QFileInfo>
 #include <QHeaderView>
 #include <QInputDialog>
@@ -47,6 +48,7 @@
 #include <QPointer>
 #include <QPushButton>
 #include <QRegularExpression>
+#include <QScopeGuard>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QSet>
@@ -387,6 +389,67 @@ private Q_SLOTS:
         const auto *relu = store.ws.doc.par_nom(u"U_lisse"_s);
         QVERIFY(relu && !relu->values.empty());
         QCOMPARE(relu->values.front(), 2.85);
+    }
+
+    void confirme_le_nom_avec_extension()
+    {
+        QTemporaryDir dossier;
+        const QString destination = dossier.filePath(u"mesures.csv"_s);
+        QFile temoin(destination);
+        QVERIFY(temoin.open(QIODevice::WriteOnly));
+        QCOMPARE(temoin.write("original"), 8);
+        temoin.close();
+
+        const bool ancien = QApplication::testAttribute(Qt::AA_DontUseNativeDialogs);
+        QApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
+        const auto retablit = qScopeGuard([ancien] { QApplication::setAttribute(Qt::AA_DontUseNativeDialogs, ancien); });
+        Store store;
+        MainWindow fenetre(store);
+        for (const bool accepter : {false, true}) {
+            int confirmations = 0;
+            bool saisi = false;
+            QTimer pilote;
+            connect(&pilote, &QTimer::timeout, &fenetre, [&] {
+                QWidget *boite = QApplication::activeModalWidget();
+                if (auto *question = qobject_cast<QMessageBox *>(boite)) {
+                    ++confirmations;
+                    question->button(accepter ? QMessageBox::Yes : QMessageBox::No)->click();
+                } else if (auto *choix = qobject_cast<QFileDialog *>(boite)) {
+                    auto *nom = choix->findChild<QLineEdit *>(u"fileNameEdit"_s);
+                    if (!nom || saisi) {
+                        choix->reject();
+                        return;
+                    }
+                    saisi = true;
+                    choix->setDirectory(dossier.path());
+                    nom->setText(u"mesures"_s);
+                    QMetaObject::invokeMethod(choix, "accept", Qt::QueuedConnection);
+                }
+            });
+            pilote.start(30);
+            const QString chemin = fenetre.demande_chemin_csv();
+            QCOMPARE(confirmations, 1);
+            QCOMPARE(chemin, accepter ? destination : QString());
+        }
+    }
+
+    void copie_apres_deplacement()
+    {
+        QTemporaryDir dossier;
+        const QString origine = dossier.filePath(u"origine.phy"_s);
+        const QString copie = dossier.filePath(u"copie.phy"_s);
+        Store store;
+        MainWindow fenetre(store);
+        QVERIFY(fenetre.enregistre(true, origine));
+        QVERIFY(QFile::rename(origine, dossier.filePath(u"archive.phy"_s)));
+        store.edite([](Seance &ws) { ws.meta.notes = u"Mesures ajoutées"_s; });
+        QVERIFY(!fenetre.enregistre(false));
+        QVERIFY(store.est_modifie());
+        QVERIFY(fenetre.enregistre(true, copie));
+        QVERIFY(!store.est_modifie());
+        QVERIFY(!QFileInfo::exists(origine));
+        QVERIFY(fenetre.ouvre_chemin(copie));
+        QCOMPARE(store.ws.meta.notes, u"Mesures ajoutées"_s);
     }
 
     void conflit_entre_deux_seances()
@@ -3125,6 +3188,120 @@ mr.effacer_annotations("G")
         win.change_agrandissement(1.0);
         stabilise();
         QCOMPARE(theme::zoom(), 1.0);
+    }
+
+    void collage_a_cote_des_dates()
+    {
+        Store store;
+        MainWindow win(store);
+        Seance ws;
+        const auto t = *ws.doc.ajoute_experimentale(u"t"_s, u"s"_s, {0, 1, 2, 3, 4});
+        const auto u = *ws.doc.ajoute_experimentale(u"U"_s, u"V"_s, {9, 9, 9, 9, 9});
+        const auto table = ws.ajoute_tableur({t, u});
+        store.reinitialise(std::move(ws));
+        win.ouvre_onglet({TabKey::Table, table});
+        auto *grille = win.centralWidget()->findChild<TableGrid *>();
+        QVERIFY(grille);
+        grille->setCurrentIndex(grille->model()->index(0, 1));
+        grille->colle(u"\n15\n16\n\n"_s);
+        QCOMPARE(store.ws.doc.valeurs(t), (std::vector<double>{0, 1, 2, 3, 4}));
+        const auto &mesures = store.ws.doc.valeurs(u);
+        QCOMPARE(mesures.size(), 5U);
+        QVERIFY(std::isnan(mesures[0]));
+        QCOMPARE(mesures[1], 15.);
+        QCOMPARE(mesures[2], 16.);
+        QVERIFY(std::isnan(mesures[3]));
+        QCOMPARE(mesures[4], 9.);
+        store.defait();
+        QCOMPARE(store.ws.doc.valeurs(u), std::vector<double>(5, 9));
+    }
+
+    void historique_script_lie()
+    {
+        Store store;
+        Seance ws;
+        // Assez de lignes pour exercer aussi le stockage par différences.
+        const auto t = *ws.doc.ajoute_experimentale(u"t"_s, u"s"_s, std::vector<double>(200, 1.));
+        const auto script = ws.ajoute_script(u"import mevreg as mr\nmr.creer('z', 2*mr.valeurs('t'))"_s);
+        ws.script_modifiable(script)->linked = true;
+        const auto interdit = ws.ajoute_script(u"raise RuntimeError('Ne doit pas être exécuté')"_s);
+        ws.script_modifiable(interdit)->linked = true;
+        store.reinitialise(std::move(ws));
+        store.blockedScripts.insert(interdit);
+        store.lance_scripts_lies();
+        QTRY_VERIFY_WITH_TIMEOUT(store.ws.doc.par_nom(u"z"_s), 10000);
+        const auto z = store.ws.doc.par_nom(u"z"_s)->id;
+        store.marque_modifie(false);
+        const auto verifie = [&](double date, bool modifie) {
+            QCOMPARE(store.ws.doc.valeurs(t).front(), date);
+            QCOMPARE(store.ws.doc.valeurs(z).front(), 2 * date);
+            QCOMPARE(store.ws.doc.valeurs(z).back(), 2.);
+            QCOMPARE(store.est_modifie(), modifie);
+            QVERIFY(store.runs.at(script).inputHash == empreinte_entrees(store.ws, script));
+            store.lance_scripts_lies();
+            QVERIFY(!store.est_en_cours(script));
+            QVERIFY(!store.runs.count(interdit));
+        };
+        verifie(1, false);
+        store.edite([&](Seance &w) { w.doc.definit_valeur(t, 0, 9); });
+        store.valide_maintenant();
+        // Une note ne modifie pas les entrées Python. Elle peut être saisie
+        // pendant le calcul, mais ne doit pas figer l'état incohérent t=9, z=2.
+        store.edite([](Seance &w) { w.meta.notes = u"Deuxième essai"_s; });
+        store.valide_maintenant();
+        QTRY_COMPARE_WITH_TIMEOUT(store.ws.doc.valeurs(z).front(), 18., 10000);
+        store.valide_maintenant();
+        verifie(9, true);
+        store.defait();
+        verifie(1, false);
+        store.retablit();
+        verifie(9, true);
+        QCOMPARE(store.ws.meta.notes, u"Deuxième essai"_s);
+        QCOMPARE(store.runs.at(script).runs, 2);
+
+        store.marque_modifie(false);
+        store.defait();
+        verifie(1, true);
+        store.retablit();
+        verifie(9, false);
+        store.defait();
+        store.edite([&](Seance &w) { w.doc.definit_valeur(t, 0, 5); });
+        store.valide_maintenant();
+        store.lance_scripts_lies();
+        QVERIFY(store.est_en_cours(script));
+        // L'exécution sur t=5 n'a pas encore livré ses résultats.
+        for (double date : {6., 7.}) {
+            store.edite([&](Seance &w) { w.doc.definit_valeur(t, 0, date); });
+            store.valide_maintenant();
+        }
+        QTRY_COMPARE_WITH_TIMEOUT(store.ws.doc.valeurs(z).front(), 14., 10000);
+        store.valide_maintenant();
+        verifie(7, true);
+        QVERIFY(!store.peut_retablir());
+        store.defait();
+        verifie(1, true);
+        store.retablit();
+        verifie(7, true);
+
+        // Une note saisie après le calcul reste une opération indépendante.
+        store.edite([](Seance &w) { w.meta.notes = u"Après calcul"_s; });
+        store.valide_maintenant();
+        store.defait();
+        verifie(7, true);
+        QVERIFY(store.ws.meta.notes.isEmpty());
+
+        // L'annulation précède ici le démarrage du calcul, puis Ctrl+Y
+        // doit reprendre la mise à jour sans lancer le script bloqué.
+        store.edite([&](Seance &w) { w.doc.definit_valeur(t, 0, 3); });
+        store.valide_maintenant();
+        store.defait();
+        verifie(7, true);
+        store.retablit();
+        QTRY_COMPARE_WITH_TIMEOUT(store.ws.doc.valeurs(z).front(), 6., 10000);
+        store.valide_maintenant();
+        verifie(3, true);
+        store.defait();
+        verifie(7, true);
     }
 };
 

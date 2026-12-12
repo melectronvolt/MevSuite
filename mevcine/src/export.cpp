@@ -14,6 +14,10 @@ using namespace Qt::StringLiterals;
 
 namespace {
 
+// À 240 images/s, deux dates voisines après 1 000 s coïncident à six chiffres significatifs.
+// Les positions gardent la précision usuelle, les dates servent aussi à calculer les vitesses.
+constexpr int CHIFFRES_DATES = 15;
+
 /// les noms des colonnes de positions : x, y (ou x1, y1, x2, y2...)
 QStringList noms_positions(const Pointage &p)
 {
@@ -23,11 +27,11 @@ QStringList noms_positions(const Pointage &p)
     return noms;
 }
 
-QString liste(const std::vector<double> &valeurs)
+QString liste(const std::vector<double> &valeurs, int chiffres = 6)
 {
     QStringList l;
     for (double v : valeurs)
-        l << (std::isfinite(v) ? nombre_python(v) : u"np.nan"_s);
+        l << (std::isfinite(v) ? nombre_python(v, chiffres) : u"np.nan"_s);
     return l.join(u", "_s);
 }
 
@@ -42,7 +46,7 @@ QString texte_csv(const Pointage &pointage)
     texte += u"\r\n"_s;
 
     for (const auto &ligne : pointage.lignes_export()) {
-        ajoute_significatif(texte, ligne.t, 6);
+        ajoute_significatif(texte, ligne.t, CHIFFRES_DATES);
         for (const Position &position : ligne.positions) {
             if (!position) {
                 texte += u",,"_s; // Garder les deux colonnes du mobile absent.
@@ -93,7 +97,7 @@ QString texte_python(const Pointage &p, const std::optional<QString> &video)
     std::vector<double> t;
     for (const auto &l : lignes)
         t.push_back(l.t);
-    s += u"lst_t = np.array([%1])\n"_s.arg(liste(t));
+    s += u"lst_t = np.array([%1])\n"_s.arg(liste(t, CHIFFRES_DATES));
     for (qsizetype j = 0; j < noms.size(); ++j) {
         const size_t obj = j / 2;
         std::vector<double> valeurs;

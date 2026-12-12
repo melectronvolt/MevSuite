@@ -12,6 +12,7 @@
 #include <QTimer>
 
 #include <optional>
+#include <span>
 
 class SpectrumPlot : public PlotWidget {
     Q_OBJECT
@@ -55,6 +56,8 @@ protected:
 
 private:
     const dsp::Analysis *analyse_courante() const;
+    /// Les mêmes pics sont accessibles par le réticule, les clics et les flèches du clavier.
+    std::span<const dsp::Peak> pics_visibles() const;
     bool axe_logarithmique() const { return m_session.reglages_actifs().logFreq; }
     bool echelle_decibels() const { return m_session.reglages_actifs().db; }
     /// Abscisse d'une fréquence (log10 de la fréquence sur l'axe logarithmique), et inversement.

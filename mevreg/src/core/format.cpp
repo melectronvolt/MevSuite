@@ -141,7 +141,7 @@ QString format_scientifique(double v, int decimals, NumberStyle style)
     return applique_virgule(mant, style) + u"×10"_s + exposant(QString::number(e));
 }
 
-QString plus_court(double v)
+QString decimal_sans_exposant(double v)
 {
     if (std::isnan(v))
         return u"nan"_s;
@@ -152,7 +152,7 @@ QString plus_court(double v)
 
 QString plus_court_style(double v, NumberStyle style)
 {
-    return applique_virgule(plus_court(v), style);
+    return applique_virgule(decimal_sans_exposant(v), style);
 }
 
 QString repr_python_reel(double v)

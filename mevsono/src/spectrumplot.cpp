@@ -201,12 +201,25 @@ std::vector<PlotWidget::Tick> SpectrumPlot::graduations_x(double x0, double x1, 
     return ticks;
 }
 
+std::span<const dsp::Peak> SpectrumPlot::pics_visibles() const
+{
+    const auto *analyse = analyse_courante();
+    if (!analyse)
+        return {};
+    // Les pics sont triés par fréquence. La recherche dans les coordonnées du graphique
+    // conserve aussi les pics exactement sur les bords d'un axe logarithmique.
+    const auto abscisse = [this](const dsp::Peak &pic) { return vers_x(pic.freq); };
+    const auto debut = std::ranges::lower_bound(analyse->peaks, vue_x0(), {}, abscisse);
+    const auto fin = std::ranges::upper_bound(analyse->peaks, vue_x1(), {}, abscisse);
+    return {debut, fin};
+}
+
 QString SpectrumPlot::texte_survol(QPointF data) const
 {
     const QChar d = textes_interface()->decimal;
     const double f = depuis_x(data.x());
     QString text = u"f = %1\n%2"_s.arg(texte_frequence(f, d), texte_amplitude(data.y()));
-    if (const auto peak = pic_le_plus_proche(analyse_courante()->peaks, f, axe_logarithmique())) {
+    if (const auto peak = pic_le_plus_proche(pics_visibles(), f, axe_logarithmique())) {
         const double y = echelle_decibels() ? en_decibels(peak->amplitude) : peak->amplitude;
         text += u"\n\n%1\nf = %2\n%3"_s.arg(textes_interface()->nearestPeak, texte_frequence(peak->freq, d), texte_amplitude(y));
     }
@@ -280,10 +293,9 @@ void SpectrumPlot::dessine_donnees(QPainter &painter, const QRectF &r)
 
 std::optional<dsp::Peak> SpectrumPlot::pic_a_la_position(QPointF position) const
 {
-    const auto *analyse = analyse_courante();
-    if (!analyse || !cadre_graphique().contains(position))
+    if (!cadre_graphique().contains(position))
         return std::nullopt;
-    return pic_le_plus_proche(analyse->peaks, depuis_x(donnee_x(position.x())), axe_logarithmique());
+    return pic_le_plus_proche(pics_visibles(), depuis_x(donnee_x(position.x())), axe_logarithmique());
 }
 
 std::optional<dsp::Peak> SpectrumPlot::pic_survole() const
@@ -315,26 +327,31 @@ void SpectrumPlot::gauche_relache(QPointF pos)
 
 double SpectrumPlot::centre_zoom_clavier() const
 {
-    return m_selection ? vers_x(m_selection->freq) : PlotWidget::centre_zoom_clavier();
+    if (m_selection) {
+        const double x = vers_x(m_selection->freq);
+        if (x >= vue_x0() && x <= vue_x1())
+            return x;
+    }
+    return PlotWidget::centre_zoom_clavier();
 }
 
 void SpectrumPlot::keyPressEvent(QKeyEvent *event)
 {
-    const auto *a = analyse_courante();
     const int key = event->key();
     termine_clic();
     if (key == Qt::Key_Escape && m_selection) {
         selectionne(std::nullopt);
         return;
     }
-    if (!a || (key != Qt::Key_Left && key != Qt::Key_Right)) {
+    if (key != Qt::Key_Left && key != Qt::Key_Right) {
         PlotWidget::keyPressEvent(event);
         return;
     }
-    const auto first = std::ranges::lower_bound(a->peaks, depuis_x(vue_x0()), {}, &dsp::Peak::freq);
-    const auto end = std::ranges::upper_bound(a->peaks, depuis_x(vue_x1()), {}, &dsp::Peak::freq);
-    if (first == end)
+    const auto pics = pics_visibles();
+    if (pics.empty())
         return;
+    const auto first = pics.begin();
+    const auto end = pics.end();
     auto next = first;
     if (key == Qt::Key_Right && m_selection) {
         next = std::min(std::ranges::upper_bound(first, end, m_selection->freq, {}, &dsp::Peak::freq), end - 1);

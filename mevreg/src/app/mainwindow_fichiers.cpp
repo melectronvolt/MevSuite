@@ -2,6 +2,7 @@
 #include "app/mainwindow.h"
 
 #include "app/csvimport.h"
+#include "app/dialogs.h"
 #include "app/guide.h"
 #include "ecriture_fichier.h"
 #include "app/scriptpanel.h"
@@ -91,7 +92,7 @@ void MainWindow::definit_espace_travail(Seance ws, const QJsonValue &layout, con
         const bool recu = !m_store.prefs.est_de_confiance(*file);
         for (const auto &s : m_store.ws.scripts) {
             if (s.linked)
-                m_store.runs[s.id].inputHash = empreinte_entrees(m_store.ws, s.id);
+                m_store.memorise_entrees_script(s.id);
             if (recu)
                 m_store.blockedScripts.insert(s.id);
         }
@@ -310,11 +311,10 @@ bool MainWindow::enregistre(bool saveAs, const QString &to)
     if (path.isEmpty() || (saveAs && to.isEmpty())) {
         const QString base = m_store.ws.meta.title.trimmed().isEmpty() ? u"mesures"_s : csv::nettoie_nom(m_store.ws.meta.title, u"mesures"_s);
         const QString dir = m_path.isEmpty() ? QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) : QFileInfo(m_path).absolutePath();
-        path = QFileDialog::getSaveFileName(this, u"Enregistrer"_s, QDir(dir).filePath(base + u".phy"_s), u"Espace de travail MeVReg (*.phy)"_s);
+        path = dialogs::fichier_de_sortie(this, u"Enregistrer"_s, QDir(dir).filePath(base + u".phy"_s),
+                                          u"Espace de travail MeVReg (*.phy)"_s, u"phy"_s);
         if (path.isEmpty())
             return false;
-        if (QFileInfo(path).suffix().isEmpty())
-            path += u".phy"_s;
     }
     const QByteArray bytes = phy::enregistre(m_store.ws, disposition_json());
     const QFileInfo cible(path);
@@ -324,7 +324,7 @@ bool MainWindow::enregistre(bool saveAs, const QString &to)
         m_store.message(u"Enregistrement impossible. Vérifiez que le dossier est accessible et qu’aucune autre séance n’enregistre ce fichier."_s, icons::Status::Error);
         return false;
     }
-    if (!m_path.isEmpty() && QFileInfo(m_path) == cible && !m_empreinteFichier.isEmpty()) {
+    if (!m_empreinteFichier.isEmpty() && meme_fichier(m_path, path)) {
         QFile precedent(path);
         QCryptographicHash hash(QCryptographicHash::Sha256);
         if (!precedent.open(QIODevice::ReadOnly) || !hash.addData(&precedent) || hash.result() != m_empreinteFichier) {
@@ -377,10 +377,8 @@ QString MainWindow::demande_chemin_csv()
 {
     const QString base = m_store.ws.meta.title.trimmed().isEmpty() ? u"donnees"_s : csv::nettoie_nom(m_store.ws.meta.title, u"donnees"_s);
     const QString dir = m_path.isEmpty() ? QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) : QFileInfo(m_path).absolutePath();
-    QString path = QFileDialog::getSaveFileName(this, u"Exporter en CSV"_s, QDir(dir).filePath(base + u".csv"_s), u"Fichier CSV (*.csv *.txt)"_s);
-    if (!path.isEmpty() && QFileInfo(path).suffix().isEmpty())
-        path += u".csv"_s;
-    return path;
+    return dialogs::fichier_de_sortie(this, u"Exporter en CSV"_s, QDir(dir).filePath(base + u".csv"_s),
+                                      u"Fichier CSV (*.csv *.txt)"_s, u"csv"_s);
 }
 
 bool MainWindow::ecrit_csv(const QString &path, const std::vector<QId> &ids, const csv::ExportOptions &opts, csv::Encoding encoding)

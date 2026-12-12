@@ -38,6 +38,12 @@ votre ordinateur » ; cliquer sur « Informations complémentaires », puis « E
   MeVCine lit les vidéos des téléphones (H.264, HEVC) avec le ffmpeg de RPM Fusion.
   Pour ouvrir les photos HEIC avec le RPM de MeVPix, installez aussi `libheif-freeworld` depuis RPM Fusion.
 
+Pour installer les quatre logiciels de cette version sous **Fedora 45 x86_64**, exécutez cette commande dans Bash.
+
+```bash
+sudo dnf --refresh install https://github.com/melectronvolt/MevSuite/releases/download/v{{version}}/{mevpix,mevcine,mevreg,mevsono}-{{version}}-1.fc45.x86_64.rpm
+```
+
 ### Liens vers la dernière version
 
 Chaque fichier est aussi publié sans numéro de version (`<Logiciel>-windows-x64-setup.exe`,

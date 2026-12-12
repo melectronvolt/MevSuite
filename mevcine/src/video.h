@@ -5,9 +5,9 @@
 // demande peut préparer un petit lot d'images voisines. Même si l'élève reste longtemps sur la
 // même image, ffmpeg s'arrête au bout du lot. Les images déjà consultées sont gardées en cache.
 //
-// Si les trames sont régulièrement espacées, l'image n° i est celle qui est affichée à la date
-// (i - 1) / cadence_lecture : les numéros d'images correspondent au temps. Si la cadence est variable (vidéos de
-// téléphone, images perdues), chaque trame est une image, et les calculs utilisent sa date réelle
+// Chaque trame distincte donne une image. Si les trames sont régulièrement espacées, la date de
+// l'image n° i est (i - 1) / cadence_lecture. Si la cadence est variable (vidéos de
+// téléphone, images perdues), les calculs utilisent sa date réelle
 // (voir `InformationsVideo::instants`). Chaque trame décodée est identifiée par sa date, que le filtre
 // `showinfo` de ffmpeg écrit sur sa sortie d'erreur.
 //
@@ -69,8 +69,7 @@ struct InformationsVideo {
     /// date de la première trame décodée, en seconde
     double t0 = 0.0;
 
-    /// la trame (à partir de 0) affichée pour l'image d'index `i` (à partir de 0) : la dernière dont
-    /// la date ne dépasse pas celle de l'image
+    /// La trame d'index `i` (à partir de 0), dans les limites des dates connues.
     int trame(int i) const;
     /// la trame (à partir de 0) dont la date est la plus proche de `t`
     int trame_de_date(double t) const;

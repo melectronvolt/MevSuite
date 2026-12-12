@@ -632,13 +632,14 @@ bool MainWindow::eventFilter(QObject *watched, QEvent *event)
 
 void MainWindow::closeEvent(QCloseEvent *event)
 {
+    // Les dialogues de confirmation et de sauvegarde continuent à traiter les événements.
+    // Arrêter d'abord l'ouverture évite de changer de son pendant le choix du fichier WAV.
+    if (occupe())
+        m_cancelLoad = true;
     if (!confirme_remplacement()) {
         event->ignore();
         return;
     }
-    // un chargement en cours (ffmpeg peut-être bloqué, long fichier sur une clé USB) est interrompu ;
-    // le destructeur l'attend, fenêtre déjà fermée
-    m_cancelLoad = true;
     m_player.arrete();
     ecrit_reglages();
     event->accept();

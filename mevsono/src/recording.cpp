@@ -157,21 +157,26 @@ bool MainWindow::sauvegarde_prise()
     if (!m_prise || !m_session.loaded)
         return false;
     const Tr &t = tr();
-    auto &son = m_session.loaded->audio;
+    const quint64 idPrise = m_session.loaded->id;
+    // La copie partage les échantillons en lecture seule, sans dupliquer la prise en mémoire.
+    const audio::Audio prise = m_session.loaded->audio;
     QFileDialog choix(this, t.saveTake, m_session.params.lastDir, u"WAV (*.wav)"_s);
     choix.setAcceptMode(QFileDialog::AcceptSave);
     choix.setDefaultSuffix(u"wav"_s);
-    choix.selectFile(son.name);
+    choix.selectFile(prise.name);
     if (choix.exec() != QDialog::Accepted)
         return false;
+    // Seule la prise pour laquelle le dialogue s'est ouvert peut être écrite sous ce nom.
+    if (!m_prise || !m_session.loaded || m_session.loaded->id != idPrise)
+        return false;
     const QString path = choix.selectedFiles().first();
-    if (!audio::ecrit_wav(path, son)) {
+    if (!audio::ecrit_wav(path, prise)) {
         QMessageBox::warning(this, t.saveTake, t.exportFailed(QDir::toNativeSeparators(path)));
         return false;
     }
     m_priseModifiee = false;
     const QFileInfo fichier(path);
-    son.name = fichier.fileName();
+    m_session.loaded->audio.name = fichier.fileName();
     m_session.params.lastDir = fichier.absolutePath();
     m_appliedParams.lastDir = m_session.params.lastDir;
     reglages_modifies();

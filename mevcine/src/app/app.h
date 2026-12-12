@@ -52,6 +52,7 @@ class PageSansVideo;
 class QAction;
 class QActionGroup;
 class QLabel;
+class QLineEdit;
 class QMenu;
 class QStackedWidget;
 class QTabWidget;
@@ -289,6 +290,8 @@ public:
     /// point, agrandir l'interface
     QList<QAction *> raccourcis_plein_ecran() const;
     void ajuste_nombre_objets();
+    /// La touche Entrée ou la sortie du champ valide la cadence dans les deux modes.
+    void relie_saisie_cadence(QLineEdit *champ);
     /// Vérifie le nombre d'images par seconde saisi, et en déduit l'intervalle de temps entre deux
     /// images. Les mesures sont gardées : leurs dates sont recalculées.
     void controle_cadence();

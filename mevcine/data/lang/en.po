@@ -1590,3 +1590,19 @@ msgstr "The frame numbers in this project are invalid."
 #: src/app/app.cpp
 msgid "Le projet contient une mesure à l'image {} et la vidéo ne contient que {} images."
 msgstr "The project contains a measurement at frame {}, but the video contains only {} frames."
+
+#: src/app/fichiers.cpp
+msgid "Le fichier {} existe déjà. Voulez-vous le remplacer ?"
+msgstr "The file {} already exists. Do you want to replace it?"
+
+#: src/prefs.cpp
+msgid "Le réglage « {} » du projet est invalide."
+msgstr "The project setting “{}” is invalid."
+
+#: src/prefs.cpp
+msgid "Ligne {}. La date précède celle de l'image précédente."
+msgstr "Line {}. The time is earlier than that of the previous frame."
+
+#: src/prefs.cpp
+msgid "Le projet contient plus de 20 objets."
+msgstr "The project contains more than 20 objects."

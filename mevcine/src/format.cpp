@@ -155,9 +155,9 @@ QString texte_reel(double v)
     return QString::fromStdString(std::format("{}", v));
 }
 
-QString nombre_python(double v)
+QString nombre_python(double v, int chiffres)
 {
-    const QString s = texte_significatif(v, 6);
+    const QString s = texte_significatif(v, chiffres);
     const bool flottant = std::any_of(s.begin(), s.end(), [](QChar c) {
         return c == u'.' || c == u'e' || c == u'n' || c == u'i';
     });

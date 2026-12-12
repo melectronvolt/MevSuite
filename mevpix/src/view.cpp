@@ -10,6 +10,7 @@
 #include <QMimeDatabase>
 #include <QPainter>
 #include <QPainterPath>
+#include <QRegion>
 
 #include <algorithm>
 #include <cmath>
@@ -263,32 +264,100 @@ void dessine_bande(QPainter &painter, QPointF a, QPointF b, QPointF halfWidth, Q
     painter.restore();
 }
 
-void dessine_etiquette(QPainter &painter, QPointF pos, const QString &text, const QColor &color, double scale, bool name)
+namespace {
+
+/// Deux diamètres concentriques partagent la même ancre. Essayer d'abord au-dessus,
+/// puis au-dessous, puis les rangées et colonnes voisines tant qu'il reste de la place.
+QRect place_etiquette(QPoint ancre, QSize taille, QSize cadre, int ecart, const QRegion &occupe)
 {
-    painter.save();
-    // police de l'interface (elle suit l'agrandissement) ; nom d'un curseur en demi-gras
-    QFont font = painter.font();
-    if (name)
-        font.setWeight(QFont::DemiBold);
-    painter.setFont(font);
-    const QFontMetricsF metrics(font);
-    const double margin = 4.0 * scale;
-    const QSizeF size(metrics.horizontalAdvance(text) + 2 * margin, metrics.height() + 2 * margin);
-    const QRectF rect(QPointF(pos.x() - size.width() / 2, pos.y() - size.height()), size);
-    painter.setRenderHint(QPainter::Antialiasing, true);
-    painter.setPen(Qt::NoPen);
-    painter.setBrush(QColor(0, 0, 0, 190));
-    painter.drawRoundedRect(rect, 4.0 * scale, 4.0 * scale);
-    painter.setPen(color);
-    painter.drawText(rect, Qt::AlignCenter, text);
-    painter.restore();
+    if (taille.width() > cadre.width() || taille.height() > cadre.height())
+        return {};
+    const QRect limites(QPoint(), cadre);
+    const int gauche = std::clamp(ancre.x() - taille.width() / 2, 0, cadre.width() - taille.width());
+    const int pasHorizontal = taille.width() + ecart;
+    const int pasVertical = taille.height() + ecart;
+    const auto disponible = [&](const QRect &zone) {
+        return limites.contains(zone) && !occupe.intersects(zone);
+    };
+    for (int dx = 0; dx < cadre.width(); dx += pasHorizontal) {
+        for (int dy = ecart; dy < cadre.height(); dy += pasVertical) {
+            const int dessus = ancre.y() - dy - taille.height();
+            const int dessous = ancre.y() + dy;
+            for (int x : {gauche - dx, gauche + dx}) {
+                const QRect haut(QPoint(x, dessus), taille);
+                const QRect bas(QPoint(x, dessous), taille);
+                if (disponible(haut))
+                    return haut;
+                if (disponible(bas))
+                    return bas;
+            }
+        }
+    }
+    // Une photo très mince peut ne laisser de place que contre le bord.
+    for (int y : {0, cadre.height() - taille.height()}) {
+        const QRect bord(QPoint(gauche, y), taille);
+        if (disponible(bord))
+            return bord;
+    }
+    return {};
 }
 
-QPointF ancre_etiquette(const VueImage &view, const Segment &seg, double scale)
+void dessine_rappel(QPainter &dessin, QPoint ancre, QRect place, QColor couleur, double echelle)
 {
-    const QPointF mid = view.vers_ecran(seg.point_en(0.5));
-    QPointF n = seg.normale();
-    if (n.y() > 0.0)
-        n = -n; // toujours au-dessus du segment
-    return mid + n * 14.0 * scale;
+    const QPoint bord(std::clamp(ancre.x(), place.left(), place.right()),
+                      std::clamp(ancre.y(), place.top(), place.bottom()));
+    dessin.setPen(QPen(Qt::black, 2.5 * echelle));
+    dessin.drawLine(ancre, bord);
+    dessin.setPen(QPen(couleur, 1.5 * echelle));
+    dessin.drawLine(ancre, bord);
+}
+
+} // namespace
+
+void dessine_etiquettes(QPainter &dessin, QSize cadre, double echelle, const std::vector<EtiquetteImage> &etiquettes)
+{
+    dessin.save();
+    dessin.setRenderHint(QPainter::Antialiasing);
+    const QFont police = dessin.font();
+    QFont nomCurseur = police;
+    nomCurseur.setWeight(QFont::DemiBold);
+    const int ecart = std::max(1, qRound(10 * echelle));
+    const int separation = qRound(3 * echelle);
+    const double marge = 4 * echelle;
+    const QRectF zoneVisible{QPointF(), QSizeF(cadre)};
+    QRegion occupe;
+    std::vector<QRect> emplacements(etiquettes.size());
+
+    // Tracer les rappels sous les textes, pour qu'aucun ne barre une autre valeur.
+    for (size_t i = 0; i < etiquettes.size(); ++i) {
+        const auto &etiquette = etiquettes[i];
+        if (!zoneVisible.contains(etiquette.ancre))
+            continue;
+        const QFontMetricsF policeTexte(etiquette.curseur ? nomCurseur : police, dessin.device());
+        const QSize taille = QSizeF(policeTexte.horizontalAdvance(etiquette.texte) + 2 * marge,
+                                    policeTexte.height() + 2 * marge).toSize();
+        const QPoint ancre = etiquette.ancre.toPoint();
+        const QRect place = place_etiquette(ancre, taille, cadre, ecart, occupe);
+        if (place.isEmpty())
+            continue;
+        emplacements[i] = place;
+        occupe += place.adjusted(-separation, -separation, separation, separation);
+        const QPoint dessus(ancre.x() - taille.width() / 2, ancre.y() - ecart - taille.height());
+        if (place.topLeft() != dessus)
+            dessine_rappel(dessin, ancre, place, etiquette.couleur, echelle);
+    }
+
+    for (size_t i = 0; i < etiquettes.size(); ++i) {
+        const auto &etiquette = etiquettes[i];
+        const QRect &place = emplacements[i];
+        if (place.isEmpty())
+            continue;
+        dessin.setPen(Qt::NoPen);
+        dessin.setBrush(QColor(0, 0, 0, 190));
+        dessin.drawRoundedRect(place, marge, marge);
+        dessin.setFont(etiquette.curseur ? nomCurseur : police);
+        dessin.setPen(etiquette.couleur);
+        dessin.drawText(place, Qt::AlignCenter, etiquette.texte);
+    }
+    dessin.restore();
 }

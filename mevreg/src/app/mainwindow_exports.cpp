@@ -1,6 +1,7 @@
 // Export des graphes et des dessins, compte rendu de séance et impression.
 #include "app/mainwindow.h"
 
+#include "app/dialogs.h"
 #include "app/graphwidget.h"
 #include "app/statspanel.h"
 #include "ecriture_image.h"
@@ -8,7 +9,7 @@
 
 #include <QClipboard>
 #include <QDir>
-#include <QFileDialog>
+#include <QFileInfo>
 #include <QGuiApplication>
 #include <QPainter>
 #include <QPdfWriter>
@@ -66,10 +67,8 @@ QString MainWindow::dialogue_enregistrement(const QString &defaultName, exporter
         break;
     }
     const QString dir = m_path.isEmpty() ? QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) : QFileInfo(m_path).absolutePath();
-    QString path = QFileDialog::getSaveFileName(this, u"Exporter"_s, QDir(dir).filePath(csv::nettoie_nom(defaultName, u"graphe"_s) + u'.' + ext), filter);
-    if (!path.isEmpty() && QFileInfo(path).suffix().isEmpty())
-        path += u'.' + ext;
-    return path;
+    const QString nom = csv::nettoie_nom(defaultName, u"graphe"_s) + u'.' + ext;
+    return dialogs::fichier_de_sortie(this, u"Exporter"_s, QDir(dir).filePath(nom), filter, ext);
 }
 
 QSizeF MainWindow::taille_export_graphe(ViewId id) const

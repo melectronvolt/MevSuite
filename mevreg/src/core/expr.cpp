@@ -481,20 +481,13 @@ Value appel(const Node *n, const Env &env)
         }
         throw EvalError{u"%1 attend 1 ou 2 arguments"_s.arg(name)};
     }
-    if (name == u"sum") {
-        argc(1);
-        double s = 0.0;
-        for (double x : valeurs_finies(evalue_noeud(args[0].get(), env)))
-            s += x;
-        return Value::nombre(s);
-    }
-    if (name == u"mean") {
+    if (name == u"sum" || name == u"mean") {
         argc(1);
         const auto v = valeurs_finies(evalue_noeud(args[0].get(), env));
-        double s = 0.0;
-        for (double x : v)
-            s += x;
-        return Value::nombre(v.empty() ? NAN : s / v.size());
+        const long double somme = stats::somme_compensee(v);
+        if (name == u"sum")
+            return Value::nombre(static_cast<double>(somme));
+        return Value::nombre(v.empty() ? NAN : static_cast<double>(somme / v.size()));
     }
     if (name == u"std") {
         argc(1);

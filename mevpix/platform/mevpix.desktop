@@ -9,5 +9,5 @@ Exec=mevpix %f
 Icon=mevpix
 Terminal=false
 Categories=Education;Physics;Qt;
-MimeType=application/x-mevpix;image/png;image/jpeg;image/bmp;image/gif;image/tiff;image/webp;
+MimeType=application/x-mevpix;image/png;image/jpeg;image/bmp;image/gif;image/tiff;image/webp;image/heif;image/heic;
 Keywords=physique;diffraction;mesure;image;physics;

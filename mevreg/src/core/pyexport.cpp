@@ -339,7 +339,7 @@ QString exporte_script(const Seance &ws)
                     lo = u"np.nanmin("_s + xn + u')';
                     hi = u"np.nanmax("_s + xn + u')';
                 }
-                const QString xm = doc.nom_unique(u"xm"_s);
+                const QString xm = python.nom(doc.nom_unique(u"xm"_s));
                 const auto formule = expr::analyse(model->formule(f.result->params, xm));
                 if (!formule.ok())
                     continue;

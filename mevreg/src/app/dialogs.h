@@ -11,10 +11,15 @@
 #include <utility>
 
 class MainWindow;
+class QWidget;
 
 #include <QString>
 
 namespace dialogs {
+
+/// Renvoie le chemin confirmé, extension comprise, ou une chaîne vide en cas d’annulation.
+QString fichier_de_sortie(QWidget *parent, const QString &titre, const QString &proposition,
+                          const QString &filtre, const QString &extension);
 
 /// Formule saisie : une virgule entre deux chiffres est une virgule décimale (« 0,05 », « sin(0,5) »),
 /// sauf entre les arguments d'une fonction qui en a plusieurs (« min(2,3) », « pow(x,2) »).

@@ -74,6 +74,14 @@ Dispersion mesure_dispersion(const std::vector<double> &mesures)
 
 } // namespace
 
+long double somme_compensee(const std::vector<double> &valeurs)
+{
+    SommeCompensee resultat;
+    for (double valeur : valeurs)
+        resultat.ajoute(valeur);
+    return resultat.valeur();
+}
+
 std::vector<double> moyenne_glissante(const std::vector<double> &mesures, size_t rayon)
 {
     // Sur cinq points (rayon 2), passer des lignes 1 à 5 aux lignes 2 à 6

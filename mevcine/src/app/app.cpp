@@ -253,7 +253,13 @@ App::App(const QString &fichier, std::optional<Mode> mode_impose)
     rafraichit();
 }
 
-App::~App() = default;
+App::~App()
+{
+    // Si la fenêtre se ferme dès le démarrage, Qt détruira l'écran d'accueil après les
+    // membres d'App. Son signal destroyed ne doit plus accéder à la liste des dialogues.
+    if (m_demarrage)
+        disconnect(m_demarrage, &QObject::destroyed, this, nullptr);
+}
 
 QSize App::dimensions() const
 {
@@ -629,16 +635,25 @@ QList<QAction *> App::raccourcis_plein_ecran() const
     return m_raccourcis_image + QList<QAction *>{m_defaire, m_refaire};
 }
 
+void App::relie_saisie_cadence(QLineEdit *champ)
+{
+    // Un nombre en cours de frappe ne change pas encore les dates des mesures.
+    connect(champ, &QLineEdit::textEdited, this, [this](const QString &texte) { saisie_cadence = texte; });
+    connect(champ, &QLineEdit::editingFinished, this, [this] {
+        controle_cadence();
+        rafraichit();
+    });
+}
+
 void App::controle_cadence()
 {
-    if (saisie_cadence.trimmed().isEmpty())
-        return;
     const auto v = lit_reel(saisie_cadence);
-    if (v && *v > 0.0 && std::isfinite(*v)) {
+    if (v && *v > 0.0 && std::isfinite(*v) && std::isfinite(1.0 / *v)) {
         cadence_prise_de_vue = *v;
         pointage.delta_t = 1.0 / *v;
         statut.clear();
     } else {
+        saisie_cadence = nombre_local(cadence_prise_de_vue, 6);
         affiche_statut(trad("Le nombre d'images par seconde doit être un nombre positif"), icones::Statut::Erreur);
     }
 }

@@ -316,6 +316,8 @@ QString Document::definit_formule(QId id, const QString &formula)
     for (auto &q : quantities) {
         if (q.id == id) {
             q.formula = formula.trimmed();
+            if (q.eSupprime && !expr::utilise_identifiant(*q.formula, u"e"_s))
+                q.eSupprime = false;
             ++m_revision;
             recalcule();
             return {};
@@ -329,6 +331,7 @@ void Document::fige(QId id)
     for (auto &q : quantities) {
         if (q.id == id) {
             q.formula.reset();
+            q.eSupprime = false;
             q.error.clear();
             ++m_revision;
         }
@@ -432,8 +435,18 @@ std::vector<QId> Document::formules_utilisant(const QString &name) const
     return out;
 }
 
+void Document::signale_suppression_e()
+{
+    for (auto &q : quantities) {
+        if (q.formula && expr::utilise_identifiant(*q.formula, u"e"_s))
+            q.eSupprime = true;
+    }
+}
+
 void Document::retire_grandeur(QId id)
 {
+    if (nom(id) == u"e")
+        signale_suppression_e();
     std::erase_if(quantities, [&](const Grandeur &q) { return q.id == id; });
     for (auto &q : quantities) {
         if (q.uncertainty == id)
@@ -445,6 +458,8 @@ void Document::retire_grandeur(QId id)
 
 void Document::retire_parametre(ParamId id)
 {
+    if (const auto *p = parametre(id); p && p->name == u"e")
+        signale_suppression_e();
     std::erase_if(parameters, [&](const Parametre &p) { return p.id == id; });
     ++m_revision;
     recalcule();
@@ -507,6 +522,14 @@ std::optional<expr::Value> Document::evalue_formule(const expr::Parsed &analyse,
 
 void Document::calcule_colonne(Grandeur &colonne, const expr::Parsed &formule) const
 {
+    if (colonne.eSupprime) {
+        if (!par_nom(u"e"_s) && !parametre_par_nom(u"e"_s)) {
+            colonne.values.clear();
+            colonne.error = u"« e » a été supprimé. Rétablissez cette donnée ou écrivez exp(1) pour la constante d’Euler."_s;
+            return;
+        }
+        colonne.eSupprime = false;
+    }
     auto resultat = evalue_formule(formule, colonne.error);
     if (!resultat)
         colonne.values.clear();
@@ -661,9 +684,12 @@ QJsonObject Document::en_json() const
     QJsonArray qs;
     for (const auto &q : quantities) {
         QJsonObject o{{u"id"_s, static_cast<qint64>(q.id)}, {u"name"_s, q.name}, {u"unit"_s, q.unit}, {u"values"_s, valeurs_en_json(q.values)}};
-        if (q.formula)
-            o.insert(u"kind"_s, QJsonObject{{u"type"_s, u"Calculated"_s}, {u"formula"_s, *q.formula}});
-        else
+        if (q.formula) {
+            QJsonObject kind{{u"type"_s, u"Calculated"_s}, {u"formula"_s, *q.formula}};
+            if (q.eSupprime)
+                kind.insert(u"missing_e"_s, true);
+            o.insert(u"kind"_s, kind);
+        } else
             o.insert(u"kind"_s, QJsonObject{{u"type"_s, u"Experimental"_s}});
         if (q.uncertainty)
             o.insert(u"uncertainty"_s, static_cast<qint64>(*q.uncertainty));
@@ -690,8 +716,10 @@ Document Document::depuis_json(const QJsonObject &o)
         q.unit = qo.value(u"unit"_s).toString();
         q.values = valeurs_depuis_json(qo.value(u"values"_s));
         const QJsonObject kind = qo.value(u"kind"_s).toObject();
-        if (kind.value(u"type"_s).toString() == u"Calculated")
+        if (kind.value(u"type"_s).toString() == u"Calculated") {
             q.formula = kind.value(u"formula"_s).toString();
+            q.eSupprime = kind.value(u"missing_e"_s).toBool();
+        }
         if (qo.value(u"uncertainty"_s).isDouble())
             q.uncertainty = static_cast<QId>(qo.value(u"uncertainty"_s).toInteger());
         if (qo.value(u"origin"_s).isDouble())

@@ -3,6 +3,39 @@
 Les changements visibles des quatre logiciels de la MevSuite, qui partagent un même numéro de
 version. Les plus récents en haut ; « Non publié » : ce qui sera dans la prochaine version.
 
+## [0.5.1] — 2026-12-12
+
+### Protection des fichiers
+
+- **MeVCine et MeVReg** demandent confirmation avant de remplacer un fichier quand le logiciel ajoute lui-même son extension.
+- **MeVPix et MeVReg** permettent d’enregistrer une copie sous un nouveau nom après le déplacement du fichier d’origine.
+- **MeVSono** garde la prise à enregistrer pendant l’ouverture d’un autre son. La fermeture ne déclenche plus deux demandes de sauvegarde simultanées.
+
+### MeVReg
+
+- Un changement de nom conserve le rôle des coefficients et des constantes d’un modèle personnel. Supprimer une mesure nommée `e` signale la référence manquante dans les calculs qui en dépendent.
+- L’annulation et le rétablissement d’une saisie conservent la cohérence des résultats des scripts liés.
+- Le collage préserve les lignes vides en bord de sélection. L’import CSV reconnaît les unités avec des parenthèses imbriquées et les en-têtes tels que `t;Na`.
+- L’import des grands fichiers CSV est plus rapide. MeVReg détermine le format sur un échantillon et évite de découper deux fois toutes les lignes.
+- Les sommes et moyennes calculées par formule conservent les petites valeurs quand de grands nombres se compensent.
+- L’export Python distingue les noms de grandeurs que Python pourrait confondre, prend en charge les chiffres en indice et corrige les puissances d’exposant entier négatif.
+
+### MeVCine
+
+- Le pointage conserve les images quand la dernière trame d’une vidéo reste affichée plus longtemps. Effacer la cadence ne laisse plus une valeur intermédiaire active.
+- Les dates de deux images successives restent distinctes dans les exports CSV et Python des longues vidéos.
+- L’ouverture contrôle les valeurs d’étalonnage et de cadence des projets. La fermeture pendant un message d’erreur au démarrage a été corrigée.
+
+### MeVPix
+
+- Les étiquettes des mesures qui partagent le même milieu, comme les diamètres intérieur et extérieur d’une rondelle, sont décalées pour rester lisibles.
+- Sous Linux, le menu « Ouvrir avec » propose aussi MeVPix pour les photos HEIF et HEIC. La lecture dépend des décodeurs installés.
+
+### MeVSono
+
+- Les extraits CSV conservent neuf décimales pour les dates. Le TP du sinus à 440 Hz passe de MeVSono à l’analyse de Fourier de MeVReg sans rééchantillonnage.
+- Le clic sur un spectre et le zoom tiennent compte des seuls pics visibles.
+
 ## [0.5.0] — 2026-12-12
 
 ### Dans les quatre logiciels

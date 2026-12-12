@@ -1,6 +1,7 @@
 // Essais de mesure, de profil et d’interface sur une mire créée dans le dossier temporaire.
 
 #include "about.h"
+#include "annotation.h"
 #include "app.h"
 #include "canvas.h"
 #include "fichier_seance.h"
@@ -599,6 +600,58 @@ private slots:
         }
     }
 
+    void etiquettes_des_deux_diametres()
+    {
+        auto rondelle = std::make_shared<ImageChargee>();
+        rondelle->rgb = QImage(u":/help/rondelle_diametres.png"_s).convertToFormat(QImage::Format_RGB888);
+        QVERIFY(!rondelle->rgb.isNull());
+        Seance seance;
+        seance.definit_image(rondelle);
+        seance.outil = Outil::Mesurer;
+        seance.etalonnage = Etalonnage{20, 300, Unite::Millimetre};
+        CanevasImage canevas(seance);
+        canevas.resize(rondelle->rgb.size());
+
+        // En dehors du segment et des poignées, le turquoise vient des lettres.
+        // Distinguer deux lignes de texte séparées, quelle que soit la police du système.
+        const auto verifie = [](const QImage &image, int hauteurSegment) {
+            int premiere = -1, derniere = -1, separation = 0;
+            for (int y = 0; y < image.height(); ++y) {
+                if (std::abs(y - hauteurSegment) <= 8)
+                    continue;
+                int turquoise = 0;
+                for (int x = 0; x < image.width(); ++x) {
+                    const auto pixel = image.pixel(x, y);
+                    if (qRed(pixel) < 70 && qGreen(pixel) > 155 && qBlue(pixel) > 170)
+                        ++turquoise;
+                }
+                if (turquoise < 6)
+                    continue;
+                if (premiere < 0)
+                    premiere = y;
+                else
+                    separation = std::max(separation, y - derniere);
+                derniere = y;
+            }
+            QVERIFY(premiere >= 0);
+            QVERIFY(separation > 8);
+            if (hauteurSegment > 100)
+                QVERIFY(premiere < hauteurSegment && derniere > hauteurSegment);
+        };
+        for (Lang langue : {Lang::Fr, Lang::En}) {
+            const auto &tr = textes(langue);
+            canevas.definit_traductions(&tr);
+            for (double y : {315.0, 2.0}) {
+                // Diamètres de 30 et 12 mm au même centre, puis au bord supérieur de la photo.
+                seance.mesures = {Segment{{395, y}, {845, y}}, Segment{{530, y}, {710, y}}};
+                verifie(image_annotee(seance, tr, {false, 0, false, false}), qRound(y));
+                QImage ecran(canevas.size(), QImage::Format_RGB32);
+                canevas.render(&ecran);
+                verifie(ecran, qRound(canevas.vue().vers_ecran({620, y}).y()));
+            }
+        }
+    }
+
     void copie_image_annotee()
     {
         auto w = banc_essai(Lang::Fr);
@@ -1181,6 +1234,31 @@ private slots:
         QVERIFY(w.close());
         QVERIFY(QFileInfo::exists(fichiers.user));
         QCOMPARE(Reglages::charge(fichiers).lang, std::optional(Lang::Fr));
+    }
+
+    void copie_apres_deplacement()
+    {
+        QTemporaryDir dossier;
+        const QString origine = dossier.filePath(u"origine.mevpix"_s);
+        const QString copie = dossier.filePath(u"copie.mevpix"_s);
+        Seance s;
+        s.definit_image(charge_image(mire).image);
+        QVERIFY(enregistre_seance(origine, s).reussie());
+        auto w = banc_essai(Lang::Fr);
+        const Textes &t = textes(Lang::Fr);
+        QVERIFY(charge(*w, origine));
+        QVERIFY(QFile::rename(origine, dossier.filePath(u"archive.mevpix"_s)));
+        action_barre_outils(*w, t.toolMeasure)->trigger();
+        glisse_sur_image(*w, {400, 300}, {800, 300});
+        QVERIFY(w->isWindowModified());
+        // Si un conflit est signalé à tort, fermer la question pour ne pas bloquer le test.
+        prochain_dialogue<QMessageBox>(*w, [](QMessageBox *boite) { boite->reject(); }, u"conflitSeance"_s);
+        chemin_sortie(*w, copie);
+        action_barre_outils(*w, t.saveSessionAs)->trigger();
+        QTRY_VERIFY(!w->occupe());
+        QVERIFY(!w->isWindowModified());
+        QVERIFY(!QFileInfo::exists(origine));
+        QCOMPARE(charge_image(copie).seance["mesures"].toArray().size(), 1);
     }
 
     void chemins_de_seance_et_protection_du_travail()

@@ -81,6 +81,8 @@ public:
     void supprime_grandeur(QId id);
     /// Renomme une grandeur : formules du tableur et modèles utilisateur suivent ; message d'erreur, vide si réussi.
     QString renomme_grandeur(QId id, const QString &newName);
+    /// Conserve le rôle de constante du document dans les modèles personnels.
+    QString renomme_parametre(ParamId id, const QString &newName);
     /// Grandeurs qui ne sont affichées dans aucun tableur.
     std::vector<QId> orphelins() const;
 
@@ -88,6 +90,7 @@ public:
     static Seance depuis_json(const QJsonObject &o);
 
 private:
+    QString renomme_dans_seance(std::uint64_t id, const QString &nom, bool parametre);
     std::uint64_t m_nextView = 1;
 };
 

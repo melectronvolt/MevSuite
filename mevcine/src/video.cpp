@@ -265,22 +265,30 @@ std::expected<InformationsVideo, QString> sonde(const QString &chemin)
     if (!dates_lues)
         return std::unexpected(dates_lues.error());
     info.dates = std::move(dates_lues->dates);
-    const auto intervalle = cadence_variable(info.dates);
+    const auto &dates = info.dates;
+    const auto intervalle = cadence_variable(dates);
+    const double pas = rationnel(flux[u"time_base"_s].toString()).value_or(0.0);
     info.cadence_variable = intervalle.has_value();
     // la cadence habituelle, et non la moyenne, faussée par les images perdues : c'est celle de la
     // caméra
-    if (intervalle)
+    if (intervalle) {
         info.cadence_lecture = 1.0 / *intervalle;
+    } else if (dates.size() > 1) {
+        // La dernière image peut rester affichée longtemps et fausser la cadence moyenne du
+        // fichier. Entre la première et la dernière trame, il y a exactement n - 1 intervalles.
+        // On garde la cadence annoncée quand l'écart tient aux arrondis des horodatages.
+        const double duree_mesuree = dates.back() - dates.front();
+        const double intervalles = static_cast<double>(dates.size() - 1);
+        const double duree_annoncee = intervalles / info.cadence_lecture;
+        if (std::abs(duree_mesuree - duree_annoncee) > pas + 1e-6)
+            info.cadence_lecture = intervalles / duree_mesuree;
+    }
     // cadence presque régulière (téléphones : 40 puis 44 ms…) : les dates réelles des trames, plus
     // justes qu'une cadence moyenne
-    info.dates_reelles = info.cadence_variable
-        || cadence_presque_reguliere(info.dates, rationnel(flux[u"time_base"_s].toString()).value_or(0.0));
-    const auto &dates = info.dates;
+    info.dates_reelles = info.cadence_variable || cadence_presque_reguliere(dates, pas);
     double nb_images = 0;
-    if (info.dates_reelles) {
+    if (dates.size() > 1) {
         nb_images = static_cast<double>(dates.size());
-    } else if (dates.size() > 1) {
-        nb_images = std::round((dates.back() - dates.front()) * info.cadence_lecture) + 1;
     } else if (const auto n = entier(flux[u"nb_frames"_s]); n && *n > 0) {
         nb_images = *n;
     } else {
@@ -339,12 +347,7 @@ int InformationsVideo::trame(int i) const
 {
     if (dates.empty())
         return i;
-    const int n = static_cast<int>(dates.size());
-    if (dates_reelles)
-        return std::min(i, n - 1);
-    const double t = dates[0] + (i + 0.5) / cadence_lecture;
-    const int k = static_cast<int>(std::upper_bound(dates.begin(), dates.end(), t) - dates.begin());
-    return std::min(std::max(k, 1), n) - 1;
+    return std::clamp(i, 0, static_cast<int>(dates.size()) - 1);
 }
 
 int InformationsVideo::trame_de_date(double t) const

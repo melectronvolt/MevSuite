@@ -16,8 +16,22 @@ const QStringList KEYWORDS = {
     u"if"_s, u"import"_s, u"in"_s, u"is"_s, u"lambda"_s, u"nonlocal"_s, u"not"_s, u"or"_s, u"pass"_s, u"raise"_s,
     u"return"_s, u"try"_s, u"while"_s, u"with"_s, u"yield"_s, u"np"_s, u"plt"_s, u"integ"_s, u"lissage"_s, u"deriv"_s, u"_mevreg_incertitude"_s, u"_valides"_s,
     u"_mevreg_lignes"_s, u"_mevreg_reduit"_s, u"_mevreg_diffuse"_s, u"_mevreg_tailles"_s, u"_mevreg_tours"_s,
-    u"ax"_s, u"ax2"_s, u"xl"_s, u"ValueError"_s,
+    u"ax"_s, u"ax2"_s, u"xl"_s, u"ValueError"_s, u"__debug__"_s,
 };
+
+QString identifiant_python(const QString &source)
+{
+    // Python lit « µ » et « μ » comme un même identifiant. La normalisation
+    // transforme aussi les chiffres en indice (« U₁ » devient « U1 »).
+    QString nom = source.normalized(QString::NormalizationForm_KC);
+    for (QChar &c : nom) {
+        if (!c.isLetter() && !c.isDigit())
+            c = u'_';
+    }
+    if (nom.isEmpty() || nom.front().isDigit())
+        nom.prepend(u'_');
+    return nom;
+}
 
 struct OperateurPython {
     QString signe;
@@ -32,7 +46,7 @@ OperateurPython operateur_python(expr::BinOp op)
     case expr::BinOp::Sub: return {u" - "_s, u"np.subtract"_s, 1};
     case expr::BinOp::Mul: return {u"*"_s, u"np.multiply"_s, 2};
     case expr::BinOp::Div: return {u"/"_s, u"np.divide"_s, 2};
-    case expr::BinOp::Pow: return {u"**"_s, u"np.power"_s, 4};
+    case expr::BinOp::Pow: return {u"**"_s, u"np.float_power"_s, 4};
     }
     Q_UNREACHABLE();
 }
@@ -48,16 +62,42 @@ int priorite(const expr::Node *e)
 
 } // namespace
 
+FormulesPython::FormulesPython(const Document *document)
+    : m_document(document), m_reserves(KEYWORDS.begin(), KEYWORDS.end())
+{
+    if (!document)
+        return;
+    QStringList sources;
+    for (const auto &p : document->parameters)
+        sources << p.name;
+    for (const auto &q : document->quantities)
+        sources << q.name;
+
+    // Garder les noms déjà valables en priorité, même si « U₁ » précède « U1 ».
+    for (const QString &source : sources) {
+        if (identifiant_python(source) == source && !m_reserves.contains(source)) {
+            m_noms.insert(source, source);
+            m_reserves.insert(source);
+        }
+    }
+    for (const QString &source : sources) {
+        if (m_noms.contains(source))
+            continue;
+        const QString choisi = nom(source);
+        m_noms.insert(source, choisi);
+        m_reserves.insert(choisi);
+    }
+}
+
 QString FormulesPython::nom(const QString &name) const
 {
-    if (!KEYWORDS.contains(name))
-        return name;
-    // mot réservé : suffixé de « _ », autant de fois qu'il faut pour ne pas prendre le nom d'une
-    // autre grandeur ou d'un paramètre du document (« class » et « class_ »)
-    QString n = name + u'_';
-    while (m_document && (m_document->par_nom(n) || m_document->parametre_par_nom(n)))
-        n += u'_';
-    return n;
+    const auto connu = m_noms.constFind(name);
+    if (connu != m_noms.cend())
+        return connu.value();
+    QString choisi = identifiant_python(name);
+    while (m_reserves.contains(choisi))
+        choisi += u'_';
+    return choisi;
 }
 
 QString FormulesPython::formule(const expr::Expr &expression)
@@ -151,7 +191,7 @@ QString FormulesPython::noeud(const expr::Node *e, bool aligne)
             if (f == u"min") operation = u"np.fmin"_s;
             if (f == u"max") operation = u"np.fmax"_s;
             if (f == u"atan2") operation = u"np.arctan2"_s;
-            if (f == u"pow") operation = u"np.power"_s;
+            if (f == u"pow") operation = u"np.float_power"_s;
             return aligne ? par_ligne(operation, args[0], args[1]) : operation + u'(' + j + u')';
         }
         if (f == u"min" || f == u"max" || f == u"sum" || f == u"mean" || f == u"std") {
@@ -192,6 +232,11 @@ QString FormulesPython::fonctions_auxiliaires() const
         valeurs = valeurs[np.isfinite(valeurs)]
     if valeurs.size == 0 and operation is not np.sum:
         return np.nan
+    if operation is np.sum or operation is np.mean:
+        # Conserver les petites mesures quand deux grandes valeurs se compensent.
+        from math import fsum
+        somme = fsum(np.ravel(valeurs))
+        return somme if operation is np.sum else somme / valeurs.size
     return operation(valeurs)
 
 )PY"_s;

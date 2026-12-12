@@ -265,7 +265,7 @@ bool FenetrePrincipale::est_seance_courante(const QString &chemin) const
         return false;
     // Ctrl+S reprend exactement le chemin ouvert. Un autre nom peut désigner un lien vers lui.
     return chemin == m_cheminSeance ||
-           QFileInfo(chemin_reel_seance(chemin)) == QFileInfo(chemin_reel_seance(m_cheminSeance));
+           meme_fichier(chemin_reel_seance(m_cheminSeance), chemin_reel_seance(chemin));
 }
 
 void FenetrePrincipale::enregistre_projet(bool choisirNom)

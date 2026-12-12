@@ -138,6 +138,8 @@ public:
     void lance_script(ViewId id);
     void arrete_script(ViewId id);
     bool est_en_cours(ViewId id) const;
+    /// La séance ouverte contient déjà les résultats du script lié.
+    void memorise_entrees_script(ViewId id);
     /// Relance les scripts liés dont les données ont changé.
     void lance_scripts_lies();
 
@@ -158,25 +160,40 @@ Q_SIGNALS:
 private:
     void prevoit_validation();
     void valide();
-    void restaure(Seance ws);
+    void signale_modification(bool modifie);
     void apres_script_termine(std::uint64_t job, const python::ScriptOutput &out);
 
+    struct Etat {
+        quint64 numero = 0;
+        std::map<ViewId, QByteArray> empreintes;
+        bool calculEnAttente = false;
+    };
     struct Etape {
-        Etape(Seance etat, const Seance &voisin);
+        Etape(Seance etat, const Seance &voisin, Etat reperes);
         Seance recompose(const Seance &voisin) &&;
 
         Seance document;
+        Etat reperes;
         // Pour une petite correction, garder les anciennes valeurs des cases touchées.
         std::map<QId, std::vector<std::pair<size_t, double>>> cellules;
         // Une grande colonne calculée peut être retrouvée à partir de sa formule.
         bool formulesARecalculer = false;
     };
+    void restaure(Seance document, Etat reperes);
+    void prolonge_saisie_inachevee();
+    void memorise_empreintes();
     std::vector<Etape> m_undo, m_redo;
     Seance m_snapshot;
+    Etat m_etat;
+    std::optional<quint64> m_etatEnregistre = 0;
     quint64 m_revision = 0, m_snapshotRevision = 0;
     bool m_dirty = false;
     QTimer m_commitTimer, m_linkedTimer;
-    std::map<std::uint64_t, ViewId> m_jobs;
+    struct Execution {
+        ViewId script;
+        QByteArray entrees;
+    };
+    std::map<std::uint64_t, Execution> m_jobs;
 };
 
 /// Données transmises au script : grandeurs (sauf celles qu'il produit lui-même) et paramètres.

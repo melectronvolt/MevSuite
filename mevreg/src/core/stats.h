@@ -9,6 +9,9 @@
 
 namespace stats {
 
+/// Somme compensée des valeurs déjà filtrées. Conserver la précision jusqu'à la division.
+long double somme_compensee(const std::vector<double> &valeurs);
+
 /// Moyenne centrée sur la mesure et ses voisins (au plus « rayon » de chaque côté).
 /// Les lignes vides restent vides et ne comptent pas dans la moyenne.
 std::vector<double> moyenne_glissante(const std::vector<double> &mesures, size_t rayon);

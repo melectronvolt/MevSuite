@@ -25,7 +25,7 @@ QString format_fixe(double v, int decimals, NumberStyle style);
 /// Notation scientifique `1,23×10⁻⁴`.
 QString format_scientifique(double v, int decimals, NumberStyle style);
 /// Écriture décimale la plus courte qui redonne exactement `v`, sans exposant (« 0.1 », « 2 », « 0.0000001 »).
-QString plus_court(double v);
+QString decimal_sans_exposant(double v);
 /// Comme `shortest`, mais avec la virgule décimale si demandé.
 QString plus_court_style(double v, NumberStyle style);
 /// Écriture d'un flottant comme `repr(float)` en Python : « 2.0 », « 0.1 », « 1e-05 », « 1.5e+20 ».

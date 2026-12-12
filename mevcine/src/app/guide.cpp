@@ -566,11 +566,7 @@ QWidget *PageGuide::etape_pointage()
     m_p_ips = new QLabel(m_p_ralenti_contenu);
     m_p_saisie_ips = new QLineEdit(m_p_ralenti_contenu);
     m_p_saisie_ips->setFixedWidth(70);
-    connect(m_p_saisie_ips, &QLineEdit::textEdited, this, [this](const QString &t) {
-        m_app.saisie_cadence = t;
-        m_app.controle_cadence();
-        m_app.rafraichit();
-    });
+    m_app.relie_saisie_cadence(m_p_saisie_ips);
     ligne->addWidget(m_p_ips);
     ligne->addWidget(m_p_saisie_ips);
     ligne->addStretch(1);

@@ -171,7 +171,7 @@ std::vector<Usage> Seance::usages(QId id) const
             out.push_back({Usage::Graph, g.name});
         for (const auto &p : g.plots) {
             for (const auto &f : p.fits) {
-                if (f.kind.type == fit::ModelKind::User && expr::utilise_identifiant(f.kind.expression, q->name) && f.x != id)
+                if (f.kind.type == fit::ModelKind::User && (f.x == id || f.y == id))
                     out.push_back({Usage::Model, g.name});
             }
         }
@@ -214,18 +214,60 @@ void Seance::supprime_grandeur(QId id)
 
 QString Seance::renomme_grandeur(QId id, const QString &newName)
 {
-    auto old = doc.renomme_grandeur(id, newName);
-    if (!old)
-        return old.error;
-    const QString now = doc.nom(id);
+    return renomme_dans_seance(id, newName.trimmed(), false);
+}
+
+QString Seance::renomme_parametre(ParamId id, const QString &newName)
+{
+    return renomme_dans_seance(id, newName.trimmed(), true);
+}
+
+QString Seance::renomme_dans_seance(std::uint64_t id, const QString &nom, bool parametre)
+{
+    if (parametre && !doc.parametre(id))
+        return u"paramètre introuvable"_s;
+    if (!parametre && !doc.obtient(id))
+        return u"grandeur introuvable"_s;
+    const QString ancien = parametre ? doc.parametre(id)->name : doc.nom(id);
+    if (ancien == nom)
+        return {};
+
+    // Dans « y = a*x+b », seuls x et les constantes du document sont des
+    // entrées. Une mesure appelée a n'est pas le coefficient à ajuster.
+    // Préparer tous les changements avant de toucher à la séance.
+    std::vector<std::pair<FitSpec *, QString>> changements;
     for (auto &g : graphs) {
         for (auto &p : g.plots) {
             for (auto &f : p.fits) {
-                if (f.kind.type == fit::ModelKind::User)
-                    f.kind.expression = expr::renomme_identifiant(f.kind.expression, *old, now);
+                if (f.kind.type != fit::ModelKind::User)
+                    continue;
+                const bool entree = parametre || f.x == id;
+                const bool ordonnee = !parametre && f.y == id;
+                if (!entree && !ordonnee)
+                    continue;
+
+                const QString &expression = f.kind.expression;
+                const auto definition = expr::decoupe_definition(expression);
+                const qsizetype debut = definition ? expression.indexOf(u'=') + 1 : 0;
+                QString gauche = expression.left(debut);
+                QString droite = expression.mid(debut);
+                if (entree) {
+                    if (expr::utilise_identifiant(droite, nom))
+                        return u"Le modèle du graphe « %1 » utilise déjà « %2 ». Choisissez un autre nom."_s.arg(g.name, nom);
+                    droite = expr::renomme_identifiant(droite, ancien, nom);
+                }
+                if (ordonnee && definition && definition->first == ancien)
+                    gauche.replace(gauche.indexOf(ancien), ancien.size(), nom);
+                if (gauche + droite != expression)
+                    changements.emplace_back(&f, gauche + droite);
             }
         }
     }
+    const auto resultat = parametre ? doc.renomme_parametre(id, nom) : doc.renomme_grandeur(id, nom);
+    if (!resultat)
+        return resultat.error;
+    for (auto &[modele, expression] : changements)
+        modele->kind.expression = std::move(expression);
     return {};
 }
 
