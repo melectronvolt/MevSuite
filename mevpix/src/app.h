@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "mode_presentation.h"
+
 #include "fichier_seance.h"
 #include "i18n.h"
 #include "icons.h"
@@ -209,6 +211,7 @@ private:
     bool m_maximized = false;
     /// Agrandissement affiché, et celui demandé (retenu dans les réglages ; l'affiché est borné par
     /// la largeur de la fenêtre).
+    mevsuite::ModePresentation m_presentation{*this};
     double m_uiZoom = 1.0;
     double m_uiZoomWanted = 1.0;
     QFont m_baseFont;

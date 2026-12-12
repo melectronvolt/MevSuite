@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "mode_presentation.h"
+
 #include "app/icons.h"
 #include "app/store.h"
 #include "core/csv.h"
@@ -215,6 +217,7 @@ public:
     // --- agrandissement de l'interface (Ctrl + / Ctrl − / Ctrl 0) ---
     /// Agrandissement en cours (1 = 100 %).
     double agrandissement() const { return m_uiZoom; }
+    double zoom_demande() const { return m_presentation.zoom_voulu(m_store.prefs.uiZoom); }
     /// Agrandissement le plus grand que permet la largeur de la fenêtre, par pas de 10 %.
     double agrandissement_max() const;
     /// Demande un agrandissement (retenu dans les préférences) ; celui qui s'applique est borné
@@ -347,6 +350,7 @@ private:
     QAction *m_undo = nullptr;
     QAction *m_redo = nullptr;
     /// Agrandissement appliqué, et police du système (à 100 %).
+    mevsuite::ModePresentation m_presentation{*this};
     double m_uiZoom = 1.0;
     QFont m_baseFont;
 };

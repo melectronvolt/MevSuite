@@ -1,7 +1,7 @@
 #include "erreurs.h"
 
 #include "app/a_propos.h"
-#include "fichier.h"
+#include "ecriture_fichier.h"
 #include "secours.h"
 #include "i18n.h"
 #include "prefs.h"

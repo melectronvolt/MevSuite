@@ -1,7 +1,8 @@
 #include "export.h"
 
 #include "calculs.h"
-#include "fichier.h"
+#include "ecriture_fichier.h"
+#include "ecriture_nombres.h"
 #include "format.h"
 #include "i18n.h"
 
@@ -32,24 +33,29 @@ QString liste(const std::vector<double> &valeurs)
 
 } // namespace
 
-QString texte_csv(const Pointage &p)
+QString texte_csv(const Pointage &pointage)
 {
-    const QString u = p.unite();
-    QStringList en_tete{u"t (s)"_s};
-    for (const QString &n : noms_positions(p))
-        en_tete << u"%1 (%2)"_s.arg(n, u);
-    QString s = en_tete.join(u',') + u"\r\n"_s;
-    for (const auto &l : p.lignes_export()) {
-        QStringList ligne{texte_significatif(l.t, 6)};
-        for (const Position &m : l.positions) {
-            if (m)
-                ligne << texte_significatif(m->x, 6) << texte_significatif(m->y, 6);
-            else
-                ligne << QString() << QString();
+    const QString unite = pointage.unite();
+    QString texte = u"t (s)"_s;
+    for (const QString &nom : noms_positions(pointage))
+        texte += u",%1 (%2)"_s.arg(nom, unite);
+    texte += u"\r\n"_s;
+
+    for (const auto &ligne : pointage.lignes_export()) {
+        ajoute_significatif(texte, ligne.t, 6);
+        for (const Position &position : ligne.positions) {
+            if (!position) {
+                texte += u",,"_s; // Garder les deux colonnes du mobile absent.
+                continue;
+            }
+            texte += u',';
+            ajoute_significatif(texte, position->x, 6);
+            texte += u',';
+            ajoute_significatif(texte, position->y, 6);
         }
-        s += ligne.join(u',') + u"\r\n"_s;
+        texte += u"\r\n"_s;
     }
-    return s;
+    return texte;
 }
 
 QString ecrit_csv(const QString &chemin, const Pointage &p)

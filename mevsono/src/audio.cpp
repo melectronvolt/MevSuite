@@ -275,7 +275,7 @@ QString outil_ffmpeg(const QString &nom)
 #ifdef Q_OS_WIN
     const QString exe = nom + u".exe"_s;
 #else
-    const QString exe = nom;
+    const QString &exe = nom;
 #endif
     const QDir dir(QDir(QCoreApplication::applicationDirPath()).filePath(u"ffmpeg"_s));
     for (const QString &candidate : {dir.filePath(exe), dir.filePath(u"bin/"_s + exe)}) {
@@ -421,10 +421,10 @@ Prise::Prise(const QAudioFormat &format)
 
 void Prise::ajoute(const QByteArray &octets)
 {
-    if (pleine() || octets.isEmpty())
+    const int octetsParTrame = m_format.bytesPerFrame();
+    if (octetsParTrame <= 0 || pleine() || octets.isEmpty())
         return;
     m_reste.append(octets);
-    const int octetsParTrame = m_format.bytesPerFrame();
     const size_t debut = m_voies.front().size();
     const size_t trames = std::min(size_t(m_reste.size() / octetsParTrame), m_limite - debut);
     if (trames == 0)

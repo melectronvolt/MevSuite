@@ -9,6 +9,7 @@
 #include <QActionGroup>
 #include <QApplication>
 #include <QHBoxLayout>
+#include <QKeyEvent>
 #include <QMenuBar>
 #include <QShortcut>
 #include <QTabBar>
@@ -18,6 +19,18 @@
 #include <cmath>
 
 using namespace Qt::StringLiterals;
+
+void MainWindow::keyPressEvent(QKeyEvent *event)
+{
+    // Un bouton atteint par Tab ou un champ de saisie reçoit d'abord la touche.
+    if (event->key() == Qt::Key_Space && event->modifiers() == Qt::NoModifier && m_session.loaded) {
+        if (!event->isAutoRepeat())
+            bascule_lecture();
+        event->accept();
+        return;
+    }
+    QMainWindow::keyPressEvent(event);
+}
 
 void MainWindow::installe_raccourcis()
 {
@@ -31,25 +44,9 @@ void MainWindow::installe_raccourcis()
         });
     }
 
-    // Espace : écouter, ou mettre en pause (sauf pendant une saisie, qui garde la touche).
-    connect(new QShortcut(Qt::Key_Space, this), &QShortcut::activated, this, [this] {
-        if (m_session.loaded)
-            bascule_lecture();
+    m_presentation.installe_raccourcis_zoom([this](mevsuite::CommandeZoom commande) {
+        change_agrandissement(m_presentation.prochain_zoom(commande, m_uiZoom, m_uiZoomWanted));
     });
-    // Ctrl + / Ctrl − / Ctrl 0 : agrandissement de l'interface, borné pour ne pas la rendre inutilisable.
-    const auto zoomShortcut = [this](const QKeySequence &keys, auto step) {
-        auto *action = new QAction(this);
-        action->setShortcut(keys);
-        connect(action, &QAction::triggered, this, [this, step] { change_agrandissement(step(m_uiZoom)); });
-        addAction(action);
-    };
-    // agrandir : pas sous l'agrandissement demandé (celui affiché, borné par une fenêtre étroite,
-    // peut être plus petit ; le retenu ne doit pas baisser)
-    const auto zoomIn = [this](double z) { return std::max(m_uiZoomWanted, std::round(z * 10.0 + 1.0) / 10.0); };
-    zoomShortcut(QKeySequence::ZoomIn, zoomIn);
-    zoomShortcut(QKeySequence(Qt::CTRL | Qt::Key_Equal), zoomIn);
-    zoomShortcut(QKeySequence::ZoomOut, [](double z) { return std::round(z * 10.0 - 1.0) / 10.0; });
-    zoomShortcut(QKeySequence(Qt::CTRL | Qt::Key_0), [](double) { return 1.0; });
 }
 
 void MainWindow::construit_actions()
@@ -151,6 +148,9 @@ void MainWindow::construit_menus()
     m_menuFile->addAction(m_actExportSpectrum);
     m_menuFile->addAction(m_actExportExtract);
     m_menuFile->addSeparator();
+    m_menuFile->addAction(&m_presentation);
+    connect(&m_presentation, &QAction::toggled, this, &MainWindow::applique_agrandissement);
+    m_menuFile->addSeparator();
     m_menuFile->addAction(m_actQuit);
 
     m_menuView = menuBar()->addMenu(QString());
@@ -242,6 +242,7 @@ void MainWindow::dimensionne_coin_des_menus()
 void MainWindow::retraduit_menus(const Tr &t)
 {
     m_menuFile->setTitle(t.menuFile);
+    m_presentation.traduit(m_lang == Lang::En);
     m_actOpen->setText(t.openSound);
     // les boutons du panneau gardent les points de suspension, comme l'accueil et les menus
     m_actOpen->setIconText(t.openSound);

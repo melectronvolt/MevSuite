@@ -7,6 +7,13 @@ Les quatre logiciels de la suite, version {{version}}, pour Windows et Linux.
 | **MeVReg** | traitement des données des TP (tableur, graphes, modélisation, incertitudes, Python) |
 | **MeVSono** | analyse spectrale des sons (signal, période, spectre, harmoniques) |
 
+### Guide des travaux pratiques
+
+[Télécharger les notices illustrées et les 17 fichiers de TP](https://github.com/melectronvolt/MevSuite/releases/download/v{{version}}/MevSuite-{{version}}-documentation.zip).
+Extrayez le dossier complet, puis ouvrez **index.html**. La recherche, les exemples et les
+trois parcours de transfert des mesures dans MeVReg fonctionnent hors connexion.
+Dans chaque logiciel, **F1** ouvre la notice et **Ctrl+F11** active ou quitte la présentation.
+
 ### Windows (x64)
 
 - **Version portable**, sans installation : `<Logiciel>-{{version}}-windows-x64.zip`. Décompresser,
@@ -29,12 +36,13 @@ votre ordinateur » ; cliquer sur « Informations complémentaires », puis « E
 - **Ubuntu 26.04** : `<logiciel>_{{version}}_amd64.deb` (`sudo apt install ./<fichier>.deb`).
 - **Fedora 45** : `<logiciel>-{{version}}-1.fc45.x86_64.rpm` (`sudo dnf install ./<fichier>.rpm`).
   MeVCine lit les vidéos des téléphones (H.264, HEVC) avec le ffmpeg de RPM Fusion.
+  Pour ouvrir les photos HEIC avec le RPM de MeVPix, installez aussi `libheif-freeworld` depuis RPM Fusion.
 
 ### Liens vers la dernière version
 
 Chaque fichier est aussi publié sans numéro de version (`<Logiciel>-windows-x64-setup.exe`,
 `<Logiciel>-windows-x64.zip`, `<Logiciel>-x86_64.AppImage`, `<logiciel>_amd64.deb`,
-`<logiciel>.fc45.x86_64.rpm`). L'adresse
+`<logiciel>.fc45.x86_64.rpm`, `MevSuite-documentation.zip`). L'adresse
 `https://github.com/melectronvolt/MevSuite/releases/latest/download/<fichier sans version>`
 mène toujours à la dernière version : elle ne change pas d'une version à l'autre (liens, WAPT).
 

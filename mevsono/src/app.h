@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "mode_presentation.h"
+
 #include "analyzer.h"
 #include "audio.h"
 #include "i18n.h"
@@ -72,6 +74,7 @@ public:
     void montre_signal(double t0, double t1);
 
 protected:
+    void keyPressEvent(QKeyEvent *event) override;
     void closeEvent(QCloseEvent *event) override;
     void resizeEvent(QResizeEvent *event) override;
     void changeEvent(QEvent *event) override;
@@ -231,6 +234,7 @@ private:
     std::optional<QSize> m_previousWindowSize;
     bool m_maximized = false;
     /// Agrandissement affiché (borné par la largeur de la fenêtre) et agrandissement demandé (retenu).
+    mevsuite::ModePresentation m_presentation{*this};
     double m_uiZoom = 1.0;
     double m_uiZoomWanted = 1.0;
     QFont m_baseFont;

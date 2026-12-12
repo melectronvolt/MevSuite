@@ -8,7 +8,7 @@
 # QT_ROOT_DIR), ses greffons et les bibliothèques sont copiés dans l'AppImage, avec pour MeVReg la
 # bibliothèque standard de Python, et pour MeVCine ffmpeg et ffprobe. Les outils (linuxdeploy,
 # appimagetool) sont téléchargés à des versions fixées, et leur empreinte SHA-256 est vérifiée.
-# Il faut : cmake, ninja-build, g++-14, python3-dev, python3-numpy, python3-venv, curl, file, xz-utils, et les
+# Il faut : cmake, ninja-build, g++-14, libde265-dev (MeVPix), python3-dev, python3-numpy, python3-venv, curl, file, xz-utils, et les
 # bibliothèques dont Qt et ses greffons dépendent (liste dans .github/workflows/release.yml).
 set -euo pipefail
 usage="usage : packaging/appimage.sh <mevpix|mevcine|mevreg|mevsono>"
@@ -18,6 +18,11 @@ NOM=$(nom_affiche "$APP")
 VERSION=$(version_de "$APP")
 QT_VERSION=${QT_VERSION:-6.10.3}
 AQTINSTALL_VERSION=3.3.0
+# greffon HEIF de MeVPix : KImageFormats et ses modules ECM, et le CMake qu'ils demandent
+KF_VERSION=6.32.0
+ECM_SHA256=305f4e2b82eb073be6ac3e50ace85578b3c0c409be262ccc51d445449e3d9312
+KIMAGEFORMATS_SHA256=298069eab84d34b909fc271d818b0762c6c63cc8490f2d8b0fe48dc0d8804b5c
+CMAKE_KF_VERSION=3.31.6
 
 OUTILS=$CACHE/outils
 telecharge https://github.com/linuxdeploy/linuxdeploy/releases/download/1-alpha-20251107-1/linuxdeploy-x86_64.AppImage \
@@ -52,7 +57,7 @@ if command -v g++-14 >/dev/null; then
 fi
 BUILD=$CACHE/$APP-appimage
 APPDIR=$BUILD/AppDir
-rm -rf "$APPDIR"
+rm -rf "${APPDIR:?}"
 cmake -S "$RACINE/$APP" -B "$BUILD" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
     -DCMAKE_PREFIX_PATH="$QT_DIR" -DBUILD_TESTING=OFF -DMEVREG_TESTS=OFF
 cmake --build "$BUILD"
@@ -72,12 +77,58 @@ case $APP in
         ;;
     mevcine)
         # ffmpeg et ffprobe, cherchés par le programme dans usr/bin/ffmpeg
+        FFMPEG_LINUX=ffmpeg-n$FFMPEG_VERSION-latest-linux64-lgpl-$FFMPEG_VERSION
         archive=$(telecharge_ffmpeg "$FFMPEG_LINUX.tar.xz")
-        rm -rf "$CACHE/ffmpeg/linux" && mkdir -p "$CACHE/ffmpeg/linux" "$APPDIR/usr/bin/ffmpeg"
+        rm -rf "${CACHE:?}/ffmpeg/linux" && mkdir -p "$CACHE/ffmpeg/linux" "$APPDIR/usr/bin/ffmpeg"
         tar -xJf "$archive" -C "$CACHE/ffmpeg/linux"
         install -m 755 "$CACHE/ffmpeg/linux/$FFMPEG_LINUX/bin/ffmpeg" "$CACHE/ffmpeg/linux/$FFMPEG_LINUX/bin/ffprobe" \
             "$APPDIR/usr/bin/ffmpeg/"
         cp "$CACHE/ffmpeg/linux/$FFMPEG_LINUX/LICENSE.txt" "$APPDIR/usr/bin/ffmpeg/LICENSE.txt"
+        ;;
+    mevpix)
+        # Photos HEIC : le greffon HEIF de KImageFormats, compilé contre ce Qt, avec une libheif
+        # réduite au décodeur HEVC libde265 (compile_libheif, commun.sh). KImageFormats demande
+        # CMake 3.30 (Ubuntu 24.04 : 3.28), installé à part, et ses modules ECM.
+        HEIF=$CACHE/heif-installation
+        compile_libheif "$HEIF"
+        if ! readelf -d "$HEIF/lib/libheif.so" | grep -q 'libde265'; then
+            echo "libheif compilée sans libde265 : installer libde265-dev" >&2
+            exit 1
+        fi
+        if [ ! -x "$CACHE/cmake/bin/cmake" ]; then
+            python3 -m venv "$CACHE/cmake"
+            "$CACHE/cmake/bin/pip" install -q "cmake==$CMAKE_KF_VERSION"
+        fi
+        telecharge "https://download.kde.org/stable/frameworks/${KF_VERSION%.*}/extra-cmake-modules-$KF_VERSION.tar.xz" \
+            "$CACHE/kf/extra-cmake-modules-$KF_VERSION.tar.xz" "$ECM_SHA256"
+        telecharge "https://download.kde.org/stable/frameworks/${KF_VERSION%.*}/kimageformats-$KF_VERSION.tar.xz" \
+            "$CACHE/kf/kimageformats-$KF_VERSION.tar.xz" "$KIMAGEFORMATS_SHA256"
+        rm -rf "${CACHE:?}/kf/extra-cmake-modules-$KF_VERSION" "${CACHE:?}/kf/kimageformats-$KF_VERSION" "${CACHE:?}/kf/ecm"
+        tar -xJf "$CACHE/kf/extra-cmake-modules-$KF_VERSION.tar.xz" -C "$CACHE/kf"
+        tar -xJf "$CACHE/kf/kimageformats-$KF_VERSION.tar.xz" -C "$CACHE/kf"
+        "$CACHE/cmake/bin/cmake" -S "$CACHE/kf/extra-cmake-modules-$KF_VERSION" -B "$CACHE/kf/ecm-compilation" -G Ninja \
+            -DCMAKE_INSTALL_PREFIX="$CACHE/kf/ecm" -DBUILD_TESTING=OFF -DBUILD_DOC=OFF >/dev/null
+        "$CACHE/cmake/bin/cmake" --install "$CACHE/kf/ecm-compilation" >/dev/null
+        KIMG=$CACHE/kf/kimageformats-$KF_VERSION/compilation
+        "$CACHE/cmake/bin/cmake" -S "$CACHE/kf/kimageformats-$KF_VERSION" -B "$KIMG" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_PREFIX_PATH="$QT_DIR;$CACHE/kf/ecm;$HEIF" -DBUILD_TESTING=OFF -DKIMAGEFORMATS_HEIF=ON \
+            -DKIMAGEFORMATS_JXL=OFF -DKIMAGEFORMATS_JP2=OFF
+        "$CACHE/cmake/bin/cmake" --build "$KIMG" --target kimg_heif
+        mkdir -p "$APPDIR/usr/plugins/imageformats"
+        install -m 644 "$(find "$KIMG" -name kimg_heif.so | head -n 1)" "$APPDIR/usr/plugins/imageformats/"
+        export LD_LIBRARY_PATH=$HEIF/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
+        AUTRES+=(--deploy-deps-only "$APPDIR/usr/plugins/imageformats/kimg_heif.so")
+        # licences : greffon HEIF (heif.cpp : LGPL-2.0-or-later ; microexif.cpp : LGPL-2.1-or-later),
+        # libheif et libde265 (LGPL-3.0-or-later), et mention des brevets du HEVC
+        L=$APPDIR/usr/share/mevsuite/licences
+        mkdir -p "$L/kimageformats" "$L/libheif" "$L/libde265"
+        cp "$RACINE"/packaging/windows/licences/kimageformats/* "$L/kimageformats/"
+        cp "$LIBHEIF/COPYING" "$L/libheif/"
+        cp /usr/share/doc/libde265-0/copyright "$L/libde265/copyright"
+        cp "$RACINE/packaging/BREVETS-HEVC.txt" "$L/"
+        printf '%s\n' "KImageFormats $KF_VERSION (greffon HEIF, https://invent.kde.org/frameworks/kimageformats)" \
+            "libheif $LIBHEIF_VERSION (https://github.com/strukturag/libheif, compilée avec le seul décodeur libde265)" \
+            "libde265 $(dpkg-query -W -f '${Version}' libde265-0) (paquet Ubuntu libde265-0)" > "$L/PAQUETS.txt"
         ;;
 esac
 
@@ -129,8 +180,8 @@ linuxdeploy-x86_64.AppImage --appdir "$APPDIR" \
     --icon-file "$APPDIR/usr/share/icons/hicolor/256x256/apps/$APP.png" \
     "${AUTRES[@]}" --plugin qt
 # linuxdeploy-plugin-qt ne connaît pas les exclusions : elles sont retirées après coup
-rm -f "$APPDIR"/usr/lib/libsystemd.so* "$APPDIR"/usr/lib/libgcrypt.so* "$APPDIR"/usr/lib/libgpg-error.so* \
-    "$APPDIR"/usr/lib/libdbus-1.so* "$APPDIR"/usr/lib/libcap.so*
+rm -f "${APPDIR:?}"/usr/lib/libsystemd.so* "${APPDIR:?}"/usr/lib/libgcrypt.so* "${APPDIR:?}"/usr/lib/libgpg-error.so* \
+    "${APPDIR:?}"/usr/lib/libdbus-1.so* "${APPDIR:?}"/usr/lib/libcap.so*
 # Kerberos (demandé par Qt Network) est copié, mais pas libcom_err, que linuxdeploy croit présente
 # partout : elle manque sur un Debian minimal
 if [ -f "$APPDIR/usr/lib/libkrb5.so.3" ] && [ ! -f "$APPDIR/usr/lib/libcom_err.so.2" ]; then
@@ -138,6 +189,6 @@ if [ -f "$APPDIR/usr/lib/libkrb5.so.3" ] && [ ! -f "$APPDIR/usr/lib/libcom_err.s
 fi
 
 SORTIE=$DIST/$NOM-$VERSION-x86_64.AppImage
-rm -f "$SORTIE"
+rm -f "${SORTIE:?}"
 ARCH=x86_64 appimagetool-x86_64.AppImage --no-appstream --runtime-file "$OUTILS/runtime-x86_64" "$APPDIR" "$SORTIE"
 echo "== $(basename "$SORTIE") ($(du -h "$SORTIE" | cut -f1))"

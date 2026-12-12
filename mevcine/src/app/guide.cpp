@@ -582,6 +582,10 @@ QWidget *PageGuide::etape_pointage()
     connect(m_p_ralenti, &QToolButton::toggled, this, [this](bool ouvert) {
         m_p_ralenti->setArrowType(ouvert ? Qt::DownArrow : Qt::RightArrow);
         m_p_ralenti_contenu->setVisible(ouvert);
+        if (ouvert) {
+            m_p_saisie_ips->setFocus();
+            m_p_saisie_ips->selectAll();
+        }
     });
     QWidget *w = page(this, {m_p_titre, m_p_consigne1, m_p_consigne2, m_p_visee, m_p_remarque, m_p_nombre, m_p_derniere,
                              m_p_annuler, m_p_ralenti, m_p_ralenti_contenu});

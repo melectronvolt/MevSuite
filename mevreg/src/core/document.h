@@ -143,6 +143,8 @@ public:
 private:
     std::uint64_t alloue();
     std::optional<expr::Value> evalue_formule(const expr::Parsed &analyse, QString &erreur) const;
+    void calcule_colonne(Grandeur &colonne, const expr::Parsed &formule) const;
+    void recalcule_apres_saisie(const QString &nomModifie);
     void renomme_dans_formules(const QString &oldName, const QString &newName);
 
     std::uint64_t m_nextId = 1;

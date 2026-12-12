@@ -1,7 +1,6 @@
-#include "crash.h"
+#include "journal_erreurs.h"
 
-#include "about.h"
-#include "savefile.h"
+#include "ecriture_fichier.h"
 
 #include <QApplication>
 #include <QDir>
@@ -13,6 +12,7 @@
 #include <QThread>
 
 #include <atomic>
+#include <csignal>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -26,7 +26,7 @@
 #endif
 #include <windows.h>
 #else
-#include <csignal>
+#include <cerrno>
 #include <fcntl.h>
 #include <unistd.h>
 #if __has_include(<execinfo.h>)
@@ -37,46 +37,54 @@
 
 using namespace Qt::StringLiterals;
 
-namespace crash {
+namespace journal {
 
 namespace {
 
-QString g_log;
-Lang g_lang = Lang::En;
-QtMessageHandler g_previousHandler = nullptr;
-std::atomic_flag g_reporting = ATOMIC_FLAG_INIT;
-QString g_relaunch; // programme relancé pour montrer la boîte (vide : aucun)
+QString g_cheminJournal;
+Logiciel g_logiciel{};
+QtMessageHandler g_ancienGestionnaire = nullptr;
+std::atomic_flag g_erreurEnCours = ATOMIC_FLAG_INIT;
+QString g_programmeRelance; // programme relancé pour montrer la boîte (vide : aucun)
 
 /// Première ligne du journal : logiciel, version, système.
 QString en_tete()
 {
-    return u"%1 %2 (%3 %4)\n"_s.arg(about::NAME, about::VERSION, QSysInfo::productType(), QSysInfo::currentCpuArchitecture());
+    return u"%1 %2 (%3 %4)\n"_s.arg(g_logiciel.nom, g_logiciel.version, QSysInfo::productType(), QSysInfo::currentCpuArchitecture());
 }
 
 /// Écrit le journal (remplacé à chaque erreur) ; renvoie son chemin si l'écriture a réussi.
 QString ecrit_journal(const QString &message)
 {
-    if (g_log.isEmpty())
+    if (g_cheminJournal.isEmpty())
         return {};
-    QDir().mkpath(QFileInfo(g_log).absolutePath());
-    QFile file(g_log);
+    QDir().mkpath(QFileInfo(g_cheminJournal).absolutePath());
+    QFile file(g_cheminJournal);
     if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text))
         return {};
     const QString text = en_tete() + message + u'\n';
-    return ecrit_tout(file, text.toUtf8()) && file.flush() ? QDir::toNativeSeparators(g_log) : QString();
+    return ecrit_tout(file, text.toUtf8()) && file.flush() ? QDir::toNativeSeparators(g_cheminJournal) : QString();
 }
 
 void montre(const QString &message, const QString &log)
 {
-    const QString text = textes(g_lang).fatalError(message, log);
+    const QString text = g_logiciel.messageErreur(message, log);
     std::fprintf(stderr, "%s\n", text.toLocal8Bit().constData());
     // Boîte de message depuis le fil de l'interface, si l'affichage fonctionne ; ailleurs (fil de
     // calcul), c'est une copie du programme qui la montre.
     if (qobject_cast<QApplication *>(QCoreApplication::instance())
         && QThread::currentThread() == QCoreApplication::instance()->thread())
-        QMessageBox::critical(nullptr, about::NAME, text);
-    else if (!g_relaunch.isEmpty())
-        QProcess::startDetached(g_relaunch, {u"--crash"_s, log, message});
+        QMessageBox::critical(nullptr, g_logiciel.nom, text);
+    else if (!g_programmeRelance.isEmpty())
+        QProcess::startDetached(g_programmeRelance, {u"--crash"_s, log, message});
+}
+
+[[noreturn]] void rapport(const QString &message)
+{
+    // Une seconde erreur pendant l'affichage de la première (boîte de message) ferme directement.
+    if (!g_erreurEnCours.test_and_set())
+        montre(message, ecrit_journal(message));
+    std::abort();
 }
 
 void sur_arret()
@@ -97,8 +105,8 @@ void sur_arret()
 void sur_message(QtMsgType type, const QMessageLogContext &context, const QString &message)
 {
     if (type != QtFatalMsg) {
-        if (g_previousHandler)
-            g_previousHandler(type, context, message);
+        if (g_ancienGestionnaire)
+            g_ancienGestionnaire(type, context, message);
         return;
     }
     QString detail = message;
@@ -138,7 +146,7 @@ char *ecrit_nombre(char *out, std::uint64_t value, unsigned base)
 
 #ifdef Q_OS_WIN
 
-std::wstring g_logPath;
+std::wstring g_cheminNatif;
 std::wstring g_program; // vide : pas de relance
 wchar_t g_command[4 * MAX_PATH + 200];
 
@@ -181,7 +189,10 @@ void ecrit_cadre_pile(HANDLE file, void *address)
                 name = p + 1;
         const int n = WideCharToMultiByte(CP_UTF8, 0, name, -1, end, 4 * MAX_PATH, nullptr, nullptr);
         end += n > 0 ? n - 1 : 0;
-        end = ecrit_texte(ecrit_nombre(ecrit_texte(end, "(+0x"), reinterpret_cast<std::uintptr_t>(address) - reinterpret_cast<std::uintptr_t>(module), 16), ")");
+        const auto decalage = reinterpret_cast<std::uintptr_t>(address) - reinterpret_cast<std::uintptr_t>(module);
+        end = ecrit_texte(end, "(+0x");
+        end = ecrit_nombre(end, decalage, 16);
+        end = ecrit_texte(end, ")");
     } else {
         end = ecrit_nombre(ecrit_texte(end, "0x"), reinterpret_cast<std::uintptr_t>(address), 16);
     }
@@ -209,14 +220,17 @@ LONG WINAPI sur_exception(EXCEPTION_POINTERS *info)
     if ((code & 0x20FFFFFF) == 0x20474343 && !(info->ExceptionRecord->ExceptionFlags & EXCEPTION_NONCONTINUABLE))
         return EXCEPTION_CONTINUE_EXECUTION;
     // un plantage pendant la boîte d'une erreur fatale : rien de plus
-    if (!g_reporting.test_and_set()) {
+    if (!g_erreurEnCours.test_and_set()) {
         char *cause = ecrit_nombre(ecrit_texte(g_cause, "Exception 0x"), code, 16);
-        if (const char *name = nom_exception(code))
-            cause = ecrit_texte(ecrit_texte(ecrit_texte(cause, " ("), name), ")");
+        if (const char *nom = nom_exception(code)) {
+            cause = ecrit_texte(cause, " (");
+            cause = ecrit_texte(cause, nom);
+            cause = ecrit_texte(cause, ")");
+        }
         *cause = '\0';
         bool logged = false;
-        const HANDLE file = g_logPath.empty() ? INVALID_HANDLE_VALUE
-                                              : CreateFileW(g_logPath.c_str(), GENERIC_WRITE, FILE_SHARE_READ, nullptr, CREATE_ALWAYS,
+        const HANDLE file = g_cheminNatif.empty() ? INVALID_HANDLE_VALUE
+                                              : CreateFileW(g_cheminNatif.c_str(), GENERIC_WRITE, FILE_SHARE_READ, nullptr, CREATE_ALWAYS,
                                                             FILE_ATTRIBUTE_NORMAL, nullptr);
         if (file != INVALID_HANDLE_VALUE) {
             const bool written = ecrit_brut(file, g_header.constData(), static_cast<std::size_t>(g_header.size()))
@@ -237,7 +251,7 @@ LONG WINAPI sur_exception(EXCEPTION_POINTERS *info)
             wchar_t *end = ajoute_texte(g_command, L"\"");
             end = ajoute_texte(end, g_program.c_str());
             end = ajoute_texte(end, L"\" --crash \"");
-            end = ajoute_texte(end, logged ? g_logPath.c_str() : L"");
+            end = ajoute_texte(end, logged ? g_cheminNatif.c_str() : L"");
             end = ajoute_texte(end, L"\" \"");
             end = ajoute_texte(end, causeWide);
             end = ajoute_texte(end, L"\"");
@@ -257,9 +271,9 @@ LONG WINAPI sur_exception(EXCEPTION_POINTERS *info)
     return EXCEPTION_EXECUTE_HANDLER;
 }
 
-void installe_gestion_plantages(const QString &logPath, const QString &program)
+void installe_gestion_plantages(const QString &cheminJournal, const QString &program)
 {
-    g_logPath = logPath.isEmpty() ? std::wstring() : QDir::toNativeSeparators(logPath).toStdWString();
+    g_cheminNatif = cheminJournal.isEmpty() ? std::wstring() : QDir::toNativeSeparators(cheminJournal).toStdWString();
     g_program = QDir::toNativeSeparators(program).toStdWString();
     // débordement de la pile : de quoi écrire le journal et relancer le programme
     ULONG reserve = 64 * 1024;
@@ -269,7 +283,7 @@ void installe_gestion_plantages(const QString &logPath, const QString &program)
 
 #else
 
-QByteArray g_logPath;
+QByteArray g_cheminNatif;
 QByteArray g_program; // vide : pas de relance
 alignas(16) char g_signalStack[1 << 16]; // un débordement de la pile plante aussi
 
@@ -278,6 +292,8 @@ bool ecrit_brut(int fd, const char *data, std::size_t size)
 {
     while (size > 0) {
         const ssize_t n = ::write(fd, data, size);
+        if (n < 0 && errno == EINTR)
+            continue;
         if (n <= 0)
             return false;
         data += n;
@@ -312,11 +328,13 @@ pid_t duplique_processus()
 void sur_signal(int sig)
 {
     // un plantage pendant la boîte d'une erreur fatale, ou son `abort` : rien de plus
-    if (!g_reporting.test_and_set()) {
+    if (!g_erreurEnCours.test_and_set()) {
         char *cause = ecrit_nombre(ecrit_texte(g_cause, "Signal "), static_cast<unsigned>(sig), 10);
-        *ecrit_texte(ecrit_texte(ecrit_texte(cause, " ("), nom_signal(sig)), ")") = '\0';
+        cause = ecrit_texte(cause, " (");
+        cause = ecrit_texte(cause, nom_signal(sig));
+        *ecrit_texte(cause, ")") = '\0';
         bool logged = false;
-        const int fd = g_logPath.isEmpty() ? -1 : ::open(g_logPath.constData(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
+        const int fd = g_cheminNatif.isEmpty() ? -1 : ::open(g_cheminNatif.constData(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
         if (fd >= 0) {
             const bool written = ecrit_brut(fd, g_header.constData(), static_cast<std::size_t>(g_header.size()))
                 && ecrit_brut(fd, g_cause, std::strlen(g_cause)) && ecrit_brut(fd, "\n", 1);
@@ -332,7 +350,7 @@ void sur_signal(int sig)
             sigprocmask(SIG_SETMASK, &none, nullptr);
             char flag[] = "--crash", noLog[] = "";
             char *const argv[] = {const_cast<char *>(g_program.constData()), flag,
-                                  logged ? const_cast<char *>(g_logPath.constData()) : noLog, g_cause, nullptr};
+                                  logged ? const_cast<char *>(g_cheminNatif.constData()) : noLog, g_cause, nullptr};
             ::execv(argv[0], argv);
             ::_exit(127);
         }
@@ -342,9 +360,9 @@ void sur_signal(int sig)
     ::raise(sig);
 }
 
-void installe_gestion_plantages(const QString &logPath, const QString &program)
+void installe_gestion_plantages(const QString &cheminJournal, const QString &program)
 {
-    g_logPath = logPath.isEmpty() ? QByteArray() : QFile::encodeName(logPath);
+    g_cheminNatif = cheminJournal.isEmpty() ? QByteArray() : QFile::encodeName(cheminJournal);
     g_program = QFile::encodeName(program);
 #ifdef CRASH_BACKTRACE
     // premier appel ici : il charge une bibliothèque, ce qui alloue de la mémoire
@@ -383,36 +401,37 @@ QString relance_programme()
 
 } // namespace
 
-void installe(const QString &logPath, Lang lang, bool relaunch)
+void installe(const QString &cheminJournal, const Logiciel &logiciel, bool relance)
 {
-    g_log = logPath;
-    g_lang = lang;
+    g_cheminJournal = cheminJournal;
+    g_logiciel = logiciel;
     std::set_terminate(sur_arret);
-    g_previousHandler = qInstallMessageHandler(sur_message);
+#ifdef _MSC_VER
+    // Avec le runtime Microsoft, set_terminate ne règle que le fil courant.
+    // Un autre fil qui laisse échapper une exception appelle abort(). À cet instant,
+    // le signal synchrone permet encore de lire l'exception de ce fil.
+    std::signal(SIGABRT, [](int) {
+        if (!g_erreurEnCours.test())
+            sur_arret();
+    });
+#endif
+    g_ancienGestionnaire = qInstallMessageHandler(sur_message);
     g_header = en_tete().toUtf8();
-    if (!logPath.isEmpty())
-        QDir().mkpath(QFileInfo(logPath).absolutePath());
-    g_relaunch = relaunch ? relance_programme() : QString();
-    installe_gestion_plantages(logPath, g_relaunch);
+    if (!cheminJournal.isEmpty())
+        QDir().mkpath(QFileInfo(cheminJournal).absolutePath());
+    g_programmeRelance = relance ? relance_programme() : QString();
+    installe_gestion_plantages(cheminJournal, g_programmeRelance);
 }
 
-void rapport(const QString &message)
+bool montre_plantage(const QStringList &arguments, const Logiciel &logiciel)
 {
-    // Une seconde erreur pendant l'affichage de la première (boîte de message) ferme directement.
-    if (!g_reporting.test_and_set())
-        montre(message, ecrit_journal(message));
-    std::abort();
-}
-
-bool montre_plantage(const QStringList &args, Lang lang)
-{
-    const qsizetype i = args.indexOf(u"--crash"_s);
+    const qsizetype i = arguments.indexOf(u"--crash"_s);
     if (i < 0)
         return false;
-    g_lang = lang;
-    const QString log = args.value(i + 1);
-    montre(args.value(i + 2, u"?"_s), log.isEmpty() ? QString() : QDir::toNativeSeparators(log));
+    g_logiciel = logiciel;
+    const QString log = arguments.value(i + 1);
+    montre(arguments.value(i + 2, u"?"_s), log.isEmpty() ? QString() : QDir::toNativeSeparators(log));
     return true;
 }
 
-} // namespace crash
+} // namespace journal

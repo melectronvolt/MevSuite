@@ -131,12 +131,13 @@ QString en_csv(const Profil &profil, const std::optional<Etalonnage> &etalonnage
     const double unitesParPixel = etalonnage ? etalonnage->unites_par_pixel() : 1.0;
     const QChar separateur = decimale == u',' ? u';' : u',';
     QString tableau = u"x (%1)%2I\n"_s.arg(unite, separateur);
+    tableau.reserve(qsizetype(profil.intensites.size()) * 25);
     for (size_t k = 0; k < profil.intensites.size(); ++k) {
         const double abscisse = double(k) * profil.pasPx * unitesParPixel;
         // Garder la précision des abscisses pour les calculs ultérieurs dans le tableur.
         tableau += avec_separateur_decimal(QString::number(abscisse, 'g', 15), decimale);
         tableau += separateur;
-        tableau += texte_decimal(profil.intensites[k], 2, decimale);
+        ajoute_decimal(tableau, profil.intensites[k], 2, decimale);
         tableau += u'\n';
     }
     return tableau;

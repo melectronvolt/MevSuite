@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "journal_erreurs.h"
 #include "presentation_demarrage.h"
 
 #include <QElapsedTimer>
@@ -17,6 +18,10 @@ inline const QString NAME = QStringLiteral("MeVReg");
 inline const QString AUTHOR = QStringLiteral("Rémi MEVAERE");
 inline const QString EMAIL = QStringLiteral("suite@sciences-physiques.net");
 inline const QString VERSION = QStringLiteral(MEVREG_VERSION);
+
+/// Nom, version et message à afficher en cas d'erreur fatale.
+journal::Logiciel journal_erreurs();
+
 /// Sous-titre de l'écran de démarrage, de la page d'accueil et de « À propos ».
 inline const QString TAGLINE = QStringLiteral("Traitement des données des TP de physique-chimie");
 /// Sous-titre de la fenêtre, tant qu'aucun document n'est commencé.

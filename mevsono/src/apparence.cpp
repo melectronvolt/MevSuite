@@ -144,19 +144,18 @@ void MainWindow::change_agrandissement(double zoom)
     // L'agrandissement demandé est retenu ; celui qui s'affiche est borné par la largeur de la
     // fenêtre, et revient à la demande quand la fenêtre s'élargit (au démarrage, la fenêtre n'a pas
     // encore sa taille : l'agrandissement enregistré se retrouve au premier redimensionnement).
-    m_uiZoomWanted = std::clamp(zoom, UI_ZOOM_MIN, UI_ZOOM_MAX);
+    zoom = std::clamp(zoom, UI_ZOOM_MIN, UI_ZOOM_MAX);
+    if (m_presentation.isChecked())
+        m_presentation.regle_zoom(zoom);
+    else
+        m_uiZoomWanted = zoom;
     applique_agrandissement();
 }
 
 void MainWindow::applique_agrandissement()
 {
-    m_uiZoom = std::clamp(m_uiZoomWanted, UI_ZOOM_MIN, agrandissement_max());
-    QFont font = m_baseFont;
-    if (m_baseFont.pointSizeF() > 0.0)
-        font.setPointSizeF(m_baseFont.pointSizeF() * m_uiZoom);
-    else
-        font.setPixelSize(std::max(1, static_cast<int>(std::lround(m_baseFont.pixelSize() * m_uiZoom))));
-    QApplication::setFont(font);
+    m_uiZoom = m_presentation.zoom_affiche(m_uiZoomWanted, agrandissement_max());
+    QApplication::setFont(mevsuite::police_interface(m_baseFont, m_uiZoom));
     applique_polices();
     m_signal->change_echelle_interface(m_uiZoom);
     m_spectrum->change_echelle_interface(m_uiZoom);

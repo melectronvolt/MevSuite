@@ -215,17 +215,13 @@ QString Document::definit_valeur(QId id, size_t row, std::optional<double> value
     q->values[row] = value.value_or(NAN);
     retire_nan_finaux(q->values);
     ++m_revision;
-    recalcule();
+    recalcule_apres_saisie(q->name);
     return {};
 }
 
 QString Document::definit_valeurs(QId id, std::vector<double> values)
 {
-    Grandeur *q = nullptr;
-    for (auto &x : quantities) {
-        if (x.id == id)
-            q = &x;
-    }
+    Grandeur *q = obtient_modifiable(id);
     if (!q)
         return u"grandeur introuvable"_s;
     if (q->est_calculee())
@@ -233,7 +229,7 @@ QString Document::definit_valeurs(QId id, std::vector<double> values)
     retire_nan_finaux(values);
     q->values = std::move(values);
     ++m_revision;
-    recalcule();
+    recalcule_apres_saisie(q->name);
     return {};
 }
 
@@ -460,7 +456,7 @@ void Document::definit_valeur_parametre(ParamId id, double value)
         if (p.id == id && p.value != value) {
             p.value = value;
             ++m_revision;
-            recalcule();
+            recalcule_apres_saisie(p.name);
             return;
         }
     }
@@ -509,6 +505,47 @@ std::optional<expr::Value> Document::evalue_formule(const expr::Parsed &analyse,
     return resultat;
 }
 
+void Document::calcule_colonne(Grandeur &colonne, const expr::Parsed &formule) const
+{
+    auto resultat = evalue_formule(formule, colonne.error);
+    if (!resultat)
+        colonne.values.clear();
+    else if (resultat->scalar)
+        colonne.values = {resultat->s};
+    else
+        colonne.values = std::move(resultat->v);
+}
+
+void Document::recalcule_apres_saisie(const QString &nomModifie)
+{
+    // Une incertitude constante se répète sur toute la hauteur de la mesure.
+    // Ce lien de longueur ne figure pas dans la formule. Le calcul complet le traite.
+    for (const Grandeur &colonne : quantities) {
+        if (colonne.uncertainty) {
+            recalcule();
+            return;
+        }
+    }
+
+    // Si U change, il faut actualiser I = U/R, puis P = U*I. Une colonne
+    // de température sans lien avec U garde ses valeurs et ses éventuelles erreurs.
+    const auto plan = ordonne_formules(*this);
+    std::set<QString> nomsModifies{nomModifie};
+    for (size_t indice : plan.calculables) {
+        const auto &formule = plan.analyses[indice];
+        if (!formule.ok())
+            continue;
+        for (const QString &nom : formule.expr->variables()) {
+            if (!nomsModifies.contains(nom))
+                continue;
+            Grandeur &colonne = quantities[indice];
+            calcule_colonne(colonne, formule);
+            nomsModifies.insert(colonne.name);
+            break; // Une fois suffit même si deux entrées ont changé.
+        }
+    }
+}
+
 void Document::recalcule()
 {
     const auto plan = ordonne_formules(*this);
@@ -538,8 +575,7 @@ void Document::recalcule()
                 q.error = u"Les longueurs des incertitudes dépendent les unes des autres. Vérifiez leurs rattachements."_s;
                 continue;
             }
-            const auto valeur = evalue_formule(plan.analyses[i], q.error);
-            q.values = valeur ? valeur->en_vecteur() : std::vector<double>{};
+            calcule_colonne(q, plan.analyses[i]);
             if (q.values.size() == 1 && !plan.mesuresParIncertitude[i].empty()) {
                 const double constante = q.values.front();
                 size_t lignes = 0;

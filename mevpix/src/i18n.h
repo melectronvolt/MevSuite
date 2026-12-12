@@ -28,7 +28,7 @@ std::optional<Lang> premier_traduit(const QStringList &codes);
 Lang resout_langue(std::optional<Lang> choice);
 
 /// Nombre de composants principaux affichés dans « À propos » (voir about.cpp).
-inline constexpr size_t MAIN_COMPONENT_COUNT = 5;
+inline constexpr size_t MAIN_COMPONENT_COUNT = 8;
 
 /// Textes de l'interface dans une langue.
 struct Textes {

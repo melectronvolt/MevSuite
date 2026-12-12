@@ -14,7 +14,7 @@ const QStringList KEYWORDS = {
     u"False"_s, u"None"_s, u"True"_s, u"and"_s, u"as"_s, u"assert"_s, u"async"_s, u"await"_s, u"break"_s, u"class"_s,
     u"continue"_s, u"def"_s, u"del"_s, u"elif"_s, u"else"_s, u"except"_s, u"finally"_s, u"for"_s, u"from"_s, u"global"_s,
     u"if"_s, u"import"_s, u"in"_s, u"is"_s, u"lambda"_s, u"nonlocal"_s, u"not"_s, u"or"_s, u"pass"_s, u"raise"_s,
-    u"return"_s, u"try"_s, u"while"_s, u"with"_s, u"yield"_s, u"np"_s, u"plt"_s, u"integ"_s, u"deriv"_s, u"_mevreg_incertitude"_s, u"_valides"_s,
+    u"return"_s, u"try"_s, u"while"_s, u"with"_s, u"yield"_s, u"np"_s, u"plt"_s, u"integ"_s, u"lissage"_s, u"deriv"_s, u"_mevreg_incertitude"_s, u"_valides"_s,
     u"_mevreg_lignes"_s, u"_mevreg_reduit"_s, u"_mevreg_diffuse"_s, u"_mevreg_tailles"_s, u"_mevreg_tours"_s,
     u"ax"_s, u"ax2"_s, u"xl"_s, u"ValueError"_s,
 };
@@ -162,6 +162,10 @@ QString FormulesPython::noeud(const expr::Node *e, bool aligne)
             return u"np.nan%1(%2)"_s.arg(f, j);
         }
         if (f == u"len") return u"np.size("_s + j + u')';
+        if (f == u"lissage") {
+            m_lissage = true;
+            return u"lissage("_s + j + u')';
+        }
         if (f == u"deriv") {
             m_derivee = true;
             return (m_document ? u"deriv("_s : u"np.gradient("_s) + j + u')';
@@ -201,6 +205,26 @@ QString FormulesPython::fonctions_auxiliaires() const
     resultat = np.full(max(a.size, b.size), np.nan)
     resultat[:n] = operation(a[:n], b[:n])
     return resultat
+
+)PY"_s;
+    if (m_lissage)
+        s += uR"PY(def lissage(y, n):
+    """Moyenne centrée, sans combler les cases vides ni décaler les bords."""
+    if not np.isscalar(n) or not np.isfinite(n) or n < 1 or n % 2 != 1:
+        raise ValueError("Nombre impair de points attendu")
+    y = np.asarray(y, dtype=np.longdouble)
+    r = np.int64(n // 2)
+    i = np.arange(y.size)
+    a, b = np.maximum(0, i-r), np.minimum(y.size, i+r+1)
+    ok = np.isfinite(y)
+    effectif = np.r_[0, np.cumsum(ok)]
+    # Compenser les arrondis des sommes cumulées avant de soustraire les deux bornes.
+    v = np.where(ok, y, 0)
+    s = np.r_[0, np.cumsum(v)]
+    ecart = np.where(np.abs(s[:-1]) >= np.abs(v), (s[:-1]-s[1:])+v, (v-s[1:])+s[:-1])
+    correction = np.r_[0, np.cumsum(ecart)]
+    total = (s[b]-s[a]) + (correction[b]-correction[a])
+    return np.divide(total, effectif[b]-effectif[a], out=np.full(y.shape, np.nan), where=ok)
 
 )PY"_s;
     if (m_derivee || m_integrale)

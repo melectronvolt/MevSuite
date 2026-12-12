@@ -615,6 +615,18 @@ private slots:
     }
 
     // ------------------------------------------------------------ lecture des sons
+    void prise_sans_format_echantillon()
+    {
+        QAudioFormat format;
+        format.setSampleRate(48000);
+        format.setChannelCount(1);
+        format.setSampleFormat(QAudioFormat::NSampleFormats);
+        QCOMPARE(format.bytesPerFrame(), 0);
+        audio::Prise prise(format);
+        prise.ajoute(QByteArray(32, 'a'));
+        QVERIFY(!prise.termine(u"vide"_s));
+    }
+
     void prise_micro_et_sauvegarde()
     {
         QAudioFormat format;

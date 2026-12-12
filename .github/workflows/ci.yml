@@ -51,6 +51,9 @@ jobs:
             cmake ninja-build g++ \
             qt6-base-dev qt6-svg-dev qt6-multimedia-dev qt6-image-formats-plugins \
             python3-dev python3-numpy ffmpeg fonts-dejavu-core
+      - name: Vérifier les notices, les fichiers de TP et les liens du guide hors connexion
+        if: matrix.systeme.cle == 'ubuntu' && matrix.app == 'mevreg'
+        run: python3 -I packaging/documentation.py
       - name: Compilation
         run: |
           cmake -S ${{ matrix.app }} -B build -G Ninja -DCMAKE_BUILD_TYPE=Release

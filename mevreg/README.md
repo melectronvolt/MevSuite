@@ -6,12 +6,18 @@ Pour reprendre le développement, compiler sa première modification ou retrouve
 
 MeVReg traite des séries de mesures, en C++ 20 avec Qt 6 (Widgets) : tableur de grandeurs à identifiant
 invariable, formules et paramètres à curseur, graphes, modélisation (17 modèles), incertitudes,
-dérivée, intégrale, spectre de Fourier, tangentes parallèles, recherche du maximum de pente, statistiques, Python intégré (NumPy,
+moyenne glissante, dérivée, intégrale, spectre de Fourier, tangentes parallèles, recherche du maximum de pente, statistiques, Python intégré (NumPy,
 mini-matplotlib, mini-pandas et module `mevreg`), fenêtres de dessin (`fenetre`), import CSV avec
 aperçu, exports PNG, SVG, PDF et CSV, compte rendu du document, export vers Python pour Capytale.
 L'interface est en français. Au premier lancement, le mode **Simplifié** propose quatre étapes,
-**Mesurer**, **Tracer**, **Exploiter** et **Conclure**. Dans **Exploiter**, on choisit la courbe puis le traitement souhaité (modélisation, dérivée, intégrale, tangentes parallèles, maximum de pente ou statistiques). Le menu **Mode → Expert** donne accès aux fenêtres
+**Mesurer**, **Tracer**, **Exploiter** et **Conclure**. Dans **Exploiter**, on choisit la courbe puis le traitement souhaité (modélisation, moyenne glissante, dérivée, intégrale, tangentes parallèles, maximum de pente ou statistiques). Le menu **Mode → Expert** donne accès aux fenêtres
 d'analyse et à Python. Les deux modes partagent les mêmes mesures, calculs et fichiers `.phy`.
+
+Dans **Exploiter** ou **Analyse → Moyenne glissante…**, choisissez la grandeur à lisser et un nombre
+impair de points. Par exemple, `lissage(pH, 5)` utilise la mesure courante et jusqu’à deux voisines
+de chaque côté. Aux extrémités, le calcul se limite aux lignes disponibles. Une case vide reste vide
+et ne compte pas dans les moyennes voisines. La nouvelle colonne garde l’unité de la mesure et se
+recalcule à chaque correction. On peut ensuite la dériver ou modifier sa formule.
 
 La touche **F1** ou le menu **Aide → Notice d’utilisation…** ouvre le guide hors connexion.
 L’exemple d’introduction part de quatre couples intensité–tension fournis en CSV pour retrouver une résistance
@@ -29,6 +35,9 @@ MeVReg suit le style commun des logiciels de la MevSuite :
 - **Fenêtre** ouverte à sa taille normale (1200 × 700 au premier lancement, ramenée à l'écran),
   agrandie seulement si l'élève l'avait agrandie ; titre `MeVReg — document`. Écran de démarrage
   de deux secondes (un clic l'efface).
+- **Vidéoprojecteur.** **Fichier → Mode présentation** ou **Ctrl+F11** passe en plein écran
+  et agrandit les textes jusqu’à 20 %. Ajustez la taille avec **Ctrl +** et **Ctrl −**.
+  **Ctrl+F11** rétablit la fenêtre et le zoom précédents.
 - **Page d'accueil** tant qu'aucune fenêtre n'est ouverte : **Nouveau tableur** et **Ouvrir…**
   (document `.phy` ou fichier de mesures CSV), ou un fichier glissé sur la fenêtre.
 - **Barre d'outils** unique et fixe : les fenêtres de travail (Grandeurs, Tableur, Graphe, Python),

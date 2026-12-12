@@ -329,34 +329,47 @@ QString texte_tableau_harmoniques(const Tr &tr, std::span<const dsp::Harmonic> h
     return out;
 }
 
-QString csv_spectre(const Tr &tr, const dsp::Spectrum &sp, size_t first, size_t count)
+QString csv_spectre(const Tr &langue, const dsp::Spectrum &spectre, size_t debut, size_t nombre)
 {
-    const QChar d = tr.decimal;
-    const QChar s = separateur_csv(d);
-    QString out;
-    if (first == 0)
-        out = tr.csvFreq + s + tr.csvAmplitude + s + tr.csvDb + u'\n';
-    first = std::min(first, sp.amplitude.size());
-    count = std::min(count, sp.amplitude.size() - first);
-    out.reserve(qsizetype(count) * 32);
-    for (size_t k = first; k < first + count; ++k) {
-        const double a = sp.amplitude[k];
-        out += nombre_csv(sp.frequence(k), 4, d) + s + nombre_csv(a, 8, d) + s + nombre_csv(en_decibels(a), 2, d) + u'\n';
+    const QChar decimale = langue.decimal;
+    const QChar separateur = separateur_csv(decimale);
+    QString texte;
+    if (debut == 0)
+        texte = langue.csvFreq + separateur + langue.csvAmplitude + separateur + langue.csvDb + u'\n';
+
+    debut = std::min(debut, spectre.amplitude.size());
+    nombre = std::min(nombre, spectre.amplitude.size() - debut);
+    texte.reserve(qsizetype(nombre) * 32);
+    for (size_t raie = debut; raie < debut + nombre; ++raie) {
+        const double amplitude = spectre.amplitude[raie];
+        ajoute_decimal(texte, spectre.frequence(raie), 4, decimale);
+        texte += separateur;
+        ajoute_decimal(texte, amplitude, 8, decimale);
+        texte += separateur;
+        ajoute_decimal(texte, en_decibels(amplitude), 2, decimale);
+        texte += u'\n';
     }
-    return out;
+    return texte;
 }
 
-QString csv_extrait(const Tr &tr, std::span<const float> samples, size_t start, double rate, bool entete)
+QString csv_extrait(const Tr &langue, std::span<const float> echantillons, size_t debut, double cadence, bool entete)
 {
-    const QChar d = tr.decimal;
-    const QChar s = separateur_csv(d);
-    QString out;
+    const QChar decimale = langue.decimal;
+    const QChar separateur = separateur_csv(decimale);
+    QString texte;
     if (entete)
-        out = tr.csvTime + s + tr.csvSignal + u'\n';
-    out.reserve(qsizetype(samples.size()) * 22);
-    for (size_t i = 0; i < samples.size(); ++i)
-        out += nombre_csv(double(start + i) / rate, 6, d) + s + nombre_csv(double(samples[i]), 6, d) + u'\n';
-    return out;
+        texte = langue.csvTime + separateur + langue.csvSignal + u'\n';
+
+    texte.reserve(qsizetype(echantillons.size()) * 22);
+    for (size_t i = 0; i < echantillons.size(); ++i) {
+        // Le bloc commence à « debut » dans le son. La date reste celle du son entier.
+        const double date = double(debut + i) / cadence;
+        ajoute_decimal(texte, date, 6, decimale);
+        texte += separateur;
+        ajoute_decimal(texte, echantillons[i], 6, decimale);
+        texte += u'\n';
+    }
+    return texte;
 }
 
 QString avec_extension_csv(const QString &path)

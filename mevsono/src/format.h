@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "ecriture_nombres.h"
+
 #include <QChar>
 #include <QString>
 
@@ -14,8 +16,6 @@ int decimales_significatives(double valeur, int chiffres);
 QString texte_decimal(double v, int decimals, QChar dec);
 /// Nombre pour un fichier CSV : signe « - » ordinaire, séparateur décimal `dec`.
 QString nombre_csv(double v, int decimals, QChar dec);
-/// Écriture la plus courte qui redonne exactement `v`, sans exposant (« 0.1 », « 2 », « -55.5 »).
-QString plus_court(double v);
 /// Durée : en millisecondes en dessous d'une seconde, sinon en secondes.
 QString texte_temps(double t, QChar dec);
 /// Fréquence en hertz, avec une décimale (deux en dessous de 100 Hz, aucune au-delà de 10 kHz).

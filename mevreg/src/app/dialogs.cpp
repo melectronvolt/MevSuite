@@ -2,7 +2,7 @@
 
 #include "app/icons.h"
 #include "app/mainwindow.h"
-#include "app/savefile.h"
+#include "ecriture_fichier.h"
 #include "app/scriptpanel.h"
 #include "app/theme.h"
 #include "app/tableview.h"
@@ -39,6 +39,8 @@
 #include <QSaveFile>
 #include <QSpinBox>
 #include <QVBoxLayout>
+
+#include <limits>
 
 using namespace Qt::StringLiterals;
 
@@ -176,7 +178,7 @@ struct Box {
             montre_erreur(err, e);
         });
     }
-    void montre()
+    void montre(QWidget *premier = nullptr)
     {
         layout->addWidget(error);
         layout->addWidget(buttons);
@@ -198,6 +200,9 @@ struct Box {
             QObject::connect(sp, &QAbstractSpinBox::editingFinished, dlg, clear);
         for (QAbstractButton *b : dlg->findChildren<QCheckBox *>())
             QObject::connect(b, &QAbstractButton::toggled, dlg, clear);
+        // Les boutons sont créés avant les champs. Fixer la cible avant l’ouverture.
+        if (premier)
+            premier->setFocus(Qt::TabFocusReason);
         dlg->open();
     }
 };
@@ -211,6 +216,7 @@ public:
         g->setContentsMargins(0, 0, 0, 0);
         g->setHorizontalSpacing(8);
         m_start = new NumberEdit(this);
+        setFocusProxy(m_start);
         m_end = new NumberEdit(this);
         m_step = new NumberEdit(this);
         for (NumberEdit *e : {m_start, m_end, m_step})
@@ -393,7 +399,7 @@ QString texte_formule(const QString &s)
 {
     // fonctions dont les arguments sont séparés par une virgule : min(2,3) garde sa virgule ;
     // ailleurs, une virgule entre deux chiffres est une virgule décimale : sin(0,5), 0,05*x
-    static const QStringList multi = {u"min"_s, u"max"_s, u"pow"_s, u"atan2"_s, u"deriv"_s, u"integ"_s};
+    static const QStringList multi = {u"min"_s, u"max"_s, u"pow"_s, u"atan2"_s, u"deriv"_s, u"lissage"_s, u"integ"_s};
     const QString t = s.trimmed();
     QString out;
     out.reserve(t.size());
@@ -427,13 +433,14 @@ void nouvelle_grandeur(MainWindow &win, bool calculated, std::optional<ViewId> t
     Box box(win, calculated ? u"Nouvelle grandeur calculée"_s : u"Nouvelle grandeur"_s, u"Créer"_s, 380, "plus");
     QFormLayout *f = box.formulaire();
     auto *name = new QLineEdit(box.dlg);
+    if (!calculated && table) name->setPlaceholderText(u"V, t, pH…"_s);
     f->addRow(u"Nom"_s, name);
     QLineEdit *unit = champ_unite(QString(), f, box.dlg);
     QLineEdit *formula = nullptr;
     if (calculated) {
         formula = champ_formule(QString(), u"0.5*m*v^2"_s, box.dlg);
         f->addRow(u"Formule"_s, formula);
-        box.layout->addWidget(etiquette_attenuee(u"Opérations + − * / ^, fonctions sqrt, exp, ln, log, sin, cos… ; deriv(y, x) et integ(y, x) pour dériver et intégrer. Nombres décimaux : avec un point ou une virgule (0.05 ou 0,05)."_s, box.dlg));
+        box.layout->addWidget(etiquette_attenuee(u"Opérations + − * / ^, fonctions sqrt, exp, ln, log, sin, cos… ; lissage(y, 5), deriv(y, x) et integ(y, x) pour lisser, dériver et intégrer. Nombres décimaux : avec un point ou une virgule (0.05 ou 0,05)."_s, box.dlg));
     }
     FillFields *fill = nullptr;
     QCheckBox *withFill = nullptr;
@@ -443,6 +450,8 @@ void nouvelle_grandeur(MainWindow &win, bool calculated, std::optional<ViewId> t
         fill = new FillFields(store.style(), box.dlg);
         fill->setVisible(false);
         fill->setContentsMargins(theme::px(18), 0, 0, 0);
+        if (table)
+            box.layout->addWidget(etiquette_attenuee(u"Pour calculer une grandeur par une formule, choisissez « Formule » ou « Calculée » dans le tableur."_s, box.dlg));
         box.layout->addWidget(fill);
         QDialog *d = box.dlg;
         QObject::connect(withFill, &QCheckBox::toggled, fill, [fill, d](bool on) {
@@ -490,7 +499,7 @@ void nouvelle_grandeur(MainWindow &win, bool calculated, std::optional<ViewId> t
         });
         return error;
     });
-    box.montre();
+    box.montre(name);
 }
 
 void nouveau_parametre(MainWindow &win)
@@ -518,7 +527,7 @@ void nouveau_parametre(MainWindow &win)
             win.ouvre_onglet(TabKey{TabKey::Calculations});
         return error;
     });
-    box.montre();
+    box.montre(name);
 }
 
 void nouvelle_incertitude(MainWindow &win, QId of)
@@ -603,8 +612,7 @@ void nouvelle_incertitude(MainWindow &win, QId of)
         });
         return {};
     });
-    box.montre();
-    formula->setFocus();
+    box.montre(formula);
 }
 
 void remplit(MainWindow &win, QId qid)
@@ -631,7 +639,7 @@ void remplit(MainWindow &win, QId qid)
         win.depot().edite([&](Seance &ws) { error = ws.doc.definit_valeurs(qid, r.values); });
         return error;
     });
-    box.montre();
+    box.montre(fields);
 }
 
 void confirme_suppression(MainWindow &win, QId qid)
@@ -722,8 +730,7 @@ void modifie_grandeur(MainWindow &win, QId qid, bool convertir)
             avertit_scripts(win, old);
         return {};
     });
-    box.montre();
-    if (convertir) formula->setFocus();
+    box.montre(convertir ? formula : name);
 }
 
 void tableur_guide(MainWindow &win)
@@ -760,54 +767,81 @@ void tableur_guide(MainWindow &win)
         win.ouvre_onglet({TabKey::Table, table});
         return QString();
     });
-    box.montre();
+    box.montre(x);
 }
 
 void nouvelle_colonne(MainWindow &win, ViewId table)
 {
-    Store &store = win.depot();
-    Box box(win, u"Nouvelle grandeur"_s, u"Créer"_s, 380, "plus");
-    QFormLayout *f = box.formulaire();
-    auto *name = new QLineEdit(box.dlg);
-    name->setPlaceholderText(u"V, t, pH…"_s);
-    f->addRow(u"Nom"_s, name);
-    QLineEdit *unit = champ_unite(QString(), f, box.dlg);
-    auto *withFill = new QCheckBox(u"Remplir avec une suite de valeurs"_s, box.dlg);
-    box.layout->addWidget(withFill);
-    auto *fill = new FillFields(store.style(), box.dlg);
-    fill->setVisible(false);
-    fill->setContentsMargins(theme::px(18), 0, 0, 0);
-    box.layout->addWidget(fill);
-    QDialog *d = box.dlg;
-    QObject::connect(withFill, &QCheckBox::toggled, fill, [fill, d](bool on) {
-        fill->setVisible(on);
-        d->adjustSize();
-    });
-    box.layout->addWidget(etiquette_attenuee(u"Pour une grandeur calculée par une formule : bouton « Calculée » du tableur."_s, box.dlg));
-    box.annule();
-    box.sur_ok([&win, table, name, unit, fill, withFill]() -> QString {
-        std::vector<double> values;
-        if (withFill->isChecked()) {
-            const series::Result r = fill->valeurs();
-            if (!r.ok())
-                return r.error;
-            values = r.values;
+    nouvelle_grandeur(win, false, table);
+}
+
+void moyenne_glissante(MainWindow &fenetre, std::optional<Axes> axes)
+{
+    Store &depot = fenetre.depot();
+    Box boite(fenetre, u"Moyenne glissante"_s, u"Créer"_s, 380, "lissage");
+    auto *formulaire = boite.formulaire();
+    const auto [abscisse, ordonnee] = paire_par_defaut(depot.ws, axes);
+    auto *grandeur = new QuantityCombo(depot, false, boite.dlg);
+    grandeur->definit_actuel(ordonnee ? ordonnee : abscisse);
+    formulaire->addRow(u"Grandeur"_s, grandeur);
+
+    auto *nombrePoints = new QSpinBox(boite.dlg);
+    nombrePoints->setRange(1, std::numeric_limits<int>::max());
+    nombrePoints->setSingleStep(2);
+    nombrePoints->setValue(5);
+    formulaire->addRow(u"Nombre de points (impair)"_s, nombrePoints);
+
+    auto *champNom = new QLineEdit(boite.dlg);
+    formulaire->addRow(u"Nom"_s, champNom);
+    const auto propose_nom = [&depot, grandeur, champNom] {
+        if (const auto source = grandeur->actuel()) {
+            const auto &document = depot.ws.doc;
+            champNom->setPlaceholderText(document.nom_unique(document.nom(*source) + u"_lisse"_s));
         }
-        QString error;
-        win.depot().edite([&](Seance &ws) {
-            auto id = ws.doc.ajoute_experimentale(name->text().trimmed(), unit->text().trimmed(), std::move(values));
-            if (!id) {
-                error = id.error;
+    };
+    QObject::connect(grandeur, &QComboBox::currentIndexChanged, champNom, propose_nom);
+    propose_nom();
+
+    boite.layout->addWidget(etiquette_attenuee(
+        u"La moyenne est centrée sur la mesure. Par exemple, sur 5 points, elle inclut 2 voisins de chaque côté. "
+        "Aux bords, seuls les points disponibles comptent. Les cases vides restent vides et sont exclues du calcul."_s, boite.dlg));
+    boite.annule();
+    boite.sur_ok([&depot, grandeur, nombrePoints, champNom, abscisse]() -> QString {
+        const auto source = grandeur->actuel();
+        const auto *mesures = source ? depot.ws.doc.obtient(*source) : nullptr;
+        if (!mesures)
+            return u"Choisissez une grandeur."_s;
+        if (!mesures->error.isEmpty())
+            return mesures->error;
+
+        // Les flèches avancent de deux en deux, mais on peut saisir un nombre pair au clavier.
+        if (nombrePoints->value() % 2 == 0) {
+            nombrePoints->setFocus();
+            nombrePoints->selectAll();
+            return u"Choisissez un nombre impair de points."_s;
+        }
+
+        // Conserver la formule pour que la moyenne suive les corrections des mesures.
+        const QString unite = mesures->unit;
+        const QString formule = u"lissage(%1, %2)"_s.arg(mesures->name).arg(nombrePoints->value());
+        QString nom = champNom->text().trimmed();
+        if (nom.isEmpty())
+            nom = champNom->placeholderText();
+
+        QString erreur;
+        depot.edite([&](Seance &seance) {
+            const auto resultat = seance.doc.ajoute_calculee(nom, unite, formule);
+            if (!resultat) {
+                erreur = resultat.error;
                 return;
             }
-            if (TableView *t = ws.tableur_modifiable(table))
-                t->columns.push_back(*id);
-            else
-                montre_dans_tableur(ws, *id);
+            montre_avec_mesures(seance, *resultat, abscisse.value_or(*source), *source);
         });
-        return error;
+        if (erreur.isEmpty())
+            depot.message(u"%1 = %2"_s.arg(nom, formule));
+        return erreur;
     });
-    box.montre();
+    boite.montre(grandeur);
 }
 
 void derivee(MainWindow &win, bool second, std::optional<Axes> axes)
@@ -887,7 +921,7 @@ void derivee(MainWindow &win, bool second, std::optional<Axes> axes)
         st.message(u"%1 = %2"_s.arg(nm, formula));
         return {};
     });
-    box.montre();
+    box.montre(ordre);
 }
 
 void integrale(MainWindow &win, std::optional<Axes> axes)
@@ -979,7 +1013,7 @@ void integrale(MainWindow &win, std::optional<Axes> axes)
             st.message(u"Primitive %1 créée"_s.arg(nm));
         return error;
     });
-    box.montre();
+    box.montre(y);
 }
 
 void spectre(MainWindow &win)
@@ -1107,7 +1141,7 @@ void spectre(MainWindow &win)
         win.ouvre_onglet(TabKey{TabKey::Graph, gid});
         return {};
     });
-    box.montre();
+    box.montre(y);
 }
 
 std::vector<std::pair<CourbeTracee, QString>> courbes_visibles(const GraphView &graphe, const Document &doc)
@@ -1211,7 +1245,7 @@ void tangentes(MainWindow &win, std::optional<ViewId> graphId, CourbeTracee cibl
         win.ouvre_onglet(TabKey{TabKey::Graph, gid});
         return {};
     });
-    box.montre();
+    box.montre(graph);
 }
 
 void methode_derivee(MainWindow &win, std::optional<ViewId> graphe, CourbeTracee cible)
@@ -1324,7 +1358,7 @@ void methode_derivee(MainWindow &win, std::optional<ViewId> graphe, CourbeTracee
         win.ouvre_onglet(TabKey{TabKey::Graph, gid});
         return {};
     });
-    box.montre();
+    box.montre(y);
 }
 
 void meta(MainWindow &win)
@@ -1351,7 +1385,7 @@ void meta(MainWindow &win)
             win.depot().edite([&](Seance &ws) { ws.meta = n; });
         return {};
     });
-    box.montre();
+    box.montre(title);
 }
 
 void preferences(MainWindow &win)
@@ -1384,7 +1418,7 @@ void preferences(MainWindow &win)
         return champ;
     };
     auto *zoom = reglage(u"zoomInterface"_s, u"Agrandissement de l’interface"_s, qRound(100 * UI_ZOOM_MIN),
-                         qRound(100 * UI_ZOOM_MAX), qRound(100 * store.prefs.uiZoom), u" %"_s);
+                         qRound(100 * UI_ZOOM_MAX), qRound(100 * win.zoom_demande()), u" %"_s);
     zoom->setSingleStep(10);
     zoom->setToolTip(u"L’agrandissement affiché s’adapte à la largeur de la fenêtre."_s);
     auto *texte = reglage(u"texteTableur"_s, u"Taille du texte du tableur"_s, Prefs::texteMin, Prefs::texteMax, store.prefs.texteTableur, u" %"_s);
@@ -1415,7 +1449,7 @@ void preferences(MainWindow &win)
     for (auto *champ : {sig, texte, ligne})
         QObject::connect(champ, &QSpinBox::valueChanged, box.dlg, apply);
     box.annule(u"Fermer"_s);
-    box.montre();
+    box.montre(darkPlots);
 }
 
 void export_python(MainWindow &win)
@@ -1455,7 +1489,7 @@ void export_python(MainWindow &win)
         win.depot().message(u"Script enregistré : %1"_s.arg(QFileInfo(path).fileName()));
     });
     box.annule(u"Fermer"_s);
-    box.montre();
+    box.montre(edit);
 }
 
 } // namespace dialogs

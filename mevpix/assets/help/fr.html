@@ -56,8 +56,10 @@ une photo et une séance <code>.mevpix</code>.</p>
 <details id="formats">
   <summary>Formats d’image reconnus sur ce poste</summary>
   <p class="formats">{{formats}}</p>
-  <p>La liste provient des lecteurs d’images installés avec Qt. La prise en charge de HEIC et HEIF
-  dépend de ces lecteurs. MeVPix applique l’orientation enregistrée dans la photo.</p>
+  <p>La liste provient des lecteurs d’images installés avec Qt. Les versions Windows et AppImage
+  et le paquet .deb lisent les photos HEIC des téléphones. Avec le paquet .rpm de Fedora, il faut
+  en plus le décodeur HEVC de RPM Fusion (<code>libheif-freeworld</code>).
+  MeVPix applique l’orientation enregistrée dans la photo.</p>
 </details>
 <p>Cliquez sur une capture pour l’ouvrir à sa taille d’origine.</p>
 <figure>
@@ -109,7 +111,7 @@ commandes et les résultats de l’outil choisi. Ses tracés apparaissent sur la
 conserve les tracés des autres outils.</p>
 <div class="menus">
 <figure>
-  <a href="menu-fichier-fr.png"><img src="menu-fichier-fr.png" width="313" height="127" loading="lazy" alt="Menu Fichier montrant Ouvrir, Enregistrer, Enregistrer sous, Image annotée et Quitter."></a>
+  <a href="menu-fichier-fr.png"><img src="menu-fichier-fr.png" width="313" height="154" loading="lazy" alt="Menu Fichier montrant Ouvrir, Enregistrer, Enregistrer sous, Image annotée, Mode présentation et Quitter."></a>
   <figcaption>Fichier regroupe les commandes d’ouverture, de sauvegarde et d’export de l’image.</figcaption>
 </figure>
 <figure>
@@ -339,6 +341,7 @@ du PNG. Gardez la séance <code>.mevpix</code> pour pouvoir encore déplacer les
     <tr><td>Déplacer l’image</td><td>Cliquer sur une flèche à côté des loupes ou glisser avec le bouton droit ou central de la souris</td></tr>
     <tr><td>Déplacer un curseur d’un échantillon</td><td>Dans le graphique, <kbd>A</kbd> ou <kbd>B</kbd>, puis <kbd>←</kbd> ou <kbd>→</kbd></td></tr>
     <tr><td>Naviguer dans le graphique</td><td>Molette pour zoomer, <kbd>Maj</kbd>+molette pour défiler, double-clic pour tout revoir</td></tr>
+    <tr><td>Projeter la séance</td><td>Choisissez <strong>Fichier › Mode présentation</strong> ou appuyez sur <kbd>Ctrl</kbd>+<kbd>F11</kbd>. La fenêtre occupe tout l’écran et les textes grandissent de 20 % si la place le permet. Ajustez la taille avec <kbd>Ctrl</kbd>+<kbd>+</kbd> ou <kbd>Ctrl</kbd>+<kbd>−</kbd>. Appuyez de nouveau sur <kbd>Ctrl</kbd>+<kbd>F11</kbd> pour retrouver la fenêtre et la taille de texte initiales.</td></tr>
     <tr><td>Redimensionner les textes et boutons</td><td><kbd>Ctrl</kbd>+<kbd>+</kbd> ou <kbd>Ctrl</kbd>+<kbd>−</kbd>. <kbd>Ctrl</kbd>+<kbd>0</kbd> rétablit la taille normale</td></tr>
     <tr><td>Ouvrir la notice</td><td><kbd>F1</kbd> ou Aide › Notice d’utilisation…</td></tr>
   </tbody>

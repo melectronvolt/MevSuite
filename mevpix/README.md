@@ -69,6 +69,9 @@ dans un autre fichier. **Annuler** permet de poursuivre le travail en cours.
   Le niveau de gris combine les composantes codées sur 8 bits selon 0,299 R + 0,587 V + 0,114 B.
   Une exploitation photométrique demande de connaître la réponse de la caméra. Le tracé conserve
   les minima et maxima lorsque plusieurs échantillons occupent une colonne à l’écran.
+- **Vidéoprojecteur.** **Fichier → Mode présentation** ou **Ctrl+F11** passe en plein écran
+  et agrandit les textes jusqu’à 20 %. Appuyez de nouveau sur **Ctrl+F11** pour retrouver la
+  fenêtre et le zoom précédents.
 - **Interface.** **Ctrl++** et **Ctrl+−** changent la taille des textes et des commandes.
   **Ctrl+0** rétablit la taille normale. Le soleil ou la lune et le drapeau, à droite des menus,
   changent le thème et la langue.
@@ -91,7 +94,12 @@ MeVPix applique l’orientation de la photo et reconnaît les formats selon les 
 installés. La liste de **F1** et le filtre de la boîte d’ouverture utilisent ces mêmes lecteurs.
 Si un transfert JPEG s’arrête avant la fin de la photo, MeVPix garde la séance en cours.
 Recopiez la photo depuis l’original, puis ouvrez cette nouvelle copie.
-La prise en charge de HEIC et HEIF dépend du poste. Quand le décodeur fournit plus de 8 bits par
+MeVPix lit les photos HEIC et HEIF des téléphones grâce au greffon HEIF de KImageFormats, avec
+libheif et le décodeur HEVC libde265. La version Windows et l’AppImage les contiennent, réduits au
+décodage. Le paquet .deb dépend de `kimageformat6-plugins`, qui installe le décodeur HEVC. Le
+paquet .rpm dépend de `kf6-kimageformats`, mais Fedora ne fournit pas le décodeur HEVC : il faut
+`libheif-freeworld`, de RPM Fusion, que le paquet recommande. Le HEVC peut être couvert par des
+brevets dans certains pays ([BREVETS-HEVC.txt](../packaging/BREVETS-HEVC.txt)). Quand le décodeur fournit plus de 8 bits par
 composante, la barre d’état signale la conversion. Le profil et l’image enregistrée dans la séance
 utilisent les valeurs converties sur 8 bits (0 à 255).
 
@@ -133,11 +141,13 @@ uniquement le logiciel, ajouter `-DBUILD_TESTING=OFF` à la commande de configur
 
 | Suite CTest | Vérifications |
 |-------------|---------------|
-| `mevpix_formats` | Le programme décode une image JPEG avec orientation EXIF, reconnaît un PNG malgré son extension et relit un HEIC/HEIF si un encodeur est disponible. |
-| `mevpix_tests` | Géométrie et étalonnage, interpolation, saturation, formats numériques et CSV, intégrité des séances, conversions de profondeur, zoom sur grande image, réglages, langues et notice hors connexion. |
+| `mevpix_formats` | Le programme décode une image JPEG avec orientation EXIF, reconnaît un PNG malgré son extension et, si un lecteur HEIC est installé, redresse la photo HEIC de contrôle. Il relit aussi un HEIC/HEIF enregistré par Qt si un encodeur est disponible. Les essais des paquets lancent `mevpix --selftest-formats --heic` : la lecture HEIC y est obligatoire (pour le .rpm, après installation de `libheif-freeworld`). |
+| `mevpix_tests` | Géométrie et étalonnage, interpolation, saturation, formats numériques et CSV, intégrité des séances, conversions de profondeur, photo HEIC en mosaïque tournée (si un lecteur HEIC est installé), zoom sur grande image, réglages, langues et notice hors connexion. |
 | `mevpix_uitests` | Essais de l’interface hors écran, dont les gestes d’édition et leur annulation, A/B, zoom, sauvegardes, protection du travail et comparaison du PNG au presse-papiers. Les captures sont écrites dans `build/captures/` avec les commandes ci-dessus. |
 
-Les tests de calcul et d’interface créent des mires contrôlées. Deux autres essais ouvrent les
+Les tests de calcul et d’interface créent des mires contrôlées. La photo HEIC de contrôle,
+`tests/mire.heic`, est fabriquée par [tools/mire_heic.c](tools/mire_heic.c) avec une libheif
+capable d’encoder en HEVC. Deux autres essais ouvrent les
 images de TP embarquées et vérifient les diamètres de la rondelle et l’interfrange annoncés dans
 la notice. Les originaux figurent dans [exemples/](exemples/). Le test d’échange de la suite vérifie que MeVReg
 relit les CSV produits par MeVPix en français et en anglais. [Script d’échange](../packaging/test-echanges.sh)
@@ -164,14 +174,14 @@ vérifier un geste, une sauvegarde ou un export.
 |----------------------|----------------|
 | `model.*`, `profile.*` | Segments, unités, étalonnage, formatage du tableau, calcul du profil et export CSV. |
 | `session.*`, `projet.*` | État éditable, historique, profil mis en cache et description des tracés dans le fichier de séance. |
-| `fichier_seance.*`, `savefile.h` | Vérification du fichier sur disque, écriture temporaire et remplacement après réussite. |
+| `fichier_seance.*`, `../commun/ecriture_fichier.h` | Vérification du fichier sur disque, écriture temporaire et remplacement après réussite. |
 | `jpeg.*`, `view.*`, `canvas.*` | Vérification de la fin d’un JPEG, décodage des images, niveaux de résolution, zoom et édition des tracés à la souris. |
 | `plot.*`, `annotation.*` | Graphique du profil, curseurs et composition commune à l’aperçu, au presse-papiers et au PNG. |
 | `main.cpp`, `app.h`, `app.cpp`, `app_affichage.cpp` | Démarrage, fenêtre, menus et liaison entre les outils. `app_affichage.cpp` actualise les textes, la barre d’état et les commandes visibles. |
 | `app_outils.cpp`, `tableau_mesures.*` | Panneaux des trois outils, validation des gestes, lecture des curseurs et tableau des longueurs. |
 | `app_fichiers.cpp` | Ouverture en arrière-plan, commandes de sauvegarde, traitement des conflits et exports. |
 | `i18n.*`, `settings.*`, `theme.*`, `icons.*`, `style.h` | Langues, préférences, thème, pictogrammes et dessin. Une traduction manquante dans une table est signalée à la compilation avec GCC ou Clang. |
-| `about.*`, `crash.*`, `help.*` | Accueil et licences, journal des erreurs fatales, ouverture des ressources HTML et CSS de `assets/help/`. |
+| `about.*`, `../commun/journal_erreurs.*`, `help.*` | Accueil et licences, journal des erreurs fatales, ouverture des ressources HTML et CSS de `assets/help/`. |
 
 Sous Windows, [mevpix.rc.in](platform/mevpix.rc.in) ajoute l’icône et la version à l’exécutable.
 Le [script de distribution Windows](../packaging/windows.sh) rassemble les DLL nécessaires.

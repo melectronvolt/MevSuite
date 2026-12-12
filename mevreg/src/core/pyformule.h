@@ -21,6 +21,7 @@ private:
     const Document *m_document;
     bool m_lignes = false;
     bool m_reduction = false;
+    bool m_lissage = false;
     bool m_derivee = false;
     bool m_integrale = false;
 };

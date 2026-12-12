@@ -18,13 +18,17 @@
   <a href="#commencer">TP guidé · loi d’Ohm</a>
   <a href="#fenetre">Choisir un mode</a>
   <a href="#saisir">Saisir au tableur</a>
+  <a href="#colonnes">Cases, lignes et colonnes</a>
   <a href="#csv">Importer un CSV</a>
   <h2>Exploiter les mesures</h2>
   <a href="#calculer">Formules et paramètres</a>
+  <a href="#fonctions">Toutes les fonctions</a>
+  <a href="#statistiques">Statistiques et histogramme</a>
   <a href="#incertitudes">Dispersion et incertitudes</a>
   <a href="#graphe">Tracer et lire une courbe</a>
   <a href="#modeliser">Modèles et résidus</a>
-  <a href="#analyses">Dérivée, dosage et spectre</a>
+  <a href="#modeles">Choisir une loi</a>
+  <a href="#analyses">Lissage, dérivée, dosage et spectre</a>
   <h2>En classe</h2>
   <a href="#enregistrer">Enregistrer ou rendre un travail</a>
   <a href="#preparer">Préparer un TP</a>
@@ -83,9 +87,20 @@
     <li><b>Ajouter et corriger.</b> Cliquez sur <b>Mesure</b>, nommez la grandeur et renseignez l’unité. Un double-clic sur l’en-tête ouvre ses propriétés. Dans une cellule, <kbd>Entrée</kbd> valide et descend, <kbd>Tab</kbd> passe à droite et <kbd>Échap</kbd> abandonne la saisie en cours. <code>1,25</code>, <code>1.25</code> et <code>1,25e-3</code> sont acceptés.</li>
     <li><b>Coller des mesures.</b> Sélectionnez la cellule de départ et collez le rectangle avec <kbd>Ctrl</kbd> + <kbd>V</kbd>. Des en-têtes tels que <code>t (s)</code> permettent de reprendre les unités. Un texte illisible au milieu de données laisse la case correspondante vide. Une colonne en mV collée sur une colonne en V est signalée. Importez-la séparément pour la convertir.</li>
     <li><b>Créer une suite.</b> Utilisez <b>Remplir…</b> pour une série régulière. Relisez le début, le pas et la dernière valeur. Lors d’un tri, vérifiez quelles lignes vont changer d’ordre afin de garder les mesures associées.</li>
-    <li><b>Projeter le tableur.</b> Dans <b>Édition › Préférences…</b>, essayez la <b>Taille du texte du tableur</b> et la <b>Hauteur minimale des lignes</b> sur l’aperçu. L’<b>Agrandissement de l’interface</b> agit aussi sur les menus et les boutons.</li>
+    <li><b>Projeter le tableur.</b> Choisissez <b>Fichier › Mode présentation</b> ou appuyez sur <kbd>Ctrl</kbd> + <kbd>F11</kbd>. Le plein écran agrandit les textes de 20 % si la place le permet. Les changements de zoom sont temporaires. Pour conserver des réglages propres au tableur, ouvrez <b>Édition › Préférences…</b> et essayez la <b>Taille du texte du tableur</b> et la <b>Hauteur minimale des lignes</b> sur l’aperçu. L’<b>Agrandissement de l’interface</b> agit aussi sur les menus et les boutons.</li>
   </ul>
   <p>Pour reprendre une opération validée, utilisez <kbd>Ctrl</kbd> + <kbd>Z</kbd>. Le menu de l’en-tête permet aussi de convertir une mesure en grandeur calculée. Cette conversion remplace le contenu de la colonne et conserve les liens de ses graphes.</p>
+</section>
+
+<section id="colonnes">
+  <h2>Organiser les mesures sans perdre les couples</h2>
+  <p>Pour garder les couples temps–position, commencez par une copie de la séance. Une même grandeur peut apparaître dans plusieurs tableurs. Sa correction est visible partout où elle est utilisée.</p>
+  <ul>
+    <li><b>Vider des cases.</b> Sélectionnez-les puis appuyez sur <kbd>Suppr</kbd>. Les lectures suivantes gardent leur numéro de ligne. Utilisez <kbd>Ctrl</kbd> pour sélectionner des zones disjointes.</li>
+    <li><b>Décaler une série.</b> Avec <b>Insérer une ligne</b> ou <b>Supprimer les lignes</b>, vérifiez les colonnes liées avant de valider. Comparez les valeurs voisines dans les tableurs concernés.</li>
+    <li><b>Figer un calcul.</b> Le menu de l’en-tête permet de convertir une grandeur calculée en mesures. Les valeurs sont conservées et deviennent modifiables. Changer les données de départ ne les actualisera plus. Utilisez <kbd>Ctrl</kbd> + <kbd>Z</kbd> pour revenir en arrière.</li>
+    <li><b>Copier une sélection.</b> <kbd>Ctrl</kbd> + <kbd>C</kbd> puis <kbd>Ctrl</kbd> + <kbd>V</kbd> transfèrent les cellules. Vérifiez la première ligne et les unités après le collage. <kbd>Ctrl</kbd> + <kbd>X</kbd> coupe les valeurs modifiables.</li>
+  </ul>
 </section>
 
 <section id="csv">
@@ -107,11 +122,42 @@
   <table><thead><tr><th scope="col">Grandeur cherchée</th><th scope="col">Formule à saisir</th><th scope="col">Vérification</th></tr></thead><tbody>
     <tr><th scope="row">Puissance en W</th><td><code>U*I</code></td><td>14,1 V × 0,30 A donne 4,23 W.</td></tr>
     <tr><th scope="row">Énergie cinétique en J</th><td><code>0.5*m*v^2</code></td><td>Avec 2 kg à 3 m/s, on obtient 9 J.</td></tr>
+    <tr><th scope="row">Moyenne glissante</th><td><code>lissage(pH, 5)</code></td><td>Deux voisins avant et après le point courant. Choisir une largeur impaire. Aux bords, la fenêtre se réduit. Les cases vides restent vides et ne comptent pas. Toute correction des mesures actualise la moyenne.</td></tr>
     <tr><th scope="row">Vitesse en m/s</th><td><code>deriv(x,t)</code></td><td>Pour x en m et t en s, un mouvement de 2 m chaque seconde donne 2 m/s.</td></tr>
     <tr><th scope="row">Primitive</th><td><code>integ(v,t)</code></td><td>La primitive prend la valeur zéro au premier point valide. Avec v en m/s et t en s, on obtient un déplacement en m.</td></tr>
   </tbody></table>
   <p>Dans <b>Mesurer › Formule</b>, indiquez le nom du résultat, la formule et l’unité. Pour changer d’unité, convertissez les nombres. Par exemple, divisez une tension en mV par 1 000 avant de la multiplier par une intensité en A.</p>
   <p><code>ln</code> donne le logarithme népérien, <code>log</code> le logarithme décimal et <code>sin</code> reçoit un angle en radians. Les parenthèses fixent l’ordre des opérations. Le panneau <b>Calculs › Fonctions disponibles</b> présente les autres fonctions.</p>
+</section>
+
+<section id="fonctions">
+  <h2>Retrouver une fonction du tableur</h2>
+  <p>Dans le panneau <b>Calculs</b> du mode expert, tapez par exemple <code>P = U*I</code> et cliquez sur <b>Ajouter</b>. Si le dialogue demande déjà le nom de la colonne, saisissez uniquement <code>U*I</code> dans <b>Formule</b>. Pour faire varier une constante, créez un paramètre et réglez ses bornes et son pas. Déplacez le curseur pour observer les calculs et les courbes qui en dépendent.</p>
+  <p>Dans le tableau suivant, remplacez <code>x</code> et <code>y</code> par vos noms de grandeurs. Écrivez explicitement les multiplications et employez des parenthèses. Les constantes <code>pi</code> ou <code>π</code> et <code>e</code> sont disponibles. Pour séparer deux arguments, utilisez une virgule suivie d’une espace, par exemple <code>max(U, 0)</code>.</p>
+  <table>
+    <thead><tr><th scope="col">Fonctions</th><th scope="col">Utilisation et vérification</th></tr></thead>
+    <tbody>
+      <tr><td><code>sin(x)</code>, <code>cos(x)</code>, <code>tan(x)</code>, <code>rad(x)</code>, <code>deg(x)</code></td><td>Angles en radians. <code>sin(rad(30))</code> vaut 0,5 et <code>deg(pi)</code> vaut 180.</td></tr>
+      <tr><td><code>asin(x)</code>, <code>acos(x)</code>, <code>atan(x)</code>, <code>atan2(y, x)</code></td><td>Retrouver un angle. Pour la direction d’un vecteur, placez sa composante verticale en premier. <code>deg(atan2(1, 0))</code> vaut 90.</td></tr>
+      <tr><td><code>sinh(x)</code>, <code>cosh(x)</code>, <code>tanh(x)</code>, <code>sinc(x)</code></td><td>Fonctions hyperboliques et sinus cardinal. Pour une figure de diffraction, <code>sinc(x)^2</code> vaut 1 au centre, en x = 0.</td></tr>
+      <tr><td><code>exp(x)</code>, <code>ln(x)</code>, <code>log(x)</code>, <code>log10(x)</code></td><td>Exponentielle, logarithme népérien et logarithme décimal. Les deux dernières écritures donnent 2 pour 100. Un logarithme demande un argument strictement positif.</td></tr>
+      <tr><td><code>sqrt(x)</code>, <code>pow(x, n)</code>, <code>abs(x)</code>, <code>sign(x)</code></td><td>Racine carrée, puissance, valeur absolue et signe. La norme d’une vitesse plane s’écrit <code>sqrt(vx^2 + vy^2)</code>.</td></tr>
+      <tr><td><code>floor(x)</code>, <code>ceil(x)</code>, <code>round(x)</code></td><td>Entier inférieur, supérieur ou le plus proche. Sur −1,2 vous obtenez respectivement −2, −1 et −1.</td></tr>
+      <tr><td><code>min(a, b)</code>, <code>max(a, b)</code>, <code>min(x)</code>, <code>max(x)</code></td><td>Avec deux entrées, comparer ligne par ligne. Avec une colonne, en extraire la plus petite ou la plus grande mesure.</td></tr>
+      <tr><td><code>sum(x)</code>, <code>mean(x)</code>, <code>std(x)</code></td><td>Somme, moyenne et écart-type de population, avec le diviseur n. Les cases vides sont écartées. Pour le diviseur n − 1, consultez <b>Statistiques</b>.</td></tr>
+      <tr><td><code>len(x)</code>, <code>index(x)</code>, <code>cumsum(x)</code></td><td>Longueur de la série, indices à partir de zéro, somme cumulée. Une case vide intérieure compte dans la longueur et interrompt le cumul. Vérifiez les données avant d’additionner.</td></tr>
+      <tr><td><code>lissage(y, n)</code>, <code>deriv(y, x)</code>, <code>integ(y, x)</code></td><td>Calculer une moyenne centrée, une dérivée ou une primitive. Dans les deux dernières expressions, la seconde colonne indique par rapport à quoi on calcule. <a href="#analyses">Voir les exemples</a>.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="statistiques">
+  <h2>Lire et exporter un histogramme</h2>
+  <p>Dans <b>Analyse › Statistiques</b>, sélectionnez la grandeur. Comparez l’effectif aux lectures attendues. La moyenne situe le centre de la série et l’écart-type en décrit la dispersion. Le bouton de copie reprend le résultat numérique affiché.</p>
+  <p>Gardez <b>classes auto</b> pour une première lecture. Décochez cette case et changez le nombre de classes pour voir si un regroupement persiste. Les barres changent de largeur, les valeurs mesurées et leur moyenne restent identiques. <b>Exporter</b> enregistre l’histogramme seul en PNG, SVG ou PDF.</p>
+  <figure><a href="statistiques.png"><img loading="lazy" src="statistiques.png" width="1440" height="880" alt="À droite du tableur et de la courbe, le panneau Statistiques présente les résultats et l’histogramme de z."></a>
+    <figcaption>Pour une série prise au cours du temps, l’histogramme montre la distribution des valeurs. Le graphe central permet de retrouver leur ordre.</figcaption>
+  </figure>
 </section>
 
 <section id="incertitudes">
@@ -147,14 +193,41 @@
   <p>Chaque résidu est l’ordonnée mesurée diminuée de l’ordonnée prévue, dans l’unité de la mesure. Des résidus tous positifs dans un même intervalle ou une courbure persistante invitent à réexaminer la loi, même avec un R² proche de 1. L’ajustement de l’onglet <b>Exploiter</b> donne le même poids à chaque point. Les barres d’incertitude permettent une comparaison visuelle.</p>
 </section>
 
+<section id="modeles">
+  <h2>Choisir une loi et contrôler ses paramètres</h2>
+  <p>Dans le mode expert, cliquez sur <b>Modéliser</b>, puis <b>Nouveau modèle</b>. Choisissez la courbe puis la loi. Les unités des paramètres se déduisent de celles des axes. Par exemple, pour une position en m et un temps en s, le coefficient de t² s’exprime en m/s².</p>
+  <table><thead><tr><th scope="col">Famille</th><th scope="col">Question à se poser</th></tr></thead><tbody>
+    <tr><td>Constante, linéaire et affine</td><td>La valeur est-elle stable, proportionnelle à x ou décalée d’une constante ? Une relation linéaire passe par l’origine. Une relation affine laisse l’ordonnée à l’origine libre.</td></tr>
+    <tr><td>Parabole, polynôme et puissance</td><td>Pour une accélération constante, choisir une parabole. Un polynôme permet de choisir le degré. Une puissance suit <code>a*x^n</code>. Vérifiez le domaine si l’exposant est fractionnaire.</td></tr>
+    <tr><td>Exponentiel en x ou en 1/x, log népérien ou décimal</td><td>La loi théorique fait-elle intervenir <code>exp(k*x)</code>, <code>exp(k/x)</code>, <code>ln(x)</code> ou <code>log(x)</code> ? Excluez zéro du dénominateur et les arguments négatifs ou nuls des logarithmes.</td></tr>
+    <tr><td>Montée ou décroissance exponentielle vers un palier</td><td>Repérez le début de l’évolution et sa valeur finale. Une constante de temps après le début, il reste environ 37 % de l’écart initial au palier.</td></tr>
+    <tr><td>Sinus, cosinus, sinus amorti et cosinus amorti</td><td>Mesurez une période entre deux maxima. Si l’enveloppe décroît, essayez un modèle amorti et comparez les résidus en début et en fin d’acquisition.</td></tr>
+    <tr><td>Expression personnelle</td><td>Avec <code>t</code> en abscisse, essayez <code>a*exp(-t/tau)+c</code>. Les noms libres deviennent les coefficients à estimer. Vérifiez qu’un nom ne correspond pas déjà à un paramètre du document.</td></tr>
+  </tbody></table>
+  <ol>
+    <li>Choisissez <b>tous</b> ou <b>plage</b>. Déplacez les deux barres verticales sur les bornes des mesures à ajuster. Une variation de ces bornes peut modifier le résultat.</li>
+    <li>Pour une loi non linéaire, donnez si nécessaire une valeur de départ plausible. Cochez <b>Fixé</b> uniquement si vous souhaitez imposer sa valeur pendant tout l’ajustement.</li>
+    <li>Vérifiez les unités, les résidus et la stabilité des coefficients. <b>Copier les résultats</b> prépare leur insertion dans votre compte rendu. <b>Créer la grandeur modèle</b> permet de comparer les valeurs prévues aux mesures dans le tableur.</li>
+    <li>Pour comparer plusieurs lois, rendez-les visibles à tour de rôle. <b>Supprimer ce modèle</b> retire l’ajustement et conserve la série mesurée.</li>
+  </ol>
+  <figure><a href="modelisation-plage.png"><img loading="lazy" src="modelisation-plage.png" width="508" height="646" alt="Sur une courbe de position, deux barres rouges délimitent la plage utilisée pour ajuster la parabole."></a>
+    <figcaption>La zone colorée indique les points retenus. Les mesures en dehors de la plage restent visibles.</figcaption>
+  </figure>
+</section>
+
 <section id="analyses">
-  <h2>Dériver, intégrer, repérer une équivalence ou une fréquence</h2>
+  <h2>Lisser, dériver, intégrer, repérer une équivalence ou une fréquence</h2>
   <h3>Mouvement et aire sous la courbe</h3>
-  <p>Dans <b>Exploiter</b> ou le menu expert <b>Analyse</b>, <b>Dérivée…</b> crée une grandeur d’ordre 1 ou 2. Vérifiez l’ordre des temps et la régularité des mesures. La dérivation amplifie le bruit. <b>Intégrale…</b> donne l’aire algébrique entre deux bornes ou crée une primitive. Pour une vitesse constante de 2 m/s entre 1 et 4 s, l’aire attendue est 6 m.</p>
+  <p>Dans <b>Exploiter</b> ou le menu expert <b>Analyse</b>, choisissez <b>Moyenne glissante…</b> pour lisser une série. Avec 5 points, la première moyenne porte sur les trois premières lignes et la deuxième sur les quatre premières. La nouvelle colonne conserve l’unité de la mesure. Pour changer la largeur, modifiez la formule de cette colonne. Comparez au tracé d’origine, car un lissage trop large peut atténuer un pic.</p>
+  <figure><a href="dialogue-lissage.png"><img loading="lazy" src="dialogue-lissage.png" width="380" height="240" alt="Moyenne glissante sur cinq points, grandeur U et nom proposé U_lisse."></a>
+    <figcaption>Pour cinq points, le calcul inclut deux mesures à gauche et deux à droite. Conservez la courbe d’origine pour vérifier les pics.</figcaption>
+  </figure>
+  <p><b>Dérivée…</b> crée une grandeur d’ordre 1 ou 2. Vérifiez l’ordre des temps et la régularité des mesures. La dérivation amplifie le bruit. <b>Intégrale…</b> donne l’aire algébrique entre deux bornes ou crée une primitive. Pour une vitesse constante de 2 m/s entre 1 et 4 s, l’aire attendue est 6 m.</p>
   <h3>Équivalence d’un dosage</h3>
   <p>Tracez le pH en fonction du volume versé en mL. Avec <b>Exploiter › Tangentes parallèles…</b>, choisissez <b>Tracer sur le graphe</b> et placez les contacts de part et d’autre du saut. Il faut au moins cinq points et des mesures sur les deux flancs. L’intersection de la droite médiane avec la courbe donne une lecture de <var>V</var><sub>E</sub>. Avec <b>Maximum de pente…</b>, comparez-la à l’abscisse du maximum intérieur de |dpH/dV|. L’espacement des ajouts limite la précision de cette lecture.</p>
   <h3>Fréquence d’un signal</h3>
   <p>Dans <b>Analyse › Spectre (analyse de Fourier)…</b>, choisissez le temps et le signal. Il faut au moins quatre couples numériques et un pas régulier. Renseignez l’unité de temps, par exemple s, ms ou µs, pour exprimer les fréquences en Hz. Une acquisition de 2 000 points à 8 000 Hz dure 0,25 s au sens de la transformée. Les fréquences du spectre sans prolongement sont espacées de 4 Hz et la fréquence de Nyquist vaut 4 000 Hz.</p>
+  <p>Si les dates sont irrégulières, vérifiez les lignes manquantes. L’option <b>Rééchantillonner à pas constant</b> estime par interpolation linéaire les valeurs intermédiaires. Comparez le résultat à l’acquisition et signalez cette opération dans le compte rendu.</p>
   <p>Une sinusoïde à 440 Hz donne un pic à 440 Hz dans cet exemple. La fenêtre de Hann peut réduire les fuites spectrales lorsqu’un signal ne se raccorde pas aux bords. Ajouter des zéros densifie le tracé. Pour mieux séparer deux fréquences proches, allongez la durée d’acquisition. Une tension constante fournit une composante à 0 Hz.</p>
 </section>
 
@@ -192,6 +265,7 @@
     <dt><kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Ctrl</kbd> + <kbd>Y</kbd></dt><dd>Annuler la dernière modification / la rétablir.</dd>
     <dt><kbd>Entrée</kbd> / <kbd>Tab</kbd></dt><dd>Valider une cellule et descendre / avancer à droite.</dd>
     <dt><kbd>Ctrl</kbd> + <kbd>C</kbd> / <kbd>Ctrl</kbd> + <kbd>V</kbd></dt><dd>Copier / coller les cellules sélectionnées.</dd>
+    <dt><kbd>Ctrl</kbd> + <kbd>F11</kbd></dt><dd>Présenter toute la séance en plein écran. Répétez le raccourci pour retrouver la fenêtre et le zoom habituels.</dd>
     <dt><kbd>Ctrl</kbd> + <kbd>+</kbd>, <kbd>−</kbd> ou <kbd>0</kbd></dt><dd>Agrandir, réduire ou rétablir la taille de l’interface.</dd>
     <dt><kbd>F5</kbd> ou <kbd>Ctrl</kbd> + <kbd>Entrée</kbd></dt><dd>Exécuter le script de l’éditeur actif.</dd>
     <dt><kbd>F1</kbd></dt><dd>Ouvrir cette notice dans le navigateur, même hors connexion.</dd>

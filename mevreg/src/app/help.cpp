@@ -1,5 +1,5 @@
 #include "app/help.h"
-#include "app/savefile.h"
+#include "ecriture_fichier.h"
 
 #include <QDesktopServices>
 #include <QDir>
@@ -15,7 +15,8 @@ std::function<bool(const QUrl &)> openUrl = [](const QUrl &url) { return QDeskto
 
 QStringList fichiers()
 {
-    return {NOTICE, PYTHON, u"help.css"_s, u"tableur.png"_s, u"residus.png"_s, u"import-csv.png"_s, u"resistance.csv"_s};
+    return {NOTICE, PYTHON, u"help.css"_s, u"tableur.png"_s, u"residus.png"_s, u"import-csv.png"_s,
+            u"dialogue-lissage.png"_s, u"statistiques.png"_s, u"modelisation-plage.png"_s, u"resistance.csv"_s};
 }
 
 QString ecrit(const QString &page, QString *erreur)

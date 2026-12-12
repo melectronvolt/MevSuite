@@ -14,6 +14,7 @@ le détail. Ainsi, `Pointage::memorise_point` désigne la fonction `memorise_poi
 
 | Si le problème concerne… | Commencer par… | Ce qu’on y trouve |
 |---|---|---|
+| Le plein écran et la taille des textes | [mode_presentation.cpp](../commun/mode_presentation.cpp) et [app.cpp](src/app/app.cpp) | Ctrl+F11 agrandit la fenêtre entière. F11 ouvre la vue de pointage dédiée. [Suivre le raccourci](../LIRE_LE_CODE.md) |
 | Un clic décalé après un zoom | [src/app/onglet_pointage.cpp](src/app/onglet_pointage.cpp) et [src/app/dessin.cpp](src/app/dessin.cpp) | La conversion d’un emplacement dans la fenêtre en pixels de la vidéo. |
 | Le mauvais objet ou la mauvaise image après un clic | [src/app/saisie_pointage.cpp](src/app/saisie_pointage.cpp), fonctions `clic_pointage` et `passe_objet_suivant` | La décision de rester sur l’image ou de passer à la suivante. |
 | Une coordonnée, une date ou une vitesse | [src/pointage.cpp](src/pointage.cpp) et [src/calculs.cpp](src/calculs.cpp) | Les mesures conservées et les grandeurs calculées à partir de ces mesures. |
@@ -21,7 +22,7 @@ le détail. Ainsi, `Pointage::memorise_point` désigne la fonction `memorise_poi
 | Une donnée qui disparaît à la réouverture | [src/seance.cpp](src/seance.cpp) et [src/app/fichiers.cpp](src/app/fichiers.cpp) | Le contenu d’une séance et l’ordre dans lequel la fenêtre rétablit ses réglages. |
 | Une sauvegarde automatique introuvable | [src/secours.cpp](src/secours.cpp) | Le nom de la copie, son emplacement, les fichiers proposés dans le menu de récupération. |
 | Une image vidéo ou sa durée | [src/video.cpp](src/video.cpp) | Les informations demandées à FFprobe et les images demandées à FFmpeg. |
-| Une colonne du CSV ou du texte Python | [src/export.cpp](src/export.cpp) | La mise en forme des mesures destinées au tableur ou à Python. |
+| Une colonne du CSV ou du texte Python | [src/export.cpp](src/export.cpp) | Le CSV garde deux cases vides pour un mobile absent. Les coordonnées sont écrites avec six chiffres significatifs par [ajoute_significatif](../commun/ecriture_nombres.cpp). |
 
 ## Suivre un clic jusqu’au tableau
 

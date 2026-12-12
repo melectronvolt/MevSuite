@@ -3,6 +3,47 @@
 Les changements visibles des quatre logiciels de la MevSuite, qui partagent un même numéro de
 version. Les plus récents en haut ; « Non publié » : ce qui sera dans la prochaine version.
 
+## [0.5.0] — 2026-12-12
+
+### Dans les quatre logiciels
+
+- **Mode présentation.** Le menu Fichier ou **Ctrl+F11** passe en plein écran et agrandit
+  les textes de 20 % si la largeur le permet. On peut ajuster le zoom pendant la projection.
+  Un deuxième appui sur **Ctrl+F11** rétablit la fenêtre et le zoom précédents.
+- **Documentation.** Un guide hors connexion rassemble les notices, les raccourcis, les fichiers de TP et des parcours entre les quatre logiciels. Les notices intégrées restent disponibles avec **F1**.
+- **Exports CSV.** MeVCine, MeVPix et MeVSono écrivent les nombres directement dans le
+  tableau à exporter, ce qui accélère la préparation des grandes séries.
+
+### MeVReg
+
+- **Moyenne glissante.** Dans « Exploiter » ou le menu « Analyse », choisir une grandeur et un
+  nombre impair de points. Par défaut, `lissage(pH, 5)` utilise la mesure courante et les deux
+  voisines de chaque côté. Aux extrémités, la fenêtre se réduit. Les cases vides restent vides.
+  La nouvelle grandeur se recalcule après chaque correction des mesures.
+- **Saisie au clavier.** À la création d’une grandeur, d’une colonne ou d’un paramètre, on peut
+  saisir le nom immédiatement. La touche Tab passe au champ suivant.
+- **Calculs et historique.** Après la correction d’une mesure, MeVReg peut limiter le calcul
+  aux formules qui en dépendent. L’historique prend moins de mémoire quand une correction
+  modifie des milliers de moyennes voisines.
+
+### MeVCine
+
+- Dans le guide, ouvrir « Vidéo au ralenti ? » permet de saisir directement la cadence de capture.
+
+### MeVPix
+
+- **Photos HEIC.** MeVPix ouvre les photos HEIC des téléphones (iPhone…), dans le bon sens. La
+  version Windows et l’AppImage contiennent le lecteur HEIF de KImageFormats, avec libheif et
+  libde265, réduits au décodage. Le paquet .deb installe ce lecteur avec Ubuntu ; le paquet .rpm
+  l’installe aussi, mais Fedora demande en plus `libheif-freeworld` de RPM Fusion. Le fichier
+  `BREVETS-HEVC.txt` signale que le HEVC peut être couvert par des brevets.
+- Après le tracé du segment d’étalonnage, on peut saisir la longueur et valider avec Entrée.
+
+### MeVSono
+
+- Au premier chargement, le signal reçoit le focus. Tab donne accès aux boutons du panneau
+  latéral et de lecture. Espace actionne le bouton sélectionné ou commande la lecture sur le signal.
+
 ## [0.4.0] — 2026-11-20
 
 ### MeVPix

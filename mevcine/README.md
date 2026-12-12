@@ -11,6 +11,10 @@ Pour préparer une séance, consultez la [notice française](data/help/fr/index.
 [parcours pour les professeurs](data/help/fr/professeurs.html). La touche **F1** ouvre la rubrique
 correspondant au travail en cours. La [version anglaise](data/help/en/index.html) présente les mêmes expériences.
 
+Pour projeter l’ensemble de la séance, **Fichier → Mode présentation** ou **Ctrl+F11** passe
+en plein écran et agrandit les textes jusqu’à 20 %. Un second appui sur **Ctrl+F11** restaure
+la fenêtre et le zoom précédents. **F11** seul agrandit la vidéo pendant le pointage.
+
 Pour modifier le programme, le [guide de maintenance](MAINTENANCE.md) suit un clic sur la bille
 jusqu’aux coordonnées enregistrées. Il précise les unités, les conventions de numérotation,
 les fichiers responsables de chaque opération et les essais à lancer.
@@ -29,7 +33,7 @@ les fichiers responsables de chaque opération et les essais à lancer.
   dans le repère choisi. Avec un étalon, les longueurs sont en mètres. Avant étalonnage, les colonnes sont en pixels.
   Les images sans position utilisent une ligne vide partagée. Un mobile perdu ou une absence confirmée garde
   son numéro d’image, son numéro d’objet et sa date.
-- **Thème** : `src/app/theme.cpp` suit le thème du bureau (sous Linux, lu auprès du portail
+- **Thème** : `../commun/theme_bureau.cpp` suit le thème du bureau (sous Linux, lu auprès du portail
   `org.freedesktop.appearance` par D-Bus, car Qt ne le voit pas toujours) jusqu'au premier choix,
   retenu ensuite (`theme = light` ou `dark` dans `mevcine.ini`, `auto` pour suivre le bureau) ; le thème sombre a sa propre palette, celle de toute
   la suite, plus sombre que celle de Fusion.

@@ -19,11 +19,11 @@ case $FORMAT in
 esac
 
 BUILD=$CACHE/$APP-$FORMAT
-rm -rf "$BUILD/_CPack_Packages"
+rm -rf "${BUILD:?}/_CPack_Packages"
 cmake -S "$RACINE/$APP" -B "$BUILD" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
     -DBUILD_TESTING=OFF -DMEVREG_TESTS=OFF
 cmake --build "$BUILD"
-rm -f "$BUILD"/*."$FORMAT"
+rm -f "${BUILD:?}"/*."$FORMAT"
 (cd "$BUILD" && cpack -G "$GENERATEUR")
 PAQUET=$(ls "$BUILD"/*."$FORMAT")
 cp "$PAQUET" "$DIST/"

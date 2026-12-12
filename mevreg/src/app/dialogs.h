@@ -31,8 +31,9 @@ void remplit(MainWindow &win, QId q);
 void confirme_suppression(MainWindow &win, QId q);
 /// Nom, unité, formule d'une grandeur (double-clic sur l'en-tête d'une colonne).
 void modifie_grandeur(MainWindow &win, QId q, bool convertir = false);
-/// Nouvelle grandeur expérimentale, en colonne d'un tableur : elle n'est créée qu'à la validation.
+/// Nouveau tableur de mesures à deux colonnes en mode simplifié.
 void tableur_guide(MainWindow &win);
+/// Nouvelle grandeur expérimentale dans le tableur choisi.
 void nouvelle_colonne(MainWindow &win, ViewId table);
 using Axes = std::pair<QId, QId>;
 struct CourbeTracee {
@@ -42,6 +43,7 @@ struct CourbeTracee {
     bool operator==(const CourbeTracee &) const = default;
 };
 std::vector<std::pair<CourbeTracee, QString>> courbes_visibles(const GraphView &graphe, const Document &doc);
+void moyenne_glissante(MainWindow &win, std::optional<Axes> axes = std::nullopt);
 void derivee(MainWindow &win, bool second, std::optional<Axes> axes = std::nullopt);
 void integrale(MainWindow &win, std::optional<Axes> axes = std::nullopt);
 void spectre(MainWindow &win);

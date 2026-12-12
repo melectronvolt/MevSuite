@@ -66,6 +66,7 @@ void FenetrePrincipale::retraduit()
 {
     const Textes &t = tr();
     m_menuFile->setTitle(t.menuFile);
+    m_presentation.traduit(m_lang == Lang::En);
     m_sauver->setText(t.saveSession);
     m_sauverSous->setText(t.saveSessionAs);
     m_annoter->setText(tr().annotatedImage);

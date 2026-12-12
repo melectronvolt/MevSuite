@@ -43,7 +43,7 @@ private:
     QVBoxLayout *m_mesures, *m_trace;
     QWidget *m_apercu;
     ViewId m_sourceCourbes = 0;
-    QPushButton *m_statsColonne, *m_stats, *m_tangentes, *m_derivee, *m_primitive, *m_maximum;
+    QPushButton *m_statsColonne, *m_stats, *m_tangentes, *m_lissage, *m_derivee, *m_primitive, *m_maximum;
     QLabel *m_aideModele, *m_resultat, *m_etatTrace;
     QPushButton *m_tracer, *m_ajuster, *m_copierGraphe, *m_exporterTable;
     QPlainTextEdit *m_conclusion;

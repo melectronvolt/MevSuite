@@ -9,6 +9,24 @@ namespace stats {
 
 namespace {
 
+// Somme de Neumaier. Une petite mesure doit encore compter lorsque deux
+// grandes lectures se compensent ou qu'une grande valeur quitte la fenêtre.
+struct SommeCompensee {
+    long double somme = 0, correction = 0;
+
+    void ajoute(long double x)
+    {
+        const long double total = somme + x;
+        if (std::abs(somme) >= std::abs(x))
+            correction += (somme - total) + x;
+        else
+            correction += (x - total) + somme;
+        somme = total;
+    }
+
+    long double valeur() const { return somme + correction; }
+};
+
 struct Dispersion {
     size_t effectif = 0;
     double minimum = 0, maximum = 0;
@@ -25,7 +43,7 @@ struct Dispersion {
 Dispersion mesure_dispersion(const std::vector<double> &mesures)
 {
     Dispersion resultat;
-    long double somme = 0, correction = 0;
+    SommeCompensee somme;
     for (double mesure : mesures) {
         if (!std::isfinite(mesure))
             continue;
@@ -34,19 +52,12 @@ Dispersion mesure_dispersion(const std::vector<double> &mesures)
         ++resultat.effectif;
         resultat.minimum = std::min(resultat.minimum, mesure);
         resultat.maximum = std::max(resultat.maximum, mesure);
-        // Somme compensée de Neumaier. Une petite mesure doit encore compter
-        // lorsque deux grandes lectures de signes opposés se compensent.
-        const long double nouvelleSomme = somme + mesure;
-        if (std::abs(somme) >= std::abs(mesure))
-            correction += (somme - nouvelleSomme) + mesure;
-        else
-            correction += (mesure - nouvelleSomme) + somme;
-        somme = nouvelleSomme;
+        somme.ajoute(mesure);
     }
     if (resultat.effectif == 0)
         return resultat;
 
-    resultat.moyenne = (somme + correction) / resultat.effectif;
+    resultat.moyenne = somme.valeur() / resultat.effectif;
     long double sommeEcarts = 0;
     for (double mesure : mesures) {
         if (std::isfinite(mesure)) {
@@ -62,6 +73,46 @@ Dispersion mesure_dispersion(const std::vector<double> &mesures)
 }
 
 } // namespace
+
+std::vector<double> moyenne_glissante(const std::vector<double> &mesures, size_t rayon)
+{
+    // Sur cinq points (rayon 2), passer des lignes 1 à 5 aux lignes 2 à 6
+    // revient à retirer la ligne 1 et à ajouter la ligne 6. Chaque mesure
+    // entre et sort au plus une fois, quelle que soit la largeur choisie.
+    rayon = std::min(rayon, mesures.size());
+    std::vector<double> resultat(mesures.size(), NAN);
+    SommeCompensee somme;
+    size_t effectif = 0;
+    size_t prochaineEntree = 0;
+
+    for (size_t centre = 0; centre < mesures.size(); ++centre) {
+        if (centre > rayon) {
+            const double sortante = mesures[centre - rayon - 1];
+            if (std::isfinite(sortante)) {
+                somme.ajoute(-sortante);
+                --effectif;
+                if (effectif == 0)
+                    somme = {};
+            }
+        }
+
+        // Au premier tour, remplir toute la partie disponible de la fenêtre.
+        while (prochaineEntree < mesures.size() && prochaineEntree <= centre + rayon) {
+            const double entrante = mesures[prochaineEntree];
+            if (std::isfinite(entrante)) {
+                somme.ajoute(entrante);
+                ++effectif;
+            }
+            ++prochaineEntree;
+        }
+
+        // Une case vide reste vide. Si le centre est renseigné, il compte
+        // lui-même dans la somme, donc l'effectif vaut au moins un.
+        if (std::isfinite(mesures[centre]))
+            resultat[centre] = static_cast<double>(somme.valeur() / effectif);
+    }
+    return resultat;
+}
 
 double ecart_type(const std::vector<double> &mesures, size_t degresRetires)
 {

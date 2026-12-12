@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 project(mevsono
-    VERSION 0.4.0
+    VERSION 0.5.0
     DESCRIPTION "Analyse spectrale des sons pour le lycée : signal, spectre, fondamentale et harmoniques"
     LANGUAGES CXX)
 
@@ -27,6 +27,8 @@ endif()
 # Code sans widgets (analyse, lecture des sons, écoute, réglages, traductions, notice) : partagé par
 # le programme et les tests.
 add_library(mevsono_core STATIC
+    ../commun/ecriture_fichier.h
+    ../commun/ecriture_nombres.cpp ../commun/ecriture_nombres.h
     src/analyzer.cpp src/analyzer.h
     src/audio.cpp src/audio.h
     src/audio_wav.cpp
@@ -39,12 +41,11 @@ add_library(mevsono_core STATIC
     src/i18n.cpp src/i18n.h
     src/player.cpp src/player.h
     src/periodicite.cpp
-    src/savefile.h
     src/session.cpp src/session.h
     src/settings.cpp src/settings.h
     src/wave.cpp src/wave.h
 )
-target_include_directories(mevsono_core PUBLIC src)
+target_include_directories(mevsono_core PUBLIC src ../commun)
 target_link_libraries(mevsono_core PUBLIC Qt6::Core Qt6::Gui Qt6::Multimedia)
 target_compile_definitions(mevsono_core PUBLIC MEVSONO_VERSION="${PROJECT_VERSION}")
 # Une traduction incomplète (texte oublié dans une table `Tr`) est une erreur de compilation.
@@ -78,6 +79,8 @@ qt_add_resources(mevsono_core sons_de_tp
 add_library(mevsono_ui STATIC
     ../commun/coordonnees_auteur.cpp
     ../commun/presentation_demarrage.cpp
+    ../commun/mode_presentation.cpp ../commun/mode_presentation.h
+    ../commun/theme_bureau.cpp ../commun/theme_bureau.h
     src/audiodevices.cpp src/audiodevices.h
     src/recording.cpp
     src/about.cpp src/about.h
@@ -89,7 +92,7 @@ add_library(mevsono_ui STATIC
     src/libelles.cpp src/libelles.h
     src/menus.cpp
     src/panneaumesures.cpp src/panneaumesures.h
-    src/crash.cpp src/crash.h
+    ../commun/journal_erreurs.cpp ../commun/journal_erreurs.h
     src/icons.cpp src/icons.h
     src/plot.cpp src/plot.h
     src/settingsdialog.cpp src/settingsdialog.h
@@ -98,13 +101,12 @@ add_library(mevsono_ui STATIC
     src/style.h
     src/theme.cpp src/theme.h
 )
-target_include_directories(mevsono_ui PUBLIC ../commun)
 target_link_libraries(mevsono_ui PUBLIC mevsono_core Qt6::Widgets Qt6::Concurrent)
 # Sous Linux, le thème clair ou sombre du bureau est lu auprès du portail (D-Bus).
 if(UNIX AND NOT APPLE)
     find_package(Qt6 6.8 REQUIRED COMPONENTS DBus)
     target_link_libraries(mevsono_ui PRIVATE Qt6::DBus)
-    target_compile_definitions(mevsono_ui PRIVATE MEVSONO_PORTAL)
+    target_compile_definitions(mevsono_ui PRIVATE MEVSUITE_PORTAIL)
 endif()
 qt_add_resources(mevsono_ui icons
     PREFIX /icons

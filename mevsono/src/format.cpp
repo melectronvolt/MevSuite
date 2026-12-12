@@ -1,21 +1,11 @@
 #include "format.h"
 
 #include <algorithm>
-#include <array>
-#include <charconv>
 #include <cmath>
 
 using namespace Qt::StringLiterals;
 
 namespace {
-
-/// Écriture en virgule fixe, correctement arrondie.
-QString virgule_fixe(double v, int decimals)
-{
-    std::array<char, 1100> buf;
-    const auto [end, ec] = std::to_chars(buf.data(), buf.data() + buf.size(), v, std::chars_format::fixed, decimals);
-    return ec == std::errc() ? QString::fromLatin1(buf.data(), end - buf.data()) : u"0"_s;
-}
 
 QString avec_separateur_decimal(QString s, QChar dec)
 {
@@ -69,13 +59,6 @@ QString texte_decimal(double v, int decimals, QChar dec)
 QString nombre_csv(double v, int decimals, QChar dec)
 {
     return avec_separateur_decimal(virgule_fixe(v, decimals), dec);
-}
-
-QString plus_court(double v)
-{
-    std::array<char, 1100> buf;
-    const auto [end, ec] = std::to_chars(buf.data(), buf.data() + buf.size(), v, std::chars_format::fixed);
-    return ec == std::errc() ? QString::fromLatin1(buf.data(), end - buf.data()) : u"0"_s;
 }
 
 QString texte_temps(double t, QChar dec)

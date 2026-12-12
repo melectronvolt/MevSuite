@@ -43,7 +43,7 @@ QToolButton *bouton_transport(const QString &symbole, const QString &nom, QWidge
     bouton->setText(symbole);
     bouton->setObjectName(nom);
     // l'Espace reste à la lecture et à la pause, même après un clic sur un bouton
-    bouton->setFocusPolicy(Qt::NoFocus);
+    bouton->setFocusPolicy(Qt::TabFocus);
     bouton->setMinimumWidth(34);
     return bouton;
 }
@@ -243,7 +243,7 @@ QWidget *MainWindow::construit_panneau_lateral()
     const auto bouton_action = [](QToolButton *bouton, QAction *action) {
         bouton->setDefaultAction(action);
         bouton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-        bouton->setFocusPolicy(Qt::NoFocus);
+        bouton->setFocusPolicy(Qt::TabFocus);
         bouton->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         return bouton;
     };
@@ -324,7 +324,10 @@ QWidget *MainWindow::construit_panneau_lateral()
 
 void MainWindow::affiche_page(bool sonCharge)
 {
+    const bool ouverture = sonCharge && m_pages->currentIndex() == 0;
     m_pages->setCurrentIndex(sonCharge ? 1 : 0);
+    if (ouverture)
+        m_signal->setFocus();
     if (!sonCharge || m_sideSized)
         return;
     // Le panneau acquiert sa largeur après le premier affichage de la page de travail.

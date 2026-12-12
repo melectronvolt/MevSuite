@@ -3,12 +3,12 @@
 #include "about.h"
 #include "app.h"
 #include "canvas.h"
-#include "crash.h"
 #include "fichier_seance.h"
 #include "plot.h"
 #include "projet.h"
 #include "style.h"
 #include "tableau_mesures.h"
+#include "tests/verifie_presentation.h"
 
 #include <QAbstractButton>
 #include <QAbstractItemView>
@@ -250,9 +250,12 @@ double taille_points_interface()
 void etalonne_et_mesure(FenetrePrincipale &w, const QString &name)
 {
     glisse_sur_image(w, {568.0, REFERENCE_Y}, {1538.0, REFERENCE_Y});
-    QTest::keyClicks(w.findChild<QLineEdit *>(u"calibLength"_s), u"20"_s);
+    auto *longueur = w.findChild<QLineEdit *>(u"calibLength"_s);
+    QVERIFY(longueur);
+    QCOMPARE(w.focusWidget(), longueur);
+    QTest::keyClicks(w.focusWidget(), u"20"_s);
     capture(&w, name.isEmpty() ? name : name + u"_etalonnage"_s);
-    w.findChild<QPushButton *>(u"validate"_s)->click();
+    QTest::keyClick(w.focusWidget(), Qt::Key_Return);
     // barre d'état : étalonnage validé, en vert
     const QLabel *status = w.findChild<QLabel *>(u"statusMessage"_s);
     QCOMPARE(status->palette().color(QPalette::WindowText), couleur_reussite(w.palette()));
@@ -314,6 +317,14 @@ private slots:
         // fois à l'autre
         QApplication::setCursorFlashTime(0);
         QApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
+    }
+
+    void mode_presentation()
+    {
+        auto fenetre = banc_essai(Lang::Fr);
+        QVERIFY(charge(*fenetre, mire));
+        verifie_presentation(*fenetre, u"MeVPix"_s);
+        QVERIFY(fenetre->session().image);
     }
 
     /// Fenêtre de départ avec les menus Fichier et Aide, page d'accueil sans image.
@@ -1636,7 +1647,7 @@ private slots:
     void journal_plantage()
     {
         if (const QString log = qEnvironmentVariable("MEVSUITE_ESSAI_PLANTAGE"); !log.isEmpty()) {
-            crash::installe(log, Lang::Fr, false);
+            journal::installe(log, about::journal_erreurs(Lang::Fr), false);
             plante_maintenant();
         }
         QTemporaryDir dir;
@@ -1666,7 +1677,7 @@ private slots:
     void journal_exception_non_rattrapee()
     {
         if (const QString log = qEnvironmentVariable("MEVSUITE_ESSAI_EXCEPTION"); !log.isEmpty()) {
-            crash::installe(log, Lang::Fr, false);
+            journal::installe(log, about::journal_erreurs(Lang::Fr), false);
             exception_dans_un_fil();
         }
         QTemporaryDir dir;

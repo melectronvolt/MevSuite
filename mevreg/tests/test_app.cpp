@@ -3,9 +3,9 @@
 // scripts, déplacement des fenêtres. Avec MEVREG_SHOTS=dossier, des captures d'écran de contrôle y
 // sont enregistrées.
 
+
 #include "app/about.h"
 #include "app/calculationspanel.h"
-#include "app/crash.h"
 #include "app/csvimport.h"
 #include "app/dialogs.h"
 #include "app/docking.h"
@@ -21,8 +21,10 @@
 #include "app/theme.h"
 #include "app/widgets.h"
 #include "core/csv.h"
+#include "core/expr.h"
 #include "core/resources.h"
 #include "python/engine.h"
+#include "tests/verifie_presentation.h"
 
 #include <QApplication>
 #include <QCheckBox>
@@ -290,7 +292,12 @@ private Q_SLOTS:
         const auto champs = dialogue->findChildren<QLineEdit *>();
         QCOMPARE(champs.size(), 4);
         const QStringList saisie{u"I"_s, u"A"_s, u"U"_s, u"V"_s};
-        for (int i = 0; i < champs.size(); ++i) champs[i]->setText(saisie[i]);
+        for (int i = 0; i < champs.size(); ++i) {
+            QCOMPARE(dialogue->focusWidget(), champs[i]);
+            QTest::keyClicks(dialogue->focusWidget(), saisie[i]);
+            if (i + 1 < champs.size())
+                QTest::keyClick(dialogue->focusWidget(), Qt::Key_Tab);
+        }
         auto *creer = bouton(dialogue, u"Créer le tableur"_s);
         QVERIFY(creer);
         creer->click();
@@ -329,6 +336,35 @@ private Q_SLOTS:
         QVERIFY(courbe && courbe->data.front().series.front().ys.size() == 4);
         cliche(&win, u"simplifie-ajustement"_s);
         store.edite([](Seance &ws) { ws.doc.definit_valeur(ws.doc.par_nom(u"U"_s)->id, 2, 9.4); });
+        auto *lissage = bouton(&win, u"Moyenne glissante…"_s);
+        QVERIFY(lissage && lissage->isEnabled());
+        lissage->click();
+        stabilise(40);
+        auto *choix = ouvre_dialogue(win);
+        QVERIFY(choix);
+        auto *source = choix->findChild<QComboBox *>();
+        auto *largeur = choix->findChild<QSpinBox *>();
+        QVERIFY(source && largeur);
+        QCOMPARE(source->currentText(), u"U"_s);
+        QCOMPARE(choix->focusWidget(), source);
+        QTest::keyClick(source, Qt::Key_Tab);
+        QCOMPARE(choix->focusWidget(), largeur);
+        QCOMPARE(largeur->value(), 5);
+        QTest::keyClicks(largeur, "4");
+        QCOMPARE(largeur->value(), 4);
+        QTest::keyClick(largeur, Qt::Key_Return);
+        QVERIFY(choix->isVisible());
+        QVERIFY(!store.ws.doc.par_nom(u"U_lisse"_s));
+        QTest::keyClicks(largeur, "3");
+        QCOMPARE(largeur->value(), 3);
+        QTest::keyClick(largeur, Qt::Key_Return);
+        QVERIFY(!ouvre_dialogue(win));
+        const auto *lisse = store.ws.doc.par_nom(u"U_lisse"_s);
+        QVERIFY(lisse && lisse->formula);
+        QCOMPARE(*lisse->formula, u"lissage(U, 3)"_s);
+        QCOMPARE(lisse->unit, u"V"_s);
+        QCOMPARE(store.ws.tables.front().columns.back(), lisse->id);
+        QCOMPARE(lisse->values.front(), 2.35);
         etapes->setCurrentIndex(3);
         auto *conclusion = win.findChild<QPlainTextEdit *>(u"conclusionTP"_s);
         QVERIFY(conclusion);
@@ -347,6 +383,10 @@ private Q_SLOTS:
         QCOMPARE(etapes->currentIndex(), 0);
         QCOMPARE(store.ws.meta.notes, u"La résistance vaut 47 Ω."_s);
         QCOMPARE(store.ws.graphs.front().plots.front().fits.size(), 1U);
+        store.edite([](Seance &ws) { ws.doc.definit_valeur(ws.doc.par_nom(u"U"_s)->id, 0, 1.0); });
+        const auto *relu = store.ws.doc.par_nom(u"U_lisse"_s);
+        QVERIFY(relu && !relu->values.empty());
+        QCOMPARE(relu->values.front(), 2.85);
     }
 
     void conflit_entre_deux_seances()
@@ -455,6 +495,7 @@ private Q_SLOTS:
         const QId x = *initial.doc.ajoute_experimentale(u"x"_s, {}, std::vector<double>(50000, 0));
         const QId y = *initial.doc.ajoute_experimentale(u"y"_s, {}, std::vector<double>(50000, 2));
         initial.doc.ajoute_calculee(u"z"_s, {}, u"x+y"_s);
+        const QId m = *initial.doc.ajoute_calculee(u"M"_s, {}, u"lissage(x, 501)"_s);
         st.reinitialise(std::move(initial));
         for (int i = 0; i < 100; ++i) {
             st.edite([&](Seance &ws) { ws.doc.definit_valeur(x, i, i + 1); });
@@ -465,14 +506,44 @@ private Q_SLOTS:
             QCOMPARE(st.ws.doc.valeurs(x)[i], 0.0);
             if (i > 0) QCOMPARE(st.ws.doc.valeurs(x)[i - 1], double(i));
             QCOMPARE(st.ws.doc.par_nom(u"z"_s)->values[i], 2.0);
+            // La fenêtre à la ligne d'indice 250 couvre les indices 0 à 500.
+            QCOMPARE(st.ws.doc.valeurs(m)[250], i * (i + 1) / 2.0 / 501);
         }
         for (int i = 0; i < 100; ++i) st.retablit();
         QCOMPARE(st.ws.doc.valeurs(x)[99], 100.0);
+        QCOMPARE(st.ws.doc.valeurs(m)[250], 5050.0 / 501);
         st.edite([&](Seance &ws) { ws.doc.insere_ligne({x, y}, 2); });
         st.defait();
         QCOMPARE(st.ws.doc.valeurs(x).size(), 50000U);
         st.retablit();
         QVERIFY(std::isnan(st.ws.doc.valeurs(y)[2]));
+    }
+
+    void historique_lissage_large()
+    {
+        Store store;
+        Seance seance;
+        const QId x = *seance.doc.ajoute_experimentale(u"x"_s, {}, std::vector<double>(2000, 0));
+        const QId moyenne = *seance.doc.ajoute_calculee(u"M"_s, {}, u"lissage(x, 1001)"_s);
+        const QId suite = *seance.doc.ajoute_calculee(u"D"_s, {}, u"2*M"_s);
+        store.reinitialise(std::move(seance));
+
+        // Une seule correction change plus de la moitié de chaque colonne calculée.
+        store.edite([&](Seance &ws) { ws.doc.definit_valeur(x, 1000, 1001.); });
+        const Document apres = store.ws.doc;
+        QCOMPARE(apres.valeurs(moyenne)[1000], 1.);
+        store.defait();
+        QCOMPARE(store.ws.doc.valeurs(suite), std::vector<double>(2000, 0));
+        store.retablit();
+        QVERIFY(store.ws.doc == apres);
+        // Une colonne figée doit ensuite conserver ses valeurs, même sans formule.
+        store.edite([&](Seance &ws) { ws.doc.fige(moyenne); });
+        store.valide_maintenant();
+        store.edite([&](Seance &ws) { ws.doc.definit_valeurs(moyenne, {7, 8}); });
+        store.defait();
+        QCOMPARE(store.ws.doc.valeurs(moyenne), apres.valeurs(moyenne));
+        store.defait();
+        QVERIFY(store.ws.doc == apres);
     }
 
     void spectre_avec_mesure_manquante()
@@ -893,6 +964,12 @@ private Q_SLOTS:
                 QVERIFY(!QImage(dir.filePath(name)).isNull());
                 QVERIFY(pages.value(help::NOTICE).contains(u"src=\""_s + name + u'"'));
             }
+        }
+        // Une nouvelle fonction du tableur doit rester facile à retrouver dans la notice.
+        const QString guide = pages.value(help::NOTICE);
+        for (const auto &fonction : expr::fonctions()) {
+            const QString exemple = QString::fromUtf16(fonction.signature);
+            QVERIFY2(guide.contains(u"<code>"_s + exemple + u"</code>"_s), qPrintable(exemple));
         }
         // les fonctions du module mevreg sont toutes décrites dans la référence
         QFile py(u":/python/mevreg.py"_s), ref(dir.filePath(help::PYTHON));
@@ -2117,7 +2194,7 @@ mr.effacer_annotations("G")
     void journal_plantage()
     {
         if (const QString log = qEnvironmentVariable("MEVSUITE_ESSAI_PLANTAGE"); !log.isEmpty()) {
-            crash::installe(log, false);
+            journal::installe(log, about::journal_erreurs(), false);
             plante_maintenant();
         }
         QTemporaryDir dir;
@@ -2147,7 +2224,7 @@ mr.effacer_annotations("G")
     void journal_exception_non_rattrapee()
     {
         if (const QString log = qEnvironmentVariable("MEVSUITE_ESSAI_EXCEPTION"); !log.isEmpty()) {
-            crash::installe(log, false);
+            journal::installe(log, about::journal_erreurs(), false);
             exception_dans_un_fil();
         }
         QTemporaryDir dir;
@@ -2718,6 +2795,7 @@ mr.effacer_annotations("G")
             {u"suppression"_s, [&] { dialogs::confirme_suppression(win, u); }},
             {u"edition"_s, [&] { dialogs::modifie_grandeur(win, u); }},
             {u"colonne"_s, [&] { dialogs::nouvelle_colonne(win, store.ws.tables.front().id); }},
+            {u"lissage"_s, [&] { dialogs::moyenne_glissante(win); }},
             {u"derivee"_s, [&] { dialogs::derivee(win, false); }},
             {u"integrale"_s, [&] { dialogs::integrale(win); }},
             {u"spectre"_s, [&] { dialogs::spectre(win); }},
@@ -2732,6 +2810,8 @@ mr.effacer_annotations("G")
             stabilise(40);
             QDialog *d = ouvre_dialogue(win);
             QVERIFY2(d, qPrintable(name));
+            if (name == u"grandeur" || name == u"calculee" || name == u"parametre" || name == u"edition")
+                QCOMPARE(d->focusWidget(), d->findChild<QLineEdit *>());
             cliche(d, u"dialogue-"_s + name);
             d->reject();
             stabilise(20);
@@ -2746,6 +2826,9 @@ mr.effacer_annotations("G")
             const QList<QLineEdit *> edits = col->findChildren<QLineEdit *>();
             QVERIFY(!edits.isEmpty());
             QLineEdit *nameEdit = edits.front();
+            QCOMPARE(col->focusWidget(), nameEdit);
+            QTest::keyClicks(col->focusWidget(), "pH");
+            QCOMPARE(nameEdit->text(), u"pH"_s);
             const int fieldHeight = nameEdit->height();
             nameEdit->setText(u"54j"_s);
             QPushButton *create = nullptr;
@@ -2789,6 +2872,19 @@ mr.effacer_annotations("G")
         const Grandeur *iq = store.ws.doc.par_nom(u"I"_s);
         QVERIFY(iq->uncertainty.has_value());
         QCOMPARE(store.ws.doc.obtient(*iq->uncertainty)->values.front(), 0.003);
+    }
+
+    void mode_presentation()
+    {
+        PosteExpert store;
+        MainWindow fenetre(store);
+        fenetre.resize(1280, 800);
+        fenetre.show();
+        prepare_graphe(fenetre, true);
+        stabilise();
+        verifie_presentation(fenetre, u"MeVReg"_s);
+        QCOMPARE(store.prefs.uiZoom, 1.0);
+        QVERIFY(!store.ws.graphs.empty());
     }
 
     void agrandissement()

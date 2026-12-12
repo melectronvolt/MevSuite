@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 
-project(MeVReg VERSION 0.4.0 DESCRIPTION "Traitement de données pour les TP de physique-chimie" LANGUAGES CXX)
+project(MeVReg VERSION 0.5.0 DESCRIPTION "Traitement de données pour les TP de physique-chimie" LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -61,6 +61,7 @@ option(MEVREG_TESTS "Compiler les tests" ON)
 # Cœur : données, formules, calculs, modélisation, graphes et exports, Python intégré.
 # Sans fenêtre : il sert à l'application et aux tests.
 add_library(mevregcore STATIC
+    ../commun/ecriture_fichier.h
     ../commun/ecriture_image.cpp
     src/core/format.cpp
     src/core/expr.cpp
@@ -108,6 +109,8 @@ if(MEVREG_APP)
     add_library(mevregui STATIC
         ../commun/coordonnees_auteur.cpp
         ../commun/presentation_demarrage.cpp
+        ../commun/mode_presentation.cpp ../commun/mode_presentation.h
+        ../commun/theme_bureau.cpp ../commun/theme_bureau.h
         src/app/theme.cpp
         src/app/icons.cpp
         src/app/store.cpp
@@ -131,7 +134,7 @@ if(MEVREG_APP)
         src/app/docking.cpp
         src/app/scripting.cpp
         src/app/about.cpp
-        src/app/crash.cpp
+        ../commun/journal_erreurs.cpp ../commun/journal_erreurs.h
         src/app/help.cpp
     )
     target_include_directories(mevregui PUBLIC ../commun)
@@ -142,12 +145,13 @@ if(MEVREG_APP)
         BASE assets/help
         FILES
             assets/help/notice.html assets/help/python.html assets/help/help.css
+            assets/help/dialogue-lissage.png assets/help/statistiques.png assets/help/modelisation-plage.png
             assets/help/residus.png assets/help/import-csv.png assets/help/tableur.png assets/help/resistance.csv
     )
     # thème du bureau suivi par le portail freedesktop (Linux)
     if(UNIX AND NOT APPLE)
         target_link_libraries(mevregui PUBLIC Qt6::DBus)
-        target_compile_definitions(mevregui PRIVATE MEVREG_PORTAL)
+        target_compile_definitions(mevregui PRIVATE MEVSUITE_PORTAIL)
     endif()
     if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
         target_compile_options(mevregui PRIVATE -Wall -Wextra -Wno-missing-field-initializers)

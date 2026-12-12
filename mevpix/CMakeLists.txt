@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 project(mevpix
-    VERSION 0.4.0
+    VERSION 0.5.0
     DESCRIPTION "Mesures de longueurs sur n'importe quelle image : étalonnage, mesures, profil d'intensité"
     LANGUAGES CXX)
 
@@ -27,6 +27,8 @@ endif()
 # Code sans widgets (géométrie, profil, chargement des images, réglages, traductions, notice) :
 # partagé par le programme et les tests.
 add_library(mevpix_core STATIC
+    ../commun/ecriture_fichier.h
+    ../commun/ecriture_nombres.cpp ../commun/ecriture_nombres.h
     ../commun/ecriture_image.cpp
     src/fichier_seance.cpp src/fichier_seance.h
     src/help.cpp src/help.h
@@ -35,7 +37,6 @@ add_library(mevpix_core STATIC
     src/model.cpp src/model.h
     src/profile.cpp src/profile.h
     src/projet.cpp src/projet.h
-    src/savefile.h
     src/session.cpp src/session.h
     src/settings.cpp src/settings.h
     src/view.cpp src/view.h
@@ -67,29 +68,37 @@ qt_add_resources(mevpix_core exemples_notice
     FILES exemples/rondelle_diametres.png exemples/franges_interference.png
 )
 
+# Photo HEIC de contrôle (tools/mire_heic.c), relue par `mevpix --selftest-formats` et par les tests.
+qt_add_resources(mevpix_core essais
+    PREFIX /essais
+    BASE tests
+    FILES tests/mire.heic
+)
+
 # Interface (fenêtre, zone image, graphique, « À propos », thème, icônes) : partagée par le
 # programme et les essais de l'interface.
 add_library(mevpix_ui STATIC
     ../commun/coordonnees_auteur.cpp
     ../commun/presentation_demarrage.cpp
+    ../commun/mode_presentation.cpp ../commun/mode_presentation.h
+    ../commun/theme_bureau.cpp ../commun/theme_bureau.h
     src/about.cpp src/about.h
     src/annotation.cpp src/annotation.h
     src/app.cpp src/app.h src/app_affichage.cpp src/app_fichiers.cpp src/app_outils.cpp
     src/canvas.cpp src/canvas.h
-    src/crash.cpp src/crash.h
+    ../commun/journal_erreurs.cpp ../commun/journal_erreurs.h
     src/icons.cpp src/icons.h
     src/plot.cpp src/plot.h
     src/tableau_mesures.cpp src/tableau_mesures.h
     src/style.h
     src/theme.cpp src/theme.h
 )
-target_include_directories(mevpix_ui PUBLIC ../commun)
 target_link_libraries(mevpix_ui PUBLIC mevpix_core Qt6::Widgets Qt6::Concurrent)
 # Sous Linux, le thème clair ou sombre du bureau est lu auprès du portail (D-Bus).
 if(UNIX AND NOT APPLE)
     find_package(Qt6 6.8 REQUIRED COMPONENTS DBus)
     target_link_libraries(mevpix_ui PRIVATE Qt6::DBus)
-    target_compile_definitions(mevpix_ui PRIVATE MEVPIX_PORTAL)
+    target_compile_definitions(mevpix_ui PRIVATE MEVSUITE_PORTAIL)
 endif()
 qt_add_resources(mevpix_ui icons
     PREFIX /icons
@@ -115,8 +124,11 @@ set(MEVSUITE_RESUME "MeVPix : mesures de longueurs sur une image (TP de physique
 set(MEVSUITE_ICONES "${CMAKE_CURRENT_SOURCE_DIR}/assets/icons")
 set(MEVSUITE_LICENCE "MIT")
 set(MEVSUITE_LICENCES "${CMAKE_CURRENT_SOURCE_DIR}/../LICENSE")
-set(MEVSUITE_DEB_DEPENDS "qt6-qpa-plugins, qt6-wayland, qt6-image-formats-plugins")
-set(MEVSUITE_RPM_REQUIRES "qt6-qtwayland, qt6-qtimageformats")
+# Photos HEIC : greffon HEIF de KImageFormats. Ubuntu et Debian livrent avec lui le décodeur HEVC
+# (libde265) ; Fedora non, il est dans RPM Fusion (libheif-freeworld), recommandé si ce dépôt est actif.
+set(MEVSUITE_DEB_DEPENDS "qt6-qpa-plugins, qt6-wayland, qt6-image-formats-plugins, kimageformat6-plugins")
+set(MEVSUITE_RPM_REQUIRES "qt6-qtwayland, qt6-qtimageformats, kf6-kimageformats")
+set(MEVSUITE_RPM_RECOMMENDS "libheif-freeworld")
 include("${CMAKE_CURRENT_SOURCE_DIR}/../packaging/paquets.cmake" OPTIONAL)
 
 if(BUILD_TESTING)

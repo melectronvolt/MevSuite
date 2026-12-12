@@ -3,6 +3,7 @@
 #include "app/scripting.h"
 #include "plot/resolve.h"
 
+#include <algorithm>
 #include <bit>
 #include <QCryptographicHash>
 #include <QGuiApplication>
@@ -202,33 +203,66 @@ void Store::valide()
     valide_maintenant();
 }
 
+namespace {
+
+using CasesModifiees = std::vector<std::pair<size_t, double>>;
+
+/// Liste vide si les colonnes sont identiques. Aucune liste si garder les
+/// différences coûterait trop cher ou si les lignes ne correspondent plus.
+std::optional<CasesModifiees> petites_corrections(const Grandeur &avant, const Grandeur *apres)
+{
+    const size_t taille = avant.values.size();
+    if (!apres || taille != apres->values.size())
+        return std::nullopt;
+
+    // Une correction peut changer plusieurs centaines de moyennes voisines.
+    // Le plafond borne le travail même si toute la colonne a changé.
+    const size_t limite = std::clamp<size_t>(taille / 8, 64, 4096);
+    CasesModifiees differences;
+    for (size_t ligne = 0; ligne < taille; ++ligne) {
+        // Comparer les bits préserve le signe du zéro et reconnaît une case vide
+        // inchangée, alors que la comparaison numérique NaN == NaN est fausse.
+        if (std::bit_cast<quint64>(avant.values[ligne]) == std::bit_cast<quint64>(apres->values[ligne]))
+            continue;
+        if (differences.size() == limite)
+            return std::nullopt;
+        differences.emplace_back(ligne, avant.values[ligne]);
+    }
+    return differences;
+}
+
+} // namespace
+
 Store::Etape::Etape(Seance etat, const Seance &voisin) : document(std::move(etat))
 {
-    for (auto &q : document.doc.quantities) {
-        const auto *autre = voisin.doc.obtient(q.id);
-        if (q.values.size() < 128 || !autre || q.values.size() != autre->values.size())
+    for (auto &colonne : document.doc.quantities) {
+        if (colonne.values.size() < 128)
             continue;
-        std::vector<std::pair<size_t, double>> delta;
-        constexpr size_t limite = 64;
-        for (size_t i = 0; i < q.values.size() && delta.size() <= limite; ++i) {
-            if (std::bit_cast<quint64>(q.values[i]) != std::bit_cast<quint64>(autre->values[i]))
-                delta.emplace_back(i, q.values[i]);
-        }
-        if (delta.size() <= limite) {
-            cellules.emplace(q.id, std::move(delta));
-            std::vector<double>().swap(q.values);
-        }
+
+        if (auto corrections = petites_corrections(colonne, voisin.doc.obtient(colonne.id)))
+            cellules.emplace(colonne.id, std::move(*corrections));
+        else if (colonne.est_calculee())
+            formulesARecalculer = true;
+        else
+            continue; // Garder les mesures et les sorties de scripts non reproductibles.
+
+        // Les corrections ou la formule suffisent pour retrouver les valeurs.
+        // Libérer aussi la mémoire réservée que clear() aurait conservée.
+        colonne.values = std::vector<double>();
     }
 }
 
 Seance Store::Etape::recompose(const Seance &voisin) &&
 {
-    for (const auto &[id, delta] : cellules) {
+    for (const auto &[id, differences] : cellules) {
         auto &valeurs = document.doc.obtient_modifiable(id)->values;
         valeurs = voisin.doc.valeurs(id);
-        for (const auto &[i, v] : delta)
-            valeurs[i] = v;
+        for (const auto &[ligne, valeur] : differences)
+            valeurs[ligne] = valeur;
     }
+    // Toutes les mesures doivent être restaurées avant de recalculer la première formule.
+    if (formulesARecalculer)
+        document.doc.recalcule();
     return std::move(document);
 }
 

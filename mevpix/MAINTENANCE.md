@@ -70,7 +70,12 @@ valent (255, 0, 0). Le canal rouge donne 255. En gris, la somme pondérée donne
 255. La moyenne sur la bande intervient après la lecture des pixels. Même si cette moyenne
 baisse, l’avertissement reste associé à l’échantillon qui contient le pixel saturé.
 Dans le CSV, l’abscisse utilise l’échelle validée lors de l’export et l’ordonnée utilise ce
-niveau numérique. [Calcul et export du profil](src/profile.cpp)
+niveau numérique. Dans [en_csv](src/profile.cpp), la distance conserve 15 chiffres significatifs
+pour le tableur. L’intensité utilise deux décimales. [ajoute_decimal](../commun/ecriture_nombres.cpp)
+écrit par exemple `76,20` directement à la suite de la distance et du séparateur.
+
+Pour suivre un changement de taille des textes, le [guide de lecture](../LIRE_LE_CODE.md)
+part du menu Fichier de MeVPix et retrouve le réglage temporaire du vidéoprojecteur.
 
 Pour un décalage visible seulement sur le PNG ou dans le presse-papiers, ouvrez `image_annotee`.
 Le dessin de la photo et celui des segments doivent utiliser les mêmes pixels. Qt peut associer

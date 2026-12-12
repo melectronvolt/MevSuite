@@ -43,7 +43,7 @@ Dans un fichier `.h`, on lit les noms des opérations, ce qu’elles reçoivent 
 
 1. L’élève saisit `4,7` dans la colonne `U`. Dans le tableur, `TableModel::setData` reconnaît le nombre et retrouve la grandeur par son identifiant, appelé `QId`. Cet identifiant reste le même si la colonne change de nom ou de place.
 2. Le tableur appelle `Store::edite`. Le `Store` conserve la séance ouverte et son historique. Il donne accès à `Seance`, qui réunit les données, les tableurs, les graphes et les scripts. Les mesures et les formules se trouvent dans `Seance::doc`.
-3. `Document::definit_valeur` écrit la valeur et recalcule les formules. Si une autre colonne contient `P = U*I`, la nouvelle puissance est disponible avant que l’interface se redessine.
+3. `Document::definit_valeur` écrit la valeur. `recalcule_apres_saisie` suit les dépendances. Si `I = U/R` et `P = U*I`, une correction de U demande de calculer I, puis P, même si P est affichée avant I. Les incertitudes peuvent imposer la longueur d’une colonne et demandent un calcul complet. [Exemple chiffré](../LIRE_LE_CODE.md)
 4. Le `Store` vérifie les entrées de chaque ajustement. Si l’élève corrige une température, l’ajustement de la tension en fonction du temps conserve ses coefficients. Quand les valeurs de la tension changent, même par une formule, le modèle est recalculé. Le signal Qt `espace_travail_change` prévient ensuite les fenêtres inscrites pour qu’elles actualisent leur affichage.
 
 Le mode Simplifié et le mode Expert lisent le même document. Pour modifier une règle de calcul utilisée dans les deux modes, partir du dossier `src/core`. Pour modifier la façon de présenter le résultat à un élève, partir du panneau concerné. [Opérations du document](src/core/document.h) · [Séance](src/core/workspace.h) · [État et historique](src/app/store.h)
@@ -53,6 +53,8 @@ Le vocabulaire du modèle reprend celui du TP. Une `Grandeur` contient les valeu
 Le texte d’une cellule en cours de frappe se trouve d’abord dans un éditeur Qt. Avant d’enregistrer ou de remplacer une séance, `MainWindow::valide_saisies` demande au tableur de transmettre cette valeur. Le bouton Enregistrer et le raccourci Ctrl+S doivent aboutir au même résultat. Le test `enregistre_cellule_en_cours` tape une virgule décimale puis relit le fichier effectivement écrit. [Édition de la cellule](src/app/tableview.cpp) · [Enregistrement](src/app/mainwindow_fichiers.cpp)
 
 ## Cas à vérifier en modifiant le code
+
+**Annuler un lissage.** Dans [store.cpp](src/app/store.cpp), `petites_corrections` compare deux états d’une colonne. Quand une seule correction modifie des milliers de moyennes, l’historique peut conserver la formule et recalculer la colonne au retour en arrière. L’essai `historique_lissage_large` vérifie aussi qu’une colonne figée retrouve toutes ses valeurs. [Essais de l’interface](tests/test_app.cpp)
 
 **Sélectionner plusieurs mesures.** Choisir les colonnes A et C avec Ctrl, puis couper. Le presse-papiers contient A et C. B garde ses mesures. Avec deux cellules prises en diagonale, les emplacements intermédiaires de la copie restent vides. Supprimer des *lignes* a un autre effet que vider des cellules. Les lignes choisies sont retirées ensemble des grandeurs liées pour conserver les couples de mesures. L’essai `selection_discontinue_tableur` contrôle aussi l’annulation de la coupe. [Essais de l’interface](tests/test_app.cpp)
 

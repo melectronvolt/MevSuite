@@ -10,3 +10,6 @@ __pycache__/
 # Fichiers laissés par les essais lancés dans un conteneur
 /.cache/
 /.qttest/
+
+# Photos locales de TP. Le contrôle automatisé utilise mevpix/tests/mire.heic.
+/mevpix/HEIC/

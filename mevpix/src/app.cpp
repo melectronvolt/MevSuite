@@ -203,8 +203,10 @@ FenetrePrincipale::FenetrePrincipale(const Reglages &settings, const FichiersReg
 
     // Échap : abandonne le tracé en cours, où que soit le focus.
     connect(new QShortcut(Qt::Key_Escape, this), &QShortcut::activated, this, [this] {
-        m_canevas->annule_glisser();
-        m_graphique->annule_glisser();
+        const bool traceAnnule = m_canevas->annule_glisser();
+        const bool curseurAnnule = m_graphique->annule_glisser();
+        if (!traceAnnule && !curseurAnnule)
+            m_presentation.setChecked(false);
     });
     auto *undo = new QAction(this);
     undo->setShortcut(QKeySequence::Undo);
@@ -220,20 +222,9 @@ FenetrePrincipale::FenetrePrincipale(const Reglages &settings, const FichiersReg
         }
     });
     addAction(undo);
-    // Ctrl + / Ctrl − / Ctrl 0 : agrandissement de l'interface, borné pour ne pas la rendre inutilisable.
-    const auto zoomShortcut = [this](const QKeySequence &keys, auto step) {
-        auto *action = new QAction(this);
-        action->setShortcut(keys);
-        connect(action, &QAction::triggered, this, [this, step] { change_agrandissement(step(m_uiZoom)); });
-        addAction(action);
-    };
-    // agrandir : pas sous l'agrandissement demandé (celui affiché, borné par une fenêtre étroite,
-    // peut être plus petit ; le retenu ne doit pas baisser)
-    const auto zoomIn = [this](double z) { return std::max(m_uiZoomWanted, std::round(z * 10.0 + 1.0) / 10.0); };
-    zoomShortcut(QKeySequence::ZoomIn, zoomIn);
-    zoomShortcut(QKeySequence(Qt::CTRL | Qt::Key_Equal), zoomIn);
-    zoomShortcut(QKeySequence::ZoomOut, [](double z) { return std::round(z * 10.0 - 1.0) / 10.0; });
-    zoomShortcut(QKeySequence(Qt::CTRL | Qt::Key_0), [](double) { return 1.0; });
+    m_presentation.installe_raccourcis_zoom([this](mevsuite::CommandeZoom commande) {
+        change_agrandissement(m_presentation.prochain_zoom(commande, m_uiZoom, m_uiZoomWanted));
+    });
 
     m_statut = {tr().statusStart};
     change_langue(m_langChoice);
@@ -310,6 +301,9 @@ void FenetrePrincipale::construit_menus()
     m_sauverSous = m_menuFile->addAction(icons::commande(icons::Commande::EnregistrerSous), QString(), this, [this] { enregistre_projet(true); });
     m_sauverSous->setShortcut(QKeySequence::SaveAs);
     m_annoter = m_menuFile->addAction(icons::commande(icons::Commande::ImageAnnotee), QString(), this, &FenetrePrincipale::exporte_annotation);
+    m_menuFile->addSeparator();
+    m_menuFile->addAction(&m_presentation);
+    connect(&m_presentation, &QAction::toggled, this, &FenetrePrincipale::applique_agrandissement);
     m_menuFile->addSeparator();
     m_menuFile->addAction(m_actQuit);
 
@@ -586,19 +580,18 @@ void FenetrePrincipale::change_agrandissement(double zoom)
     // L'agrandissement demandé est retenu ; celui qui s'affiche est borné par la largeur de la
     // fenêtre, et revient à la demande quand la fenêtre s'élargit (au démarrage, la fenêtre n'a pas
     // encore sa taille : l'agrandissement enregistré se retrouve au premier redimensionnement).
-    m_uiZoomWanted = std::clamp(zoom, UI_ZOOM_MIN, UI_ZOOM_MAX);
+    zoom = std::clamp(zoom, UI_ZOOM_MIN, UI_ZOOM_MAX);
+    if (m_presentation.isChecked())
+        m_presentation.regle_zoom(zoom);
+    else
+        m_uiZoomWanted = zoom;
     applique_agrandissement();
 }
 
 void FenetrePrincipale::applique_agrandissement()
 {
-    m_uiZoom = std::clamp(m_uiZoomWanted, UI_ZOOM_MIN, agrandissement_max());
-    QFont font = m_baseFont;
-    if (m_baseFont.pointSizeF() > 0.0)
-        font.setPointSizeF(m_baseFont.pointSizeF() * m_uiZoom);
-    else
-        font.setPixelSize(std::max(1, static_cast<int>(std::lround(m_baseFont.pixelSize() * m_uiZoom))));
-    QApplication::setFont(font);
+    m_uiZoom = m_presentation.zoom_affiche(m_uiZoomWanted, agrandissement_max());
+    QApplication::setFont(mevsuite::police_interface(m_baseFont, m_uiZoom));
     applique_polices();
     m_canevas->change_echelle_interface(m_uiZoom);
     const int icon = static_cast<int>(std::lround(20 * m_uiZoom));
@@ -688,7 +681,7 @@ void FenetrePrincipale::resizeEvent(QResizeEvent *event)
         rafraichit_infos_etat();
     if (m_voileDepot && m_voileDepot->isVisible())
         m_voileDepot->setGeometry(rect());
-    if (std::clamp(m_uiZoomWanted, UI_ZOOM_MIN, agrandissement_max()) != m_uiZoom)
+    if (m_presentation.zoom_affiche(m_uiZoomWanted, agrandissement_max()) != m_uiZoom)
         applique_agrandissement();
     reglages_modifies();
 }
@@ -697,7 +690,7 @@ void FenetrePrincipale::changeEvent(QEvent *event)
 {
     QMainWindow::changeEvent(event);
     if (event->type() == QEvent::WindowStateChange) {
-        m_maximized = isMaximized();
+        m_maximized = m_presentation.maximisee_hors_presentation();
         // Agrandissement signalé après le redimensionnement : la taille notée est celle de l'écran.
         if ((isMaximized() || isFullScreen()) && m_windowSize == size())
             m_windowSize = m_previousWindowSize;

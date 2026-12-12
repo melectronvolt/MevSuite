@@ -7,15 +7,16 @@
 # À lancer dans un terminal MSYS2 UCRT64 : le programme est compilé avec MinGW-w64 et le Qt de
 # MSYS2 ; le dossier reçoit les DLL dont il dépend (copiées de /ucrt64/bin), les greffons de Qt
 # utiles, les traductions de Qt, et pour MeVReg la bibliothèque standard de Python ; pour MeVCine
-# et MeVSono, ffmpeg (version LGPL de BtbN). Les fichiers vont dans dist/ :
+# et MeVSono, ffmpeg (version LGPL de BtbN) ; pour MeVPix, le lecteur des photos HEIC (greffon de
+# KImageFormats, libheif compilée ici avec son seul décodeur libde265). Les fichiers vont dans dist/ :
 #
 #   <Nom>-<version>-windows-x64.zip          version portable (dossier <Nom>-<version>)
 #   <Nom>-<version>-windows-x64-setup.exe    installateur ; installation silencieuse (WAPT, GPO) :
 #                                            /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
 #
 # Il faut, dans MSYS2 : mingw-w64-ucrt-x86_64-{toolchain,cmake,ninja,qt6-base,qt6-svg,
-# qt6-multimedia,qt6-imageformats,qt6-translations,python,python-numpy}, zip, curl, unzip ; et Inno Setup 6 (ISCC.exe)
-# installé sous Windows.
+# qt6-multimedia,qt6-imageformats,qt6-translations,kimageformats,libde265,python,python-numpy}, zip,
+# curl, unzip ; et Inno Setup 6 (ISCC.exe) installé sous Windows.
 set -euo pipefail
 usage="usage : packaging/windows.sh <mevpix|mevcine|mevreg|mevsono>"
 APP=${1:?$usage}
@@ -34,6 +35,21 @@ esac
 
 BUILD=$CACHE/$APP-windows
 DOSSIER=$BUILD/$NOM-$VERSION
+
+# Photos HEIC (MeVPix) : le greffon kimg_heif de KImageFormats lit les HEIC avec libheif. Celle de
+# MSYS2 emporte aussi ses encodeurs (x265, x264, AV1…), soit 60 Mo de DLL : elle est compilée ici
+# avec son seul décodeur HEVC, libde265 (compile_libheif, commun.sh), à la version de la libheif de
+# MSYS2, contre laquelle le greffon est compilé.
+LIBHEIF=$CACHE/libheif-$LIBHEIF_VERSION
+verifie_libheif_msys2() {
+    local msys2
+    # version du dépôt MSYS2 (le paquet libheif, facultatif pour KImageFormats, n'est pas installé)
+    msys2=$(pacman -Si "${MINGW_PACKAGE_PREFIX:-mingw-w64-ucrt-x86_64}-libheif" 2>/dev/null | awk '/^Version/ { print $3; exit }')
+    if [ "${msys2%-*}" != "$LIBHEIF_VERSION" ]; then
+        echo "libheif ${msys2:-absente} dans MSYS2, $LIBHEIF_VERSION ici : mettre à jour LIBHEIF_VERSION et LIBHEIF_SHA256 (commun.sh)" >&2
+        return 1
+    fi
+}
 OPTIONS=()
 if [ "$APP" = mevreg ]; then
     PYTHON="$PREFIXE/bin/python.exe"
@@ -42,7 +58,7 @@ fi
 cmake -S "$RACINE/$APP" -B "$BUILD/compilation" -G Ninja -DCMAKE_BUILD_TYPE=Release \
     -DBUILD_TESTING=OFF -DMEVREG_TESTS=OFF "${OPTIONS[@]}"
 cmake --build "$BUILD/compilation"
-rm -rf "$DOSSIER"
+rm -rf "${DOSSIER:?}"
 mkdir -p "$DOSSIER"
 cp "$BUILD/compilation/$APP.exe" "$DOSSIER/"
 strip "$DOSSIER/$APP.exe"
@@ -60,9 +76,25 @@ greffon() {
 }
 greffon platforms/qwindows.dll
 greffon platforms/qoffscreen.dll
-for f in "$GREFFONS"/imageformats/*.dll "$GREFFONS"/iconengines/*.dll; do
+# Seulement les lecteurs d'images de Qt : les autres greffons de KImageFormats demanderaient
+# d'autres bibliothèques.
+for f in "$GREFFONS"/imageformats/q*.dll "$GREFFONS"/iconengines/*.dll; do
     [ -f "$f" ] && greffon "${f#"$GREFFONS"/}"
 done
+if [ "$APP" = mevpix ]; then
+    if [ ! -f "$GREFFONS/imageformats/kimg_heif.dll" ]; then
+        echo "greffon HEIF absent : installer mingw-w64-ucrt-x86_64-kimageformats" >&2
+        exit 1
+    fi
+    verifie_libheif_msys2
+    compile_libheif "$(cygpath -m "$LIBHEIF/installation")"
+    if ! objdump -p "$LIBHEIF/installation/bin/libheif.dll" | grep -i 'DLL Name: libde265' >/dev/null; then
+        echo "libheif compilée sans libde265 : installer mingw-w64-ucrt-x86_64-libde265" >&2
+        exit 1
+    fi
+    greffon imageformats/kimg_heif.dll
+    cp "$LIBHEIF/installation/bin/libheif.dll" "$DOSSIER/"
+fi
 case $APP in
     mevreg) greffon printsupport/windowsprintersupport.dll ;;
     # lecture des sons par Windows Media Foundation ; les autres formats passent par ffmpeg
@@ -94,8 +126,9 @@ esac
 case $APP in
     mevcine|mevsono)
         # ffmpeg (et ffprobe) avec ses DLL, cherchés par le programme dans ffmpeg/
+        FFMPEG_WINDOWS=ffmpeg-n$FFMPEG_VERSION-latest-win64-lgpl-shared-$FFMPEG_VERSION
         archive=$(telecharge_ffmpeg "$FFMPEG_WINDOWS.zip")
-        rm -rf "$CACHE/ffmpeg/windows" && mkdir -p "$CACHE/ffmpeg/windows" "$DOSSIER/ffmpeg"
+        rm -rf "${CACHE:?}/ffmpeg/windows" && mkdir -p "$CACHE/ffmpeg/windows" "$DOSSIER/ffmpeg"
         unzip -q "$archive" -d "$CACHE/ffmpeg/windows"
         cp "$CACHE/ffmpeg/windows/$FFMPEG_WINDOWS"/bin/*.dll "$CACHE/ffmpeg/windows/$FFMPEG_WINDOWS/bin/ffmpeg.exe" \
             "$DOSSIER/ffmpeg/"
@@ -174,6 +207,7 @@ mkdir -p "$DOSSIER/licences"
 declare -A paquets=()
 while IFS= read -r -d '' f; do
     case $f in
+        "$DOSSIER"/libheif.dll) continue ;; # compilée ici, voir plus bas
         "$DOSSIER"/plugins/*) origine=$GREFFONS/${f#"$DOSSIER"/plugins/} ;;
         *) origine=$PREFIXE/bin/$(basename "$f") ;;
     esac
@@ -190,6 +224,17 @@ for paquet in "${!paquets[@]}"; do
     fi
     pacman -Q "$paquet" >> "$DOSSIER/licences/PAQUETS.txt"
 done
+if [ "$APP" = mevpix ]; then
+    # Le paquet MSYS2 de KImageFormats ne contient pas ses licences : greffon HEIF sous LGPL-2.0-or-later
+    # (heif.cpp) et LGPL-2.1-or-later (microexif.cpp).
+    mkdir -p "$DOSSIER/licences/kimageformats" "$DOSSIER/licences/libheif"
+    cp "$RACINE"/packaging/windows/licences/kimageformats/* "$DOSSIER/licences/kimageformats/"
+    cp "$LIBHEIF/COPYING" "$DOSSIER/licences/libheif/"
+    cp "$RACINE/packaging/BREVETS-HEVC.txt" "$DOSSIER/licences/"
+    sed -i 's/\r*$/\r/' "$DOSSIER/licences/BREVETS-HEVC.txt"
+    echo "libheif $LIBHEIF_VERSION (https://github.com/strukturag/libheif, compilée avec le seul décodeur libde265)" \
+        >> "$DOSSIER/licences/PAQUETS.txt"
+fi
 sort -o "$DOSSIER/licences/PAQUETS.txt" "$DOSSIER/licences/PAQUETS.txt"
 sed -i 's/\r*$/\r/' "$DOSSIER/licences/PAQUETS.txt"
 echo "== $NOM $VERSION : $(find "$DOSSIER" -type f | wc -l) fichiers, $(du -sh "$DOSSIER" | cut -f1)"
@@ -198,7 +243,11 @@ echo "== $NOM $VERSION : $(find "$DOSSIER" -type f | wc -l) fichiers, $(du -sh "
 # rien prendre dans MSYS2
 ESSAI_PATH=/c/Windows/System32:/c/Windows:/usr/bin
 if [ "$APP" = mevpix ]; then
-    PATH=$ESSAI_PATH QT_QPA_PLATFORM=offscreen "$DOSSIER/mevpix.exe" --selftest-formats
+    # JPEG orienté par l'EXIF, PNG mal nommé et photo HEIC en mosaïque tournée
+    if ! PATH=$ESSAI_PATH QT_QPA_PLATFORM=offscreen "$DOSSIER/mevpix.exe" --selftest-formats --heic; then
+        echo "mevpix.exe --selftest-formats --heic : photos de contrôle illisibles ou mal orientées" >&2
+        exit 1
+    fi
 fi
 if [ "$APP" = mevreg ]; then
     PATH=/c/Windows/System32:/c/Windows "$DOSSIER/mevreg.exe" --selftest
@@ -216,7 +265,7 @@ if [ "$APP" = mevreg ]; then
     touch "$DOSSIER/mevreg.portable"
 fi
 ZIP=$DIST/$NOM-$VERSION-windows-x64.zip
-rm -f "$ZIP"
+rm -f "${ZIP:?}"
 (cd "$BUILD" && zip -qr9 "$ZIP" "$NOM-$VERSION")
 echo "== $(basename "$ZIP") ($(du -h "$ZIP" | cut -f1))"
 if [ "$APP" = mevreg ]; then
@@ -225,8 +274,8 @@ if [ "$APP" = mevreg ]; then
     unzip -q "$ZIP" -d "$essai"
     (cd "$BUILD" && PATH=/c/Windows/System32:/c/Windows PYTHONHOME=Z:/absent PYTHONPATH=Z:/absent \
         "$essai/$NOM-$VERSION/mevreg.exe" --selftest)
-    rm -rf "$essai"
-    rm "$DOSSIER/mevreg.portable"
+    rm -rf "${essai:?}"
+    rm "${DOSSIER:?}/mevreg.portable"
 fi
 
 # installateur

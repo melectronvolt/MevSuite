@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Fonctions communes aux scripts d'empaquetage (à charger avec « source »).
 #
 # Variables facultatives : DIST (dossier des fichiers produits, dist/ par défaut), CACHE
@@ -13,8 +14,36 @@ CACHE=$(cd "$CACHE" && pwd)
 # ffmpeg LGPL de BtbN (https://github.com/BtbN/FFmpeg-Builds) : statique pour Linux, avec ses DLL
 # pour Windows. L'empreinte est vérifiée avec le fichier checksums.sha256 publié à côté.
 FFMPEG_URL=https://github.com/BtbN/FFmpeg-Builds/releases/download/latest
-FFMPEG_LINUX=ffmpeg-n9.0-latest-linux64-lgpl-9.0
-FFMPEG_WINDOWS=ffmpeg-n9.0-latest-win64-lgpl-shared-9.0
+# Utilisée par appimage.sh et windows.sh qui chargent ce fichier.
+# shellcheck disable=SC2034
+FFMPEG_VERSION=9.1
+
+# libheif (photos HEIC de MeVPix), compilée avec son seul décodeur HEVC, libde265, pour Windows et l'AppImage
+LIBHEIF_VERSION=1.23.7
+LIBHEIF_SHA256=f7483e818503ea6224c8863e4a56ac02c7089021a98472c811c12aa19faf2475
+
+# compile libheif dans $CACHE/libheif-<version> et l'installe dans $1 (lib ou bin, include) : décodage
+# HEVC par libde265 (paquet de développement du système), sans encodeur, sans greffon chargé à
+# l'exécution. Variable LIBHEIF : dossier des sources (et de COPYING).
+compile_libheif() {
+    local prefixe=$1 archive=$CACHE/libheif-$LIBHEIF_VERSION.tar.gz sans=() codec
+    LIBHEIF=$CACHE/libheif-$LIBHEIF_VERSION
+    telecharge "https://github.com/strukturag/libheif/releases/download/v$LIBHEIF_VERSION/libheif-$LIBHEIF_VERSION.tar.gz" \
+        "$archive" "$LIBHEIF_SHA256"
+    rm -rf "${LIBHEIF:?}"
+    tar -xzf "$archive" -C "$CACHE"
+    for codec in X265 X264 KVAZAAR UVG266 VVDEC VVENC OpenH264_DECODER DAV1D AOM_DECODER AOM_ENCODER SvtEnc \
+        RAV1E JPEG_DECODER JPEG_ENCODER OpenJPEG_DECODER OpenJPEG_ENCODER FFMPEG_DECODER OPENJPH_ENCODER; do
+        sans+=("-DWITH_$codec=OFF")
+    done
+    cmake -S "$LIBHEIF" -B "$LIBHEIF/compilation" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+        "-DCMAKE_INSTALL_PREFIX=$prefixe" -DCMAKE_INSTALL_LIBDIR=lib -DBUILD_SHARED_LIBS=ON \
+        -DENABLE_PLUGIN_LOADING=OFF -DWITH_LIBDE265=ON -DWITH_LIBDE265_PLUGIN=OFF "${sans[@]}" \
+        -DWITH_UNCOMPRESSED_CODEC=OFF -DWITH_LIBSHARPYUV=OFF -DWITH_EXAMPLES=OFF -DWITH_GDK_PIXBUF=OFF \
+        -DBUILD_TESTING=OFF -DBUILD_DOCUMENTATION=OFF
+    cmake --build "$LIBHEIF/compilation"
+    cmake --install "$LIBHEIF/compilation" --strip
+}
 
 # nom affiché du logiciel $1 (mevpix → MeVPix)
 nom_affiche() {
@@ -37,7 +66,7 @@ telecharge() {
     local url=$1 fichier=$2 empreinte=$3
     if [ ! -f "$fichier" ] || ! echo "$empreinte  $fichier" | sha256sum -c --quiet - 2>/dev/null; then
         mkdir -p "$(dirname "$fichier")"
-        curl -fsSL --retry 3 -o "$fichier.part" "$url"
+        curl -fsSL --retry 3 -o "$fichier.part" "$url" || return 1
         echo "$empreinte  $fichier.part" | sha256sum -c --quiet - \
             || { echo "empreinte SHA-256 incorrecte : $url" >&2; return 1; }
         mv "$fichier.part" "$fichier"
@@ -46,19 +75,15 @@ telecharge() {
 
 # télécharge l'archive ffmpeg $1 de BtbN, vérifiée par son checksums.sha256 ; affiche son chemin
 telecharge_ffmpeg() {
-    local archive=$1 dossier=$CACHE/ffmpeg
-    mkdir -p "$dossier"
-    if [ ! -f "$dossier/$archive" ]; then
-        curl -fsSL --retry 3 -o "$dossier/checksums.sha256" "$FFMPEG_URL/checksums.sha256"
-        curl -fsSL --retry 3 -o "$dossier/$archive.part" "$FFMPEG_URL/$archive"
-        local attendu
-        attendu=$(awk -v f="$archive" '$2 == f { print $1 }' "$dossier/checksums.sha256")
-        if [ -z "$attendu" ] || ! echo "$attendu  $dossier/$archive.part" | sha256sum -c --quiet -; then
-            echo "empreinte SHA-256 incorrecte : $archive" >&2
-            return 1
-        fi
-        mv "$dossier/$archive.part" "$dossier/$archive"
+    local archive=$1 dossier=$CACHE/ffmpeg attendu
+    mkdir -p "$dossier" || return 1
+    curl -fsSL --retry 3 -o "$dossier/checksums.sha256" "$FFMPEG_URL/checksums.sha256" || return 1
+    attendu=$(awk -v f="$archive" '$2 == f { print $1 }' "$dossier/checksums.sha256")
+    if [ -z "$attendu" ]; then
+        echo "Archive absente de la liste de BtbN : $archive" >&2
+        return 1
     fi
+    telecharge "$FFMPEG_URL/$archive" "$dossier/$archive" "$attendu" || return 1
     echo "$dossier/$archive"
 }
 

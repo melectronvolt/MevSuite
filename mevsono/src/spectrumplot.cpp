@@ -323,7 +323,7 @@ void SpectrumPlot::keyPressEvent(QKeyEvent *event)
     const auto *a = analyse_courante();
     const int key = event->key();
     termine_clic();
-    if (key == Qt::Key_Escape) {
+    if (key == Qt::Key_Escape && m_selection) {
         selectionne(std::nullopt);
         return;
     }

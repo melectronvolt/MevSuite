@@ -478,6 +478,7 @@ const QHash<QString, Draw> &glyphes()
              contour(p, trait({12, 15}, {16.5, 15}), c, 1.5);
          }},
         {u"integral"_s, [](QPainter &p, const QColor &c) { texte(p, QRectF(0, 0, 24, 24), u"∫"_s, c, 19, false); }},
+        {u"lissage"_s, [](QPainter &p, const QColor &c) { texte(p, QRectF(0, 0, 24, 24), u"ȳ"_s, c, 15); }},
         {u"derivative"_s, [](QPainter &p, const QColor &c) { texte(p, QRectF(0, 0, 24, 24), u"d/dx"_s, c, 8.5); }},
         {u"tangent"_s,
          [](QPainter &p, const QColor &c) {

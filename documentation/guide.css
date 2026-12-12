@@ -1,0 +1,120 @@
+:root {
+    color-scheme: light dark;
+    --papier: #f5f7f5;
+    --carte: #fff;
+    --texte: #152e3a;
+    --secondaire: #4a6369;
+    --filet: #d3dedc;
+    --lien: #075f65;
+    --survol: #e4f2ee;
+    --bandeau: #123543;
+}
+@media (prefers-color-scheme: dark) {
+    :root {
+        --papier: #101e26;
+        --carte: #192d37;
+        --texte: #f0f7f6;
+        --secondaire: #b7cacc;
+        --filet: #37525b;
+        --lien: #8be2d2;
+        --survol: #21454c;
+        --bandeau: #0c212e;
+    }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+    margin: 0;
+    font: 1.05rem/1.6 system-ui, sans-serif;
+    color: var(--texte);
+    background: var(--papier);
+}
+a { color: var(--lien); text-underline-offset: .21em; }
+a:hover { text-decoration-thickness: .14em; }
+:focus-visible { outline: 3px solid #d88a17; outline-offset: 3px; }
+:target { scroll-margin-top: 1.5rem; }
+.evitement { position: absolute; left: -100vw; }
+.evitement:focus { left: 1rem; top: .5rem; background: var(--carte); padding: .6rem; }
+main, .bandeau, footer { width: min(72rem, 92%); margin: auto; }
+header { background: var(--bandeau); color: white; }
+.bandeau, nav, footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .5rem 1.5rem;
+}
+.bandeau { padding-block: 1rem; }
+.bandeau a { text-decoration: none; color: inherit; }
+nav { font-size: .96rem; }
+nav a:hover { text-decoration: underline; }
+.marque { font-weight: 780; font-size: 1.35rem; letter-spacing: -.04em; }
+.marque::before { content: ""; border-left: .28rem solid #f5b455; margin-right: .65rem; }
+.intro { padding-top: clamp(2rem, 5vw, 3.8rem); max-width: 46rem; }
+.surtitre { font-weight: 700; font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; color: var(--lien); }
+h1, h2, h3 { line-height: 1.2; text-wrap: balance; }
+h1 { margin: .4rem 0 1rem; font-size: clamp(2rem, 4vw, 3.05rem); letter-spacing: -.04em; }
+.intro p { margin: 0 0 .7rem; }
+#recherche { margin-top: 1.6rem; }
+label { font-weight: 620; font-size: .95rem; }
+.champ { display: flex; gap: .6rem; margin-block: .35rem; }
+input, button {
+    border: 1px solid var(--secondaire);
+    background: var(--carte);
+    color: inherit;
+    border-radius: .5rem;
+    padding: .65rem .9rem;
+    font: inherit;
+}
+input { flex: 1; min-width: 0; }
+button { border-color: transparent; background: #086466; color: #fff; cursor: pointer; }
+button:hover { background: #074c53; }
+#nombre { font-size: .9rem; color: var(--secondaire); }
+
+#rubriques {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr));
+    gap: 1.4rem;
+    margin-top: 1.25rem;
+}
+#rubriques section {
+    background: var(--carte);
+    border: 1px solid var(--filet);
+    border-radius: .8rem;
+    padding: 1.3rem clamp(.8rem, 2vw, 1.7rem);
+}
+.logiciel { display: flex; gap: 1rem; align-items: center; }
+h2 { font-size: 1.65rem; margin: 0; }
+h2 a { color: inherit; text-decoration: none; }
+h2 a:hover { text-decoration: underline; }
+h2 span { display: block; font-size: 1rem; color: var(--secondaire); font-weight: 450; margin-top: .2rem; }
+ul { list-style: none; margin: 1rem 0 0; padding: 0; }
+li { border-top: 1px solid var(--filet); }
+li a { display: block; padding: .5rem .3rem; text-decoration: none; }
+li a:hover, li a:focus-visible { background: var(--survol); text-decoration: underline; }
+.atelier { max-width: 51rem; margin-block: 3rem; }
+.atelier h2 { border-top: 3px solid var(--lien); padding-top: 1.2rem; }
+h3 { margin: 1.8rem 0 .5rem; font-size: 1.2rem; }
+.atelier p { margin: .6rem 0; }
+dt { font-weight: bold; margin-top: 1rem; }
+dd { margin: 0; }
+kbd, code { font-size: .92em; padding: .05em .26em; background: var(--carte); }
+kbd { border: 1px solid var(--filet); border-bottom-width: 2px; border-radius: .25rem; }
+footer { border-top: 1px solid var(--filet); padding-block: 1.6rem; font-size: .95rem; }
+
+@media (max-width: 36rem) {
+    nav { gap: .4rem 1rem; justify-content: flex-start; }
+    .champ { flex-direction: column; }
+    .champ button { align-self: flex-start; font-size: .94rem; padding: .36rem .7rem; }
+}
+@media print {
+    :root { color-scheme: light; }
+    header, #recherche, footer, .evitement { display: none; }
+    body, #rubriques section { background: white; color: black; font-size: 10pt; }
+    #rubriques { display: block; }
+    #rubriques section, li, p, dd { break-inside: avoid; }
+    #rubriques section { margin-bottom: 1rem; border: 0; padding: .3rem 0; }
+    h2, h3, dt { break-after: avoid; }
+    a { color: inherit; }
+}

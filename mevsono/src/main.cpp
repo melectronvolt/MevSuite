@@ -1,6 +1,5 @@
 #include "about.h"
 #include "app.h"
-#include "crash.h"
 #include "i18n.h"
 #include "settings.h"
 #include "theme.h"
@@ -72,11 +71,12 @@ int main(int argc, char *argv[])
     theme::choisit(reglages.theme);
     const Lang langue = resout_langue(reglages.lang);
     const QStringList arguments = QApplication::arguments();
+    const auto logiciel = about::journal_erreurs(langue);
     // Relancé après un plantage : la boîte de message seulement.
-    if (crash::montre_plantage(arguments, langue))
+    if (journal::montre_plantage(arguments, logiciel))
         return 0;
     // Journal des erreurs fatales et des plantages, à côté du fichier de réglages de l'utilisateur.
-    crash::installe(fichiers.user.isEmpty() ? QString() : QFileInfo(fichiers.user).dir().filePath(u"mevsono.log"_s), langue);
+    journal::installe(fichiers.user.isEmpty() ? QString() : QFileInfo(fichiers.user).dir().filePath(u"mevsono.log"_s), logiciel);
 
     // Son éventuellement passé en argument (« Ouvrir avec… » sous Windows).
     MainWindow fenetre(reglages, fichiers, arguments.value(1));

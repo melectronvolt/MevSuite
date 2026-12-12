@@ -165,6 +165,7 @@ Guide::Guide(MainWindow &win) : QWidget(&win), m_win(win)
 
     auto *analyses = new FlowLayout;
     exploiter->addLayout(analyses);
+    m_lissage = bouton(analyses, "lissage", u"Moyenne glissante…"_s, [this] { dialogs::moyenne_glissante(m_win, axes_choisis()); });
     m_derivee = bouton(analyses, "derivative", u"Dérivée…"_s, [this] { dialogs::derivee(m_win, false, axes_choisis()); });
     m_primitive = bouton(analyses, "integral", u"Intégrale…"_s, [this] { dialogs::integrale(m_win, axes_choisis()); });
     m_tangentes = bouton(analyses, "tangent", u"Tangentes parallèles…"_s, [this] {
@@ -456,6 +457,7 @@ void Guide::affiche_resultat()
     const bool paire = x && y && x != y;
     const bool courbe = m_courbes->currentIndex() >= 0;
     m_ajuster->setEnabled(courbe);
+    m_lissage->setEnabled(x || y);
     m_derivee->setEnabled(paire);
     m_primitive->setEnabled(paire);
     m_tangentes->setEnabled(courbe);

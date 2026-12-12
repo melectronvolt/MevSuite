@@ -340,6 +340,8 @@ void FenetrePrincipale::valide(const Segment &seg)
     case Outil::Etalonner:
         affiche_statut(t.calibDrawn(texte_nombre(seg.longueur_px(), 4, d)));
         m_seance.segmentEtalon = seg;
+        m_champLongueur->setFocus();
+        m_champLongueur->selectAll();
         break;
     case Outil::Mesurer:
         affiche_statut(t.measureTag(static_cast<int>(m_seance.mesures.size()) + 1,

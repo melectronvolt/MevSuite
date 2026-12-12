@@ -722,6 +722,26 @@ private slots:
         QCOMPARE(bad.typeErreur, ResultatChargement::Erreur::FormatInconnu);
     }
 
+    /// Photo de téléphone : mosaïque de tuiles HEVC couchée, redressée par la propriété irot
+    /// (tools/mire_heic.c). Sans lecteur HEIC, MeVPix la refuse comme un format inconnu.
+    void photo_heic_redressee()
+    {
+        const auto lecture = charge_image(u":/essais/mire.heic"_s);
+        if (!QImageReader::supportedImageFormats().contains("heic")) {
+            QVERIFY(!lecture.image);
+            QCOMPARE(lecture.typeErreur, ResultatChargement::Erreur::FormatInconnu);
+            QSKIP("aucun lecteur HEIC sur ce poste");
+        }
+        QVERIFY2(lecture.image, qPrintable(lecture.error));
+        QCOMPARE(lecture.image->name, u"mire.heic"_s);
+        QCOMPARE(lecture.image->bitsSource, 8);
+        QCOMPARE(lecture.image->rgb.size(), QSize(64, 128));
+        const QColor haut = lecture.image->rgb.pixelColor(32, 16);
+        const QColor bas = lecture.image->rgb.pixelColor(32, 112);
+        QVERIFY2(haut.red() > 200 && haut.blue() < 60, qPrintable(haut.name()));
+        QVERIFY2(bas.blue() > 200 && bas.red() < 60, qPrintable(bas.name()));
+    }
+
     void jpeg_fin_image_principale_data()
     {
         QTest::addColumn<bool>("progressif");

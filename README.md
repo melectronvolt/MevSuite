@@ -16,11 +16,15 @@ les archives portables et leurs sommes de contrôle sont distribués dans les re
 | **MeVReg** | traiter les données d'un TP : tableur de grandeurs, graphes, modélisation, incertitudes, Python intégré | français | MIT |
 | **MeVSono** | analyser un son : signal, mesure de la période, spectre, fondamentale et harmoniques | français, anglais | MIT |
 
-Les quatre logiciels partagent des conventions d’interface et portent le numéro de version 0.4.0.
+Les quatre logiciels partagent des conventions d’interface et portent le numéro de version 0.5.0.
 Les nouveautés de cette version figurent dans le
 [journal des modifications](CHANGELOG.md).
 
 ## Où trouver le code source
+
+Pour une première modification, [Lire le code de MevSuite](LIRE_LE_CODE.md) suit une commande
+du menu Fichier, puis une mesure du tableur jusqu’à son affichage. Chaque exemple indique
+les fichiers à ouvrir et le test qui permet de vérifier le résultat.
 
 | Hébergement | Rôle | Adresse de clonage SSH |
 |-------------|------|------------------------|
@@ -28,10 +32,20 @@ Les nouveautés de cette version figurent dans le
 | [git.mevaere.fr](https://git.mevaere.fr/remi/MevSuite) | Copie du code source | `ssh://git@git.mevaere.fr:2222/remi/MevSuite.git` |
 | [Forge des communs numériques éducatifs](https://forge.apps.education.fr/rmevaere/mevsuite) | Copie du code source | `git@forge.apps.education.fr:rmevaere/mevsuite.git` |
 
+## Guide des travaux pratiques
+
+[Télécharger le guide hors connexion et les 17 fichiers de TP](https://github.com/melectronvolt/MevSuite/releases/latest/download/MevSuite-documentation.zip).
+Extrayez toute l’archive, puis ouvrez **index.html** dans un navigateur. Le guide permet de
+chercher une commande, d’ouvrir la notice illustrée correspondante et de reprendre les mesures
+dans MeVReg. Trois parcours relient les logiciels autour du mouvement d’un projectile,
+des franges d’interférence et de la fréquence d’un son.
+
+Depuis une copie du dépôt, ouvrez [documentation/index.html](documentation/index.html).
+La touche **F1** donne aussi accès à la notice du logiciel en cours d’utilisation.
+
 ## Télécharger
 
-Ces adresses deviennent actives dès la première release publique et mènent ensuite à la
-**dernière version publiée**. Elles peuvent être copiées telles quelles dans un lien, une page
+Ces adresses mènent à la **dernière version publiée**. Elles peuvent être copiées telles quelles dans un lien, une page
 de l’ENT ou un paquet WAPT.
 
 ### MeVPix
@@ -86,7 +100,7 @@ https://github.com/melectronvolt/MevSuite/releases/latest/download/SHA256SUMS.tx
 
 Chaque version et ses notes sont dans les
 [Releases](https://github.com/melectronvolt/MevSuite/releases). Chaque fichier y est
-publié deux fois : avec son numéro de version (`MeVCine-0.4.0-windows-x64-setup.exe`), pour
+publié deux fois : avec son numéro de version (`MeVCine-0.5.0-windows-x64-setup.exe`), pour
 garder une version précise, et sans (`MeVCine-windows-x64-setup.exe`), pour les liens ci-dessus.
 
 ## Installer
@@ -110,6 +124,8 @@ votre ordinateur ». Cliquer sur « Informations complémentaires », puis « Ex
 - **Ubuntu 26.04** : `sudo apt install ./<fichier>.deb`.
 - **Fedora 45** : `sudo dnf install ./<fichier>.rpm`. Pour lire les vidéos des téléphones (H.264,
   HEVC), MeVCine a besoin du ffmpeg de [RPM Fusion](https://rpmfusion.org).
+  Pour les photos HEIC, MeVPix utilise le décodeur `libheif-freeworld` du même dépôt.
+  Les versions AppImage et Windows de MeVPix intègrent ce décodeur HEVC via libde265.
 
 Les versions Windows et les AppImage contiennent tout ce qu'il faut : Qt, Python pour MeVReg, ffmpeg
 pour MeVCine (et pour MeVSono sous Windows). Les paquets `.deb` et `.rpm` utilisent le Qt, le Python
@@ -127,14 +143,20 @@ et le ffmpeg du système.
   `https://github.com/melectronvolt/MevSuite/releases/latest/download/<fichier sans version>`
   (adresses complètes dans « Télécharger »). Pour connaître le numéro de la dernière version :
   `https://api.github.com/repos/melectronvolt/MevSuite/releases/latest` renvoie un JSON dont le
-  champ `tag_name` le donne (`v0.4.0`) ; sans l'API, l'adresse
-  `https://github.com/melectronvolt/MevSuite/releases/latest` redirige vers `…/releases/tag/v0.4.0`.
+  champ `tag_name` le donne (`v0.5.0`) ; sans l'API, l'adresse
+  `https://github.com/melectronvolt/MevSuite/releases/latest` redirige vers `…/releases/tag/v0.5.0`.
 - **Réglages imposés (MeVPix, MeVSono).** Un fichier `<logiciel>.ini` à côté du programme sous
   Windows, ou `/etc/MeVSuite/<logiciel>.ini` sous Linux, peut imposer des valeurs au démarrage.
   Pour MeVPix sous Linux, si ce fichier est absent, le programme cherche aussi à côté de l’exécutable.
   [Réglages de MeVPix](mevpix/assets/help/fr.html#reglages)
 
 ## Utiliser
+
+Pour projeter une séance, choisissez **Fichier → Mode présentation** ou appuyez sur **Ctrl+F11**.
+Toute la fenêtre passe en plein écran. Les textes grandissent de 20 % si la largeur le permet.
+**Ctrl +**, **Ctrl −** et **Ctrl 0** ajustent la taille pour cette projection. **Ctrl+F11**
+rétablit la fenêtre et le zoom précédents. **Échap** quitte aussi la présentation quand aucune
+action en cours n’utilise cette touche. Dans MeVCine, **F11** seul reste réservé au pointage vidéo.
 
 - **Notice.** La touche **F1** ou le menu **Aide** ouvre la notice du logiciel dans le navigateur.
   Celle de MeVPix illustre les menus, les outils, les séances et les exports par des captures
@@ -182,6 +204,7 @@ packaging/paquet-linux.sh <logiciel> deb    # sur Ubuntu 26.04 (dpkg-dev)
 packaging/paquet-linux.sh <logiciel> rpm    # sur Fedora 45 (rpm-build)
 packaging/appimage.sh <logiciel>            # sur Ubuntu 24.04 (Qt installé par aqtinstall)
 packaging/windows.sh <logiciel>             # dans MSYS2 UCRT64, avec Inno Setup 6
+python3 -I packaging/documentation.py       # guide et vérification de tous ses liens locaux
 packaging/essai-linux.sh <logiciel> <fichier>   # essai d'un .deb, .rpm ou AppImage sur un système neuf
 ```
 
@@ -219,6 +242,8 @@ mevpix/      MeVPix
 mevcine/     MeVCine
 mevreg/      MeVReg
 mevsono/     MeVSono
+commun/      présentation, thèmes, écriture des fichiers et autres outils partagés
+documentation/  sommaire du guide de TP, recherche et parcours entre les logiciels
 packaging/   fabrication des versions distribuables (.deb, .rpm, AppImage, Windows)
 .github/     intégration continue et publication (GitHub Actions, sur GitHub seulement)
 ```

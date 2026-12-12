@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 project(mevcine
-    VERSION 0.4.0
+    VERSION 0.5.0
     DESCRIPTION "MeVCine : étude cinématique de vidéos pour le lycée (pointage, repère, échelle, export CSV et listes Python)"
     LANGUAGES CXX)
 
@@ -28,13 +28,14 @@ endif()
 # Code sans widgets (pointages, calculs, exports, projets, lecture des vidéos, suivi automatique,
 # traductions) : partagé par le programme et les tests.
 add_library(mevcine_core STATIC
+    ../commun/ecriture_fichier.h
+    ../commun/ecriture_nombres.cpp ../commun/ecriture_nombres.h
     src/calculs.cpp src/calculs.h
     src/chemins.cpp src/chemins.h
     src/debogage.h
     src/detect.cpp src/detect.h
     src/echelle.h
     src/export.cpp src/export.h
-    src/fichier.h
     src/format.cpp src/format.h
     src/hdr.cpp src/hdr.h
     src/i18n.cpp src/i18n.h
@@ -45,7 +46,7 @@ add_library(mevcine_core STATIC
     src/vecteur.h
     src/video.cpp src/video.h
 )
-target_include_directories(mevcine_core PUBLIC src)
+target_include_directories(mevcine_core PUBLIC src ../commun)
 target_link_libraries(mevcine_core PUBLIC Qt6::Core Qt6::Gui Qt6::Concurrent)
 target_compile_definitions(mevcine_core PUBLIC
     MEVCINE_VERSION="${PROJECT_VERSION}"
@@ -65,6 +66,8 @@ add_library(mevcine_interface STATIC
     ../commun/ecriture_image.cpp
     ../commun/coordonnees_auteur.cpp
     ../commun/presentation_demarrage.cpp
+    ../commun/mode_presentation.cpp ../commun/mode_presentation.h
+    ../commun/theme_bureau.cpp ../commun/theme_bureau.h
     src/app/a_propos.cpp src/app/a_propos.h
     src/app/accueil.cpp src/app/accueil.h
     src/app/app.cpp src/app/app.h
@@ -85,13 +88,12 @@ add_library(mevcine_interface STATIC
     src/app/tableau.cpp src/app/tableau.h
     src/app/theme.cpp src/app/theme.h
 )
-target_include_directories(mevcine_interface PUBLIC ../commun)
 target_link_libraries(mevcine_interface PUBLIC mevcine_core Qt6::Widgets)
 # Sous Linux, le thème clair ou sombre du bureau est lu auprès du portail (D-Bus).
 if(UNIX AND NOT APPLE)
     find_package(Qt6 6.8 REQUIRED COMPONENTS DBus)
     target_link_libraries(mevcine_interface PRIVATE Qt6::DBus)
-    target_compile_definitions(mevcine_interface PRIVATE MEVCINE_PORTAIL)
+    target_compile_definitions(mevcine_interface PRIVATE MEVSUITE_PORTAIL)
 endif()
 qt_add_resources(mevcine_interface icones
     PREFIX /icones

@@ -14,6 +14,8 @@
 
 #pragma once
 
+#include "mode_presentation.h"
+
 #include "dialogues.h"
 #include "detect.h"
 #include "format.h"
@@ -461,6 +463,7 @@ private:
     /// Agrandissement de l'interface : celui qui est appliqué, et celui qui est demandé (retenu dans la
     /// configuration). Une fenêtre trop étroite borne le premier ; il revient au second quand elle
     /// s'élargit (au démarrage, la fenêtre n'a encore que sa largeur minimale).
+    mevsuite::ModePresentation m_presentation{*this};
     double m_agrandissement = 1.0;
     double m_agrandissement_voulu = 1.0;
     /// le thème affiché est sombre (pour ne refaire les couleurs qu'à un vrai changement)

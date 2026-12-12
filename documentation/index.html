@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MevSuite · Guide des travaux pratiques</title>
+  <link rel="stylesheet" href="guide.css">
+  <script src="recherche.js" defer></script>
+</head>
+<body>
+<a class="evitement" href="#rubriques">Aller aux rubriques</a>
+<header><div class="bandeau">
+  <a class="marque" href="index.html">MevSuite</a>
+  <nav aria-label="Accès rapide"><a href="#rubriques">Notices</a><a href="#echanges">Transferts CSV</a><a href="#exemples">Fichiers de TP</a><a href="#projection">Projection</a></nav>
+</div></header>
+<main>
+  <div class="intro">
+    <p class="surtitre">Physique-chimie au lycée</p>
+    <h1>Guide des travaux pratiques</h1>
+    <p>Choisissez une mesure ou cherchez une commande. Les notices, les illustrations et les fichiers d’exercice s’utilisent sans connexion.</p>
+    <div id="recherche" hidden>
+      <label for="terme">Rechercher dans les rubriques</label>
+      <div class="champ"><input type="search" id="terme" placeholder="Étalonnage, harmonique, CSV…" autocomplete="off">
+      <button id="efface" type="button">Tout afficher</button></div>
+      <p id="nombre" role="status"></p>
+    </div>
+  </div>
+  <div id="rubriques">
+    <section id="photo">
+      <div class="logiciel"><img src="../mevpix/assets/icons/mevpix.svg" alt="" width="50" height="50">
+        <h2><a href="../mevpix/assets/help/fr.html">MeVPix</a><span>Mesurer sur une image</span></h2></div>
+      <ul>
+        <li><a href="../mevpix/assets/help/fr.html#presentation">Ouvrir une photo, une image HEIC ou une séance</a></li>
+        <li><a href="../mevpix/assets/help/fr.html#tp">TP guidés · diamètres et interfrange</a></li>
+        <li><a href="../mevpix/assets/help/fr.html#fenetre">Zoomer, déplacer et ajuster la photo</a></li>
+        <li><a href="../mevpix/assets/help/fr.html#etapes">Étalonner, mesurer, déplacer, effacer ou annuler un tracé</a></li>
+        <li><a href="../mevpix/assets/help/fr.html#profil">Tracer un profil d’intensité, choisir le canal et la largeur, lire A, B et Δx</a></li>
+        <li><a href="../mevpix/assets/help/fr.html#seances">Enregistrer et rouvrir un fichier .mevpix</a></li>
+        <li><a href="../mevpix/assets/help/fr.html#tableau">Copier les longueurs dans un tableur</a></li>
+        <li><a href="../mevpix/assets/help/fr.html#csv">Exporter le profil en CSV</a></li>
+        <li><a href="../mevpix/assets/help/fr.html#annotation">Copier une image annotée ou créer un PNG</a></li>
+        <li><a href="../mevpix/assets/help/fr.html#raccourcis">Clavier, souris et mode présentation</a></li>
+        <li><a href="../mevpix/assets/help/fr.html#problemes">Dépannage, saturation et échelle</a></li>
+        <li><a href="../mevpix/assets/help/fr.html#installer">Installer MeVPix et régler les postes de la salle</a></li>
+        <li><a href="../mevpix/assets/help/en.html" lang="en">English user guide</a></li>
+      </ul>
+    </section>
+    <section id="video">
+      <div class="logiciel"><img src="../mevcine/data/help/mevcine.svg" alt="" width="50" height="50">
+        <h2><a href="../mevcine/data/help/fr/index.html">MeVCine</a><span>Étudier un mouvement</span></h2></div>
+      <ul>
+        <li><a href="../mevcine/data/help/fr/demarrer.html">Ouvrir une vidéo et choisir un mode</a></li>
+        <li><a href="../mevcine/data/help/fr/video.html">Filmer, vérifier la cadence et corriger le ralenti</a></li>
+        <li><a href="../mevcine/data/help/fr/simplifie.html">Mode simplifié · origine, axes, échelle et pointage</a></li>
+        <li><a href="../mevcine/data/help/fr/echelle.html">Étalonner avec une distance connue</a></li>
+        <li><a href="../mevcine/data/help/fr/simplifie.html#tableau">Corriger une position, utiliser la visée assistée et le plein écran</a></li>
+        <li><a href="../mevcine/data/help/fr/expert.html#suivi">Mode expert · mobiles multiples et suivi automatique</a></li>
+        <li><a href="../mevcine/data/help/fr/expert.html#trajectoires">Référentiel, vecteurs vitesse, chronophotographie et chronogramme</a></li>
+        <li><a href="../mevcine/data/help/fr/expert.html#grapheur">Tracer les coordonnées et les vitesses dans le grapheur</a></li>
+        <li><a href="../mevcine/data/help/fr/exports.html">Copier pour Python, exporter en CSV ou en image, rouvrir un projet .mevcine</a></li>
+        <li><a href="../mevcine/data/help/fr/exports.html#securite">Récupérer une séance interrompue</a></li>
+        <li><a href="../mevcine/data/help/fr/clavier.html">Menus, clavier, souris, loupe et mode présentation</a></li>
+        <li><a href="../mevcine/data/help/fr/professeurs.html">Préparer un TP de cinématique</a></li>
+        <li><a href="../mevcine/data/help/fr/installer.html">Installer MeVCine</a> · <a href="../mevcine/data/help/fr/reglages.html">Réglages</a> · <a href="../mevcine/data/help/fr/depannage.html">Dépannage</a></li>
+        <li><a href="../mevcine/data/help/en/index.html" lang="en">English user guide</a></li>
+      </ul>
+    </section>
+    <section id="son">
+      <div class="logiciel"><img src="../mevsono/assets/icons/mevsono.svg" alt="" width="50" height="50">
+        <h2><a href="../mevsono/assets/help/fr.html">MeVSono</a><span>Analyser un son</span></h2></div>
+      <ul>
+        <li><a href="../mevsono/assets/help/fr.html#premiere-mesure">TP guidé · vérifier un la à 440 Hz</a></li>
+        <li><a href="../mevsono/assets/help/fr.html#ouvrir">Ouvrir un fichier et se repérer sur le signal</a></li>
+        <li><a href="../mevsono/assets/help/fr.html#enregistrer">Choisir le microphone, enregistrer et sauvegarder en WAV</a></li>
+        <li><a href="../mevsono/assets/help/fr.html#ecouter">Écouter le son ou l’extrait, mettre en pause</a></li>
+        <li><a href="../mevsono/assets/help/fr.html#mesure">Mesurer une période ou une durée avec t₁ et t₂</a></li>
+        <li><a href="../mevsono/assets/help/fr.html#extrait">Choisir le segment A–B et sa résolution</a></li>
+        <li><a href="../mevsono/assets/help/fr.html#spectre">Lire les pics du spectre, leur fréquence et leur amplitude</a></li>
+        <li><a href="../mevsono/assets/help/fr.html#ordonnees">Zoomer, ajuster ou fixer les axes</a></li>
+        <li><a href="../mevsono/assets/help/fr.html#comparer">Mémoriser une référence et comparer deux spectres</a></li>
+        <li><a href="../mevsono/assets/help/fr.html#modes">Mode expert · fondamentale et harmoniques</a></li>
+        <li><a href="../mevsono/assets/help/fr.html#reglages">Pondération, FFT, seuil, voie stéréo, décibels et échelle logarithmique</a></li>
+        <li><a href="../mevsono/assets/help/fr.html#exporter">Copier le tableau, exporter le signal ou le spectre en CSV</a></li>
+        <li><a href="../mevsono/assets/help/fr.html#raccourcis">Clavier, souris et mode présentation</a></li>
+        <li><a href="../mevsono/assets/help/fr.html#installer">Installation et réglages</a> · <a href="../mevsono/assets/help/fr.html#problemes">Dépannage</a></li>
+        <li><a href="../mevsono/assets/help/en.html" lang="en">English user guide</a></li>
+      </ul>
+    </section>
+    <section id="tableur">
+      <div class="logiciel"><img src="../mevreg/assets/icons/mevreg.svg" alt="" width="50" height="50">
+        <h2><a href="../mevreg/assets/help/notice.html">MeVReg</a><span>Exploiter les mesures</span></h2></div>
+      <ul>
+        <li><a href="../mevreg/assets/help/notice.html#commencer">TP guidé · loi d’Ohm et résistance de 47 Ω</a></li>
+        <li><a href="../mevreg/assets/help/notice.html#fenetre">Modes simplifié et expert</a> · <a href="../mevreg/assets/help/notice.html#fenetres">Panneaux et fenêtres détachées</a></li>
+        <li><a href="../mevreg/assets/help/notice.html#saisir">Créer un tableur, coller, trier, remplir et corriger une série</a></li>
+        <li><a href="../mevreg/assets/help/notice.html#colonnes">Cases, lignes et colonnes liées, figer une formule</a></li>
+        <li><a href="../mevreg/assets/help/notice.html#csv">Importer un CSV et retrouver ses unités</a></li>
+        <li><a href="../mevreg/assets/help/notice.html#calculer">Créer une grandeur calculée ou un paramètre</a> · <a href="../mevreg/assets/help/notice.html#fonctions">Toutes les fonctions</a></li>
+        <li><a href="../mevreg/assets/help/notice.html#statistiques">Statistiques, moyenne et histogramme</a> · <a href="../mevreg/assets/help/notice.html#incertitudes">Incertitudes</a></li>
+        <li><a href="../mevreg/assets/help/notice.html#graphe">Courbes, barres d’incertitude, axes, réticule et annotations</a></li>
+        <li><a href="../mevreg/assets/help/notice.html#modeliser">Modélisation, ajustement et résidus</a> · <a href="../mevreg/assets/help/notice.html#modeles">Choisir une loi</a></li>
+        <li><a href="../mevreg/assets/help/notice.html#analyses">Lissage, dérivée, intégrale, tangentes, dosage et spectre de Fourier</a></li>
+        <li><a href="../mevreg/assets/help/notice.html#enregistrer">Séance .phy, CSV, compte rendu, impression, PDF, SVG, PNG et Capytale</a></li>
+        <li><a href="../mevreg/assets/help/python.html">Python, console, exemples et modules de calcul</a> · <a href="../mevreg/assets/help/python.html#fenetre">Dessins</a></li>
+        <li><a href="../mevreg/assets/help/notice.html#raccourcis">Clavier et mode présentation</a> · <a href="../mevreg/assets/help/notice.html#problemes">Récupération et dépannage</a></li>
+        <li><a href="../mevreg/assets/help/notice.html#preparer">Préparer une séance</a> · <a href="../mevreg/assets/help/notice.html#installer">Installation</a></li>
+      </ul>
+    </section>
+  </div>
+  <section class="atelier" id="echanges">
+    <h2>Reprendre des mesures dans MeVReg</h2>
+    <p>Gardez la séance d’origine. Exportez les colonnes utiles puis, dans MeVReg, choisissez <b>Fichier → Importer un fichier CSV…</b>. Vérifiez dans l’aperçu le nombre de colonnes, l’unité, le signe décimal et la première ligne de données. Le CSV transporte les nombres. Le fichier de séance garde les outils utilisés pour les obtenir.</p>
+    <h3>De la vidéo à la vitesse</h3>
+    <p>Dans MeVCine, ouvrez le <a href="../mevcine/exemples/lancer_parabolique.mp4" download>lancer parabolique</a>. Orientez l’axe vertical vers le haut, réglez l’échelle et pointez le centre du mobile. Dans <b>Coordonnées</b>, choisissez <b>Enregistrer en CSV…</b>. Les colonnes sont séparées par une virgule et les décimales par un point. Conservez les cases vides si le mobile sort du champ.</p>
+    <p>Dans MeVReg, tracez la coordonnée verticale en fonction du temps, puis calculez sa dérivée par rapport au temps. Avec une hauteur nommée <code>y</code> et un temps nommé <code>t</code>, la formule est <code>deriv(y, t)</code>. Repérez le changement de signe au voisinage du sommet. Sans étalonnage, la vitesse est en pixels par seconde.</p>
+    <h3>Des franges à l’interfrange</h3>
+    <p>Ouvrez les <a href="../mevpix/exemples/franges_interference.png" download>franges d’interférence</a> dans MeVPix. Suivez le <a href="../mevpix/assets/help/fr.html#tp">protocole d’étalonnage</a>. Tracez une coupe perpendiculaire aux franges et exportez le profil en CSV. En français, sélectionnez le point-virgule entre colonnes et la virgule décimale.</p>
+    <p>Tracez l’intensité en fonction de la position dans MeVReg. Relevez les positions du premier et du sixième maximum. Divisez leur écart par cinq et comparez avec la distance A–B mesurée entre deux maxima voisins dans MeVPix.</p>
+    <h3>Du signal à sa fréquence</h3>
+    <p>Dans MeVSono, ouvrez le <a href="../mevsono/exemples/sinus_440_Hz.wav" download>sinus à 440 Hz</a>. Mesurez dix périodes entre deux crêtes distantes de dix oscillations. Attendez-vous à environ 22,7 ms. Dans <b>Étude des fréquences</b>, choisissez un passage stable et exportez l’extrait CSV.</p>
+    <p>Dans MeVReg, importez le temps et le signal. Ouvrez <b>Analyse → Spectre (analyse de Fourier)…</b> en mode expert. Comparez le pic principal à la valeur <code>10 / 0.0227</code>, voisine de 440 Hz. Si vous avez exporté le spectre déjà calculé, tracez simplement l’amplitude en fonction de la fréquence.</p>
+  </section>
+  <section class="atelier" id="exemples">
+    <h2>Fichiers de TP</h2>
+    <p>Extrayez le dossier complet de l’archive avant d’ouvrir ce guide. Ouvrez le fichier choisi depuis le logiciel concerné ou enregistrez-le dans le dossier du binôme.</p>
+    <dl>
+      <dt>Images PNG</dt>
+      <dd><a href="../mevpix/exemples/rondelle_diametres.png" download>Rondelle</a> · <a href="../mevpix/exemples/franges_interference.png" download>Franges</a> · <a href="../mevpix/exemples/diffraction_fente_simple.png" download>Fente simple</a> · <a href="../mevpix/exemples/diffraction_trou_circulaire.png" download>Trou circulaire</a> · <a href="../mevpix/exemples/trois_raies_colorees.png" download>Trois raies colorées</a></dd>
+      <dt>Vidéos MP4</dt>
+      <dd><a href="../mevcine/exemples/chute_libre.mp4" download>Chute libre</a> · <a href="../mevcine/exemples/lancer_parabolique.mp4" download>Lancer parabolique</a> · <a href="../mevcine/exemples/deux_chariots_uniformes.mp4" download>Deux chariots</a> · <a href="../mevcine/exemples/pendule_simple.mp4" download>Pendule</a></dd>
+      <dt>Sons WAV</dt>
+      <dd><a href="../mevsono/exemples/sinus_440_Hz.wav" download>Sinus</a> · <a href="../mevsono/exemples/diapason_440_Hz.wav" download>Diapason</a> · <a href="../mevsono/exemples/clarinette_la.wav" download>Clarinette</a> · <a href="../mevsono/exemples/piano_la.wav" download>Piano</a> · <a href="../mevsono/exemples/battements_440_et_444_Hz.wav" download>Battements</a> · <a href="../mevsono/exemples/harmoniques_de_220_Hz.wav" download>Harmoniques</a> · <a href="../mevsono/exemples/balayage_200_a_2000_Hz.wav" download>Balayage</a></dd>
+      <dt>Tableau CSV</dt>
+      <dd><a href="../mevreg/assets/help/resistance.csv" download>Quatre couples courant–tension</a> · <a href="../mevreg/assets/help/python.html#ohm">Reprendre le calcul avec Python</a></dd>
+    </dl>
+  </section>
+  <section class="atelier" id="projection">
+    <h2>Projeter la séance</h2>
+    <p>Choisissez <b>Fichier → Mode présentation</b> ou <kbd>Ctrl</kbd> + <kbd>F11</kbd>. Les textes grandissent de 20 % si la largeur le permet. Pendant la projection, ajustez la taille avec <kbd>Ctrl</kbd> + <kbd>+</kbd> ou <kbd>Ctrl</kbd> + <kbd>−</kbd>. <kbd>Ctrl</kbd> + <kbd>0</kbd> affiche les textes à 100 %.</p>
+    <p>Appuyez de nouveau sur <kbd>Ctrl</kbd> + <kbd>F11</kbd> pour retrouver la fenêtre et le zoom précédents. <kbd>Échap</kbd> quitte aussi la présentation lorsqu’aucun geste ou champ de saisie n’utilise cette touche. Dans MeVCine, <kbd>F11</kbd> seul agrandit la vidéo pendant le pointage.</p>
+  </section>
+</main>
+<footer><span>MevSuite · Rémi MEVAERE</span><a href="#rubriques">Retour aux notices</a></footer>
+</body>
+</html>

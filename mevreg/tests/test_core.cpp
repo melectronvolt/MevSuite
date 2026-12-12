@@ -867,6 +867,69 @@ private Q_SLOTS:
     }
 
     // --- document et espace de travail ---
+    void moyenne_glissante()
+    {
+        Document d;
+        const QId y = *d.ajoute_experimentale(u"pH"_s, {}, {1, 3, 5, 7, 9});
+        const QId m = *d.ajoute_calculee(u"M"_s, {}, u"lissage(pH, 3)"_s);
+        QCOMPARE(d.valeurs(m), (std::vector<double>{2, 3, 5, 7, 8}));
+        const QId large = *d.ajoute_calculee(u"L"_s, {}, u"lissage(pH, 11)"_s);
+        QCOMPARE(d.valeurs(large), std::vector<double>(5, 5));
+        d.definit_valeur(y, 2, NAN);
+        QVERIFY(std::isnan(d.valeurs(m)[2]));
+        QCOMPARE(d.valeurs(m)[1], 2.);
+        d.definit_valeur(y, 2, 11.);
+        QCOMPARE(d.valeurs(m), (std::vector<double>{2, 5, 7, 9, 8}));
+        const QId pair = *d.ajoute_calculee(u"P"_s, {}, u"lissage(pH, 4)"_s);
+        QVERIFY(!d.obtient(pair)->error.isEmpty());
+        for (const auto &largeur : {u"0"_s, u"-3"_s, u"1.5"_s, u"pH"_s, u"0/0"_s}) {
+            d.definit_formule(pair, u"lissage(pH, %1)"_s.arg(largeur));
+            QVERIFY(!d.obtient(pair)->error.isEmpty());
+        }
+        d.definit_formule(pair, u"lissage(pH, 1)"_s);
+        QCOMPARE(d.valeurs(pair), d.valeurs(y));
+        const QId suite = *d.ajoute_calculee(u"S"_s, {}, u"2*M"_s);
+        QVERIFY(d.renomme_grandeur(y, u"acidite"_s));
+        QCOMPARE(*d.obtient(m)->formula, u"lissage(acidite, 3)"_s);
+        d.definit_valeurs(y, {1, 4, 7});
+        QCOMPARE(d.valeurs(suite), (std::vector<double>{5, 8, 11}));
+        d.definit_valeur(y, 3, 10.);
+        QCOMPARE(d.valeurs(suite), (std::vector<double>{5, 8, 14, 17}));
+        d.definit_valeurs(y, {1e30, 2, 4, 6});
+        QCOMPARE(d.valeurs(m)[2], 4.);
+        QCOMPARE(d.valeurs(m)[3], 5.);
+    }
+
+    void recalcul_apres_saisie()
+    {
+        Document doc;
+        const QId tension = *doc.ajoute_experimentale(u"U"_s, {}, {1, 3, 5});
+        const QId autre = *doc.ajoute_experimentale(u"T"_s, {}, {15, 16});
+        const ParamId largeur = *doc.ajoute_parametre(u"largeur"_s, {}, 3);
+        const QId moyenne = *doc.ajoute_calculee(u"M"_s, {}, u"lissage(U, largeur)"_s);
+        const QId doubleMoyenne = *doc.ajoute_calculee(u"D"_s, {}, u"2*M"_s);
+        const QId independante = *doc.ajoute_calculee(u"K"_s, {}, u"T+273"_s);
+        doc.deplace_grandeur(doubleMoyenne, 0); // L'ordre visuel diffère de l'ordre des calculs.
+
+        doc.definit_valeur(tension, 1, 9.);
+        QCOMPARE(doc.valeurs(doubleMoyenne), (std::vector<double>{10, 10, 14}));
+        doc.definit_valeur_parametre(largeur, 4);
+        QVERIFY(!doc.obtient(moyenne)->error.isEmpty());
+        QVERIFY(!doc.obtient(doubleMoyenne)->error.isEmpty());
+        doc.definit_valeurs(autre, {20});
+        QCOMPARE(doc.valeurs(independante), (std::vector<double>{293}));
+        QVERIFY(!doc.obtient(moyenne)->error.isEmpty());
+        doc.definit_valeur_parametre(largeur, 1);
+        QCOMPARE(doc.valeurs(doubleMoyenne), (std::vector<double>{2, 18, 10}));
+        QVERIFY(doc.obtient(doubleMoyenne)->error.isEmpty());
+
+        const auto incertitude = doc.cree_incertitude(tension, u"0.1"_s);
+        QVERIFY(incertitude);
+        doc.definit_valeurs(tension, {2, 7});
+        QCOMPARE(doc.valeurs(*incertitude), (std::vector<double>{0.1, 0.1}));
+        QCOMPARE(doc.valeurs(doubleMoyenne), (std::vector<double>{4, 14}));
+    }
+
     void calculees_et_dependances()
     {
         Document d;
@@ -1449,6 +1512,9 @@ private Q_SLOTS:
         const QId y = *ws.doc.ajoute_experimentale(u"y"_s, QString(), {1, NAN, 1});
         ws.doc.ajoute_calculee(u"I"_s, QString(), u"integ (y, t)"_s);
         ws.doc.ajoute_calculee(u"D"_s, QString(), u"deriv(y, t)"_s);
+        ws.doc.ajoute_calculee(u"L"_s, {}, u"lissage(y, 5)"_s);
+        ws.doc.ajoute_experimentale(u"signal"_s, {}, {1e30, 2, 4, 6});
+        ws.doc.ajoute_calculee(u"filtre"_s, {}, u"lissage(signal, 3)"_s);
         ws.doc.ajoute_experimentale(u"class"_s, QString(), {1});
         ws.doc.ajoute_experimentale(u"class_"_s, QString(), {2});
         ws.doc.ajoute_calculee(u"d"_s, QString(), u"class_ - class"_s);
@@ -1506,6 +1572,8 @@ np.testing.assert_equal(arrondi, [0, 1, -3])
 np.testing.assert_equal(petit, [0, 1, 1])
 np.testing.assert_equal(I, [0, np.nan, 2])
 np.testing.assert_equal(D, [0, np.nan, 0])
+np.testing.assert_equal(L, [1, np.nan, 1])
+np.testing.assert_equal(filtre[2:], [4, 5])
 np.testing.assert_equal(d, [1])
 )PY"_s);
     }
@@ -1525,7 +1593,8 @@ np.testing.assert_equal(d, [1])
             u"x+seule"_s, u"2+vide"_s, u"vide-x"_s, u"min(vide)"_s,
             u"sum(y)+x"_s, u"len(y)+x"_s, u"len(sum(x))"_s, u"index(sum(x))"_s,
             u"max(index(x))"_s, u"sum(x/(y-4))"_s, u"mean(x/(y-4))"_s,
-            u"deriv(x,y)"_s, u"integ(y,x)"_s, u"deriv(x,seule)"_s, u"integ(vide,seule)"_s
+            u"deriv(x,y)"_s, u"integ(y,x)"_s, u"deriv(x,seule)"_s, u"integ(vide,seule)"_s,
+            u"lissage(vide,3)"_s, u"lissage(seule,1)"_s, u"lissage(x,3)"_s, u"lissage(x,2147483647)"_s
         };
         QString verifications;
         for (qsizetype i = 0; i < formules.size(); ++i) {

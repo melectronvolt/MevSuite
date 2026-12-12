@@ -273,6 +273,11 @@ void MainWindow::construit_menus()
     file->addSeparator();
     file->addAction(icons::obtient("info"), u"Informations du document…"_s, this, [this] { dialogs::meta(*this); });
     file->addSeparator();
+    file->addAction(&m_presentation);
+    connect(&m_presentation, &QAction::toggled, this, [this] {
+        applique_agrandissement(m_presentation.zoom_affiche(m_store.prefs.uiZoom, agrandissement_max()));
+    });
+    file->addSeparator();
     file->addAction(icons::obtient("close"), u"Quitter"_s, QKeySequence::Quit, this, &QWidget::close);
 
     QMenu *edit = menuBar()->addMenu(icons::obtient("pencil"), u"É&dition"_s);
@@ -312,6 +317,7 @@ void MainWindow::construit_menus()
     an->addAction(icons::obtient("model"), u"Modélisation"_s, this, [this] { ouvre_onglet(TabKey{TabKey::Modeling}); });
     an->addAction(icons::obtient("stats"), u"Statistiques"_s, this, [this] { ouvre_onglet(TabKey{TabKey::Statistics}); });
     an->addSeparator();
+    an->addAction(icons::obtient("lissage"), u"Moyenne glissante…"_s, this, [this] { dialogs::moyenne_glissante(*this); });
     an->addAction(icons::obtient("derivative"), u"Dérivée…"_s, this, [this] { dialogs::derivee(*this, false); });
     an->addAction(icons::obtient("derivative2"), u"Dérivée seconde…"_s, this, [this] { dialogs::derivee(*this, true); });
     an->addAction(icons::obtient("integral"), u"Intégrale…"_s, this, [this] { dialogs::integrale(*this); });
@@ -664,24 +670,12 @@ void MainWindow::dimensionne_boutons_accueil()
 
 void MainWindow::construit_zoom()
 {
-    // Ctrl + (ou Ctrl =) / Ctrl − / Ctrl 0 : agrandissement de l'interface par pas de 10 %, de 50 à
-    // 300 %, borné par la largeur de la fenêtre pour qu'elle reste utilisable
-    const auto zoomShortcut = [this](const QKeySequence &keys, auto step) {
-        auto *action = new QAction(this);
-        action->setShortcut(keys);
-        connect(action, &QAction::triggered, this, [this, step] { change_agrandissement(step(m_uiZoom)); });
-        addAction(action);
-    };
-    // agrandir : pas sous l'agrandissement demandé (celui affiché, borné par une fenêtre étroite,
-    // peut être plus petit ; le retenu ne doit pas baisser)
-    const auto zoomIn = [this](double z) { return std::max(m_store.prefs.uiZoom, std::round(z * 10.0 + 1.0) / 10.0); };
-    zoomShortcut(QKeySequence::ZoomIn, zoomIn);
-    zoomShortcut(QKeySequence(Qt::CTRL | Qt::Key_Equal), zoomIn);
-    zoomShortcut(QKeySequence::ZoomOut, [](double z) { return std::round(z * 10.0 - 1.0) / 10.0; });
-    zoomShortcut(QKeySequence(Qt::CTRL | Qt::Key_0), [](double) { return 1.0; });
+    m_presentation.installe_raccourcis_zoom([this](mevsuite::CommandeZoom commande) {
+        change_agrandissement(m_presentation.prochain_zoom(commande, m_uiZoom, m_store.prefs.uiZoom));
+    });
     // agrandissement des préférences, borné par la taille de départ ; il est rétabli quand la
     // fenêtre prend sa taille (`resizeEvent`)
-    applique_agrandissement(std::min(m_store.prefs.uiZoom, agrandissement_max()));
+    applique_agrandissement(m_presentation.zoom_affiche(m_store.prefs.uiZoom, agrandissement_max()));
 }
 
 double MainWindow::agrandissement_max() const
@@ -689,7 +683,10 @@ double MainWindow::agrandissement_max() const
     // Il reste toujours au moins la largeur minimale de la fenêtre pour la barre d'outils, trois
     // colonnes de fenêtres et la page d'accueil ; par pas de 10 %, pour qu'un changement de taille
     // de la fenêtre ne change pas l'agrandissement à chaque pixel.
-    const double fit = std::floor(width() * 10.0 / MIN_WINDOW.width() + 1e-9) / 10.0;
+    // En projection, les commandes du tableur et du graphe peuvent passer à la
+    // ligne suivante. Cela laisse une marge pour agrandir les textes, même en 1024 × 768.
+    const int largeurDeReference = m_presentation.isChecked() ? 920 : MIN_WINDOW.width();
+    const double fit = std::floor(width() * 10.0 / largeurDeReference + 1e-9) / 10.0;
     return std::clamp(fit, 1.0, UI_ZOOM_MAX);
 }
 
@@ -698,7 +695,9 @@ void MainWindow::change_agrandissement(double zoom)
     // L'agrandissement demandé est retenu ; celui qui s'affiche est borné par la largeur de la
     // fenêtre, et revient à la demande quand la fenêtre s'élargit (`resizeEvent`), comme MeVSono.
     const double z = std::clamp(zoom, UI_ZOOM_MIN, UI_ZOOM_MAX);
-    if (z != m_store.prefs.uiZoom) {
+    if (m_presentation.isChecked()) {
+        m_presentation.regle_zoom(z);
+    } else if (z != m_store.prefs.uiZoom) {
         m_store.prefs.uiZoom = z;
         m_store.prefs.enregistre();
     }
@@ -712,12 +711,7 @@ void MainWindow::applique_agrandissement(double zoom)
     m_uiZoom = zoom;
     theme::definit_zoom(zoom);
     // police du système multipliée ; les mesures du style suivent (`theme`)
-    QFont font = m_baseFont;
-    if (m_baseFont.pointSizeF() > 0.0)
-        font.setPointSizeF(m_baseFont.pointSizeF() * zoom);
-    else
-        font.setPixelSize(std::max(1, static_cast<int>(std::lround(m_baseFont.pixelSize() * zoom))));
-    QApplication::setFont(font);
+    QApplication::setFont(mevsuite::police_interface(m_baseFont, zoom));
     // tailles données en pixels (largeurs minimales des fenêtres, icônes, polices relatives…)
     theme::reechelonne();
     m_toolbar->setIconSize(theme::px(QSize(20, 20)));
@@ -1057,7 +1051,7 @@ void MainWindow::resizeEvent(QResizeEvent *event)
     }
     maj_statut();
     // agrandissement des préférences, borné par la nouvelle largeur de la fenêtre
-    if (const double zoom = std::min(m_store.prefs.uiZoom, agrandissement_max()); zoom != m_uiZoom)
+    if (const double zoom = m_presentation.zoom_affiche(m_store.prefs.uiZoom, agrandissement_max()); zoom != m_uiZoom)
         applique_agrandissement(zoom);
 }
 
@@ -1065,7 +1059,7 @@ void MainWindow::changeEvent(QEvent *event)
 {
     QMainWindow::changeEvent(event);
     if (event->type() == QEvent::WindowStateChange) {
-        m_store.prefs.maximized = isMaximized();
+        m_store.prefs.maximized = m_presentation.maximisee_hors_presentation();
         // agrandissement signalé après le redimensionnement : la taille notée est celle de l'écran
         if ((isMaximized() || isFullScreen()) && m_windowSize == size() && m_previousWindowSize.isValid())
             m_store.prefs.windowSize = m_windowSize = m_previousWindowSize;

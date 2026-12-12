@@ -1,7 +1,7 @@
 // Dans un WAV, un bloc décrit le codage et un autre contient les trames audio.
 // Une trame réunit les échantillons de toutes les voies à un même instant.
 #include "audio.h"
-#include "savefile.h"
+#include "ecriture_fichier.h"
 
 #include <QDataStream>
 #include <QSaveFile>

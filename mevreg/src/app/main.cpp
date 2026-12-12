@@ -2,7 +2,6 @@
 // TP de physique-chimie.
 
 #include "app/about.h"
-#include "app/crash.h"
 #include "app/mainwindow.h"
 #include "app/theme.h"
 #include "app/scripting.h"
@@ -133,11 +132,12 @@ static int lance_application(int argc, char **argv)
     store.prefs = Prefs::charge();
     theme::initialise();
     theme::choisit(store.prefs.theme);
+    const auto logiciel = about::journal_erreurs();
     // relancé après un plantage : la boîte de message seulement
-    if (crash::montre_plantage(QApplication::arguments()))
+    if (journal::montre_plantage(QApplication::arguments(), logiciel))
         return 0;
     // journal des erreurs fatales et des plantages, à côté du fichier de réglages
-    crash::installe(QFileInfo(fichier_reglages()).dir().filePath(u"mevreg.log"_s));
+    journal::installe(QFileInfo(fichier_reglages()).dir().filePath(u"mevreg.log"_s), logiciel);
     MainWindow win(store);
     win.resize(store.prefs.windowSize.value_or(DEFAULT_WINDOW));
     bool maximized = store.prefs.maximized;

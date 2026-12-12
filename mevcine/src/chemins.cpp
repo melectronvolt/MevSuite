@@ -1,6 +1,6 @@
 #include "chemins.h"
 
-#include "fichier.h"
+#include "ecriture_fichier.h"
 
 #include <QCoreApplication>
 #include <QDesktopServices>
@@ -145,7 +145,7 @@ QString outil(const QString &nom)
 #ifdef Q_OS_WIN
     const QString exe = nom + u".exe"_s;
 #else
-    const QString exe = nom;
+    const QString &exe = nom;
 #endif
     if (const QString d = dossier_programme(); !d.isEmpty()) {
         const QDir dir(QDir(d).filePath(u"ffmpeg"_s));

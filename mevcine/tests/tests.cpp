@@ -1688,8 +1688,10 @@ private slots:
         QCOMPARE(detect::localise_motif(motif, img, QPoint(0, 130)), QPoint(120, 40));
         // motif vide ou plus grand que l'image : aucune position
         QCOMPARE(detect::localise_motif(QImage(), img, std::nullopt), std::nullopt);
-        QCOMPARE(detect::localise_motif(QImage(img.width() + 1, 1, QImage::Format_RGB888), img, std::nullopt),
+        douteux = true;
+        QCOMPARE(detect::localise_motif(QImage(img.width() + 1, 1, QImage::Format_RGB888), img, std::nullopt, &douteux),
                  std::nullopt);
+        QVERIFY(!douteux);
     }
 
     void suit_un_motif_deplace()

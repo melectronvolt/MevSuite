@@ -46,6 +46,9 @@ Versions à installer (version portable et installateur pour Windows, AppImage, 
   La langue se change avec le bouton drapeau, à côté.
 - **Agrandissement de l'interface** (`Ctrl` + / `Ctrl` − / `Ctrl` 0) : il change la taille des polices
   (et des traits et repères des graphiques), de 50 % à 300 %.
+- **Vidéoprojecteur.** **Fichier → Mode présentation** ou **Ctrl+F11** agrandit les textes
+  jusqu’à 20 % en plein écran. **Ctrl +** et **Ctrl −** ajustent la taille pour la projection.
+  **Ctrl+F11** rétablit la fenêtre et le zoom précédents.
 - **Boîtes de dialogue** : celles de Qt (portail du bureau ou boîte de Qt).
 - **À propos** : composants principaux (GCC, Qt, Qt Multimedia, FFmpeg, MinGW-w64) et bouton « À propos de
   Qt ». Les bibliothèques livrées dépendent de la version : paquets du système pour le `.deb` et
@@ -139,7 +142,7 @@ des mesures. Il donne aussi le fichier à ouvrir pour modifier un texte, une mes
   dans la colonne de gauche. `icons.cpp` dessine les pictogrammes des commandes et de la barre d’état.
 - `src/settings.cpp`, `settingsdialog.cpp`, `i18n.cpp`, `format.cpp` et `theme.cpp` gèrent les
   préférences, les langues, les nombres et le thème. `help.cpp` ouvre la notice embarquée,
-  `about.cpp` fournit les informations sur MeVSono, et `crash.cpp` écrit le journal
+  `about.cpp` fournit les informations sur MeVSono, et `../commun/journal_erreurs.cpp` écrit le journal
   `mevsono.log`. La présentation de démarrage est partagée avec la suite dans `../commun/`.
 - `assets/` contient les pages de la notice, leurs captures et les icônes. `exemples/`
   contient sept fichiers WAV à ouvrir en classe ou pour une vérification.

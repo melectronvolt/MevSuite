@@ -46,7 +46,17 @@ if [ "$PROGRAMME" = "/usr/bin/$APP" ]; then
     fi
 fi
 if [ "$APP" = mevpix ]; then
-    QT_QPA_PLATFORM=offscreen "$PROGRAMME" --selftest-formats
+    # JPEG orienté par l'EXIF, PNG mal nommé et photo HEIC en mosaïque tournée. Le .deb et
+    # l'AppImage lisent le HEIC d'emblée ; le .rpm, avec le décodeur HEVC de RPM Fusion.
+    case $FICHIER in
+        *.rpm)
+            QT_QPA_PLATFORM=offscreen "$PROGRAMME" --selftest-formats
+            fedora=$(rpm -E %fedora)
+            dnf install -y -q "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$fedora.noarch.rpm"
+            dnf install -y -q libheif-freeworld
+            QT_QPA_PLATFORM=offscreen "$PROGRAMME" --selftest-formats --heic ;;
+        *) QT_QPA_PLATFORM=offscreen "$PROGRAMME" --selftest-formats --heic ;;
+    esac
 fi
 if [ "$APP" = mevreg ]; then
     "$PROGRAMME" --selftest

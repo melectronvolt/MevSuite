@@ -5,6 +5,7 @@
 
 #include <QHash>
 
+#include <algorithm>
 #include <cmath>
 #include <numbers>
 
@@ -387,11 +388,11 @@ std::vector<double> valeurs_finies(const Value &v)
     return out;
 }
 
-std::vector<double> argument_vecteur(const Value &v, const QString &what, const QString &fname)
+std::vector<double> argument_vecteur(Value v, const QString &what, const QString &fname)
 {
     if (v.scalar)
         throw EvalError{u"%1 : %2 doit être une grandeur, pas un nombre"_s.arg(fname, what)};
-    return v.v;
+    return std::move(v.v);
 }
 
 double signe(double x)
@@ -521,6 +522,16 @@ Value appel(const Node *n, const Env &env)
         }
         return Value::vecteur(std::move(v));
     }
+    if (name == u"lissage") {
+        argc(2);
+        const auto y = argument_vecteur(evalue_noeud(args[0].get(), env), u"la grandeur"_s, name);
+        const auto n = evalue_noeud(args[1].get(), env);
+        if (!n.scalar || !std::isfinite(n.s) || n.s < 1 || std::fmod(n.s, 2.0) != 1.0)
+            throw EvalError{u"Le nombre de points doit être un entier impair positif."_s};
+        // Borner avant la conversion en entier, y compris pour les très grandes largeurs.
+        const auto rayon = static_cast<size_t>(std::min(n.s / 2, static_cast<double>(y.size())));
+        return Value::vecteur(stats::moyenne_glissante(y, rayon));
+    }
     if (name == u"deriv" || name == u"integ") {
         argc(2);
         const auto y = argument_vecteur(evalue_noeud(args[0].get(), env), u"la première grandeur"_s, name);
@@ -538,7 +549,7 @@ Value evalue_noeud(const Node *n, const Env &env)
     case Node::Var: {
         if (env) {
             if (auto v = env(n->name))
-                return *v;
+                return std::move(*v);
         }
         if (auto c = constante(n->name))
             return Value::nombre(*c);
@@ -598,7 +609,7 @@ static const QStringList &noms_fonctions()
         u"sin"_s, u"cos"_s, u"tan"_s, u"asin"_s, u"acos"_s, u"atan"_s, u"atan2"_s, u"sinh"_s, u"cosh"_s,
         u"tanh"_s, u"exp"_s, u"ln"_s, u"log"_s, u"log10"_s, u"sqrt"_s, u"sinc"_s, u"abs"_s, u"sign"_s,
         u"floor"_s, u"ceil"_s, u"round"_s, u"rad"_s, u"deg"_s, u"min"_s, u"max"_s, u"sum"_s, u"mean"_s,
-        u"std"_s, u"len"_s, u"deriv"_s, u"integ"_s, u"cumsum"_s, u"index"_s, u"pow"_s,
+        u"std"_s, u"len"_s, u"lissage"_s, u"deriv"_s, u"integ"_s, u"cumsum"_s, u"index"_s, u"pow"_s,
     };
     return names;
 }
@@ -738,6 +749,8 @@ const std::vector<FunctionHelp> &fonctions()
         {u"exp(x)", u"exponentielle"},
         {u"ln(x)", u"logarithme népérien"},
         {u"log(x)", u"logarithme décimal"},
+        {u"log10(x)", u"logarithme décimal, comme log(x)"},
+        {u"pow(x, n)", u"puissance x^n"},
         {u"sqrt(x)", u"racine carrée"},
         {u"sinc(x)", u"sinus cardinal sin(x)/x (vaut 1 en 0)"},
         {u"abs(x)", u"valeur absolue"},
@@ -753,6 +766,7 @@ const std::vector<FunctionHelp> &fonctions()
         {u"mean(x)", u"moyenne des valeurs"},
         {u"std(x)", u"écart-type (division par n)"},
         {u"len(x)", u"nombre de valeurs"},
+        {u"lissage(y, n)", u"moyenne glissante centrée sur n points (n impair)"},
         {u"deriv(y, x)", u"dérivée dy/dx (différences centrées, pas variable accepté)"},
         {u"integ(y, x)", u"primitive de y nulle au premier point (trapèzes)"},
         {u"cumsum(x)", u"somme cumulée"},

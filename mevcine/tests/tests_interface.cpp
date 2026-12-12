@@ -22,6 +22,7 @@
 #include "outils.h"
 #include "chemins.h"
 #include "prefs.h"
+#include "tests/verifie_presentation.h"
 
 #include <algorithm>
 
@@ -64,6 +65,7 @@
 #include <memory>
 #include <stdexcept>
 #include <thread>
+#include <vector>
 
 #ifdef Q_OS_LINUX
 #include <sys/prctl.h>
@@ -268,7 +270,8 @@ bool affiche(App &app, const QString &texte)
 class TestsInterface : public QObject {
     Q_OBJECT
 
-    std::unique_ptr<QTemporaryDir> m_conf;
+    // Plusieurs fenêtres peuvent garder un verrou sur leur propre copie de secours.
+    std::vector<QTemporaryDir> m_configurations;
     std::unique_ptr<QTemporaryDir> m_temp;
 
     /// Une configuration jetable, propre au test, pour ne pas toucher à celle de l'utilisateur.
@@ -276,8 +279,8 @@ class TestsInterface : public QObject {
     /// une configuration neuve, avec le mode déjà choisi (simplifié), sauf pour un premier démarrage
     void configuration(std::optional<Langue> langue, bool premier_demarrage = false)
     {
-        m_conf = std::make_unique<QTemporaryDir>();
-        qputenv("MEVCINE_CONF", m_conf->path().toLocal8Bit());
+        auto &dossier = m_configurations.emplace_back();
+        qputenv("MEVCINE_CONF", dossier.path().toLocal8Bit());
         ecrit_texte(prefs::fichier_conf(),
                     u"[DEFAULT]\nversion = mevcine 1.0\nlangue = %1\n%2"_s.arg(i18n::code(langue.value_or(Langue::Francais)),
                                                                                 premier_demarrage ? QString() : u"mode = simplifie\n"_s));
@@ -613,6 +616,11 @@ private slots:
     void init()
     {
         i18n::choisit(Langue::Francais);
+    }
+
+    void cleanup()
+    {
+        m_configurations.clear();
     }
 
     void export_image_ecrit_par_fragments_et_preserve_original()
@@ -1024,6 +1032,15 @@ private slots:
         QVERIFY(clique(a, u"Suivant"_s));
         QCOMPARE(a.guide.etape, Etape::Pointage);
         QCOMPARE(a.etat, Etat::Pointage);
+        QVERIFY(clique(a, u"Vidéo au ralenti ?"_s));
+        auto *cadence = qobject_cast<QLineEdit *>(a.focusWidget());
+        QVERIFY(cadence && cadence->isVisible());
+        const QString avant = a.saisie_cadence;
+        QTest::keyClicks(cadence, "240");
+        QCOMPARE(a.saisie_cadence, u"240"_s);
+        efface(cadence);
+        tape(cadence, avant);
+        QVERIFY(clique(a, u"Vidéo au ralenti ?"_s));
         QVERIFY(!bouton(a, u"Terminer le pointage"_s));
         QVERIFY(!a.etape_accessible(Etape::Export));
         // Un projet étalonné peut reprendre avant son tout premier point.
@@ -2904,6 +2921,12 @@ private slots:
         auto app = fenetre({}, Mode::Expert);
         QMenu *menu = app->m_menu_mode;
         QAction *expert = app->m_mode_expert;
+#ifdef Q_OS_WIN
+        // Hors écran, « Sans Serif » change le rendu de toute la ligne en présence de ✓.
+        // Reproduire la police du menu natif pour comparer les pixels du libellé.
+        if (QGuiApplication::platformName() == u"offscreen")
+            menu->setFont(QFont(u"Segoe UI"_s, 9));
+#endif
         expert->setShortcut(QKeySequence(u"Ctrl+E"_s));
         menu->popup(app->menuBar()->mapToGlobal(QPoint(0, app->menuBar()->height())));
         menu->setActiveAction(expert);
@@ -2923,6 +2946,14 @@ private slots:
         QCOMPARE(cochee.copy(0, 0, gauche, libre.height()), libre.copy(0, 0, gauche, libre.height()));
         const QRect clavier(libre.width() - droite, 0, droite, libre.height());
         QCOMPARE(cochee.copy(clavier), libre.copy(clavier));
+    }
+
+    void mode_presentation()
+    {
+        auto app = fenetre(outils::mire(28), Mode::Expert);
+        const int image = app->index;
+        verifie_presentation(*app, u"MeVCine"_s);
+        QCOMPARE(app->index, image);
     }
 
     /// Le bouton du drapeau change la langue de l'interface aussitôt, et la retient dans la
@@ -2961,10 +2992,11 @@ private slots:
         const QSize titre_suite = style->sizeFromContents(QStyle::CT_MenuBarItem, &option, QSize(40, 18), a.menuBar());
         QCOMPARE(titre_suite.height(), qRound(titre_base.height() * 1.1));
         QVERIFY(titre_suite.width() > titre_base.width());
-        QMenuBar nue;
-        nue.setNativeMenuBar(false);
-        nue.addMenu(u"Fichier"_s);
-        QCOMPARE(a.menuBar()->height(), nue.sizeHint().height());
+        // Même parent et même largeur, sans les boutons du coin.
+        QMainWindow temoin;
+        temoin.menuBar()->setNativeMenuBar(false);
+        temoin.menuBar()->addMenu(u"Fichier"_s);
+        QCOMPARE(a.menuBar()->height(), temoin.menuBar()->heightForWidth(a.menuBar()->width()));
         QCOMPARE(soleil->toolTip(), u"Thème clair. Cliquer pour passer au thème sombre."_s);
         QCOMPARE(drapeau->toolTip(), u"Langue : français. Cliquer pour passer en anglais (English)."_s);
         // les menus : pas de menu Langue ni Thème, pas d'émoji dans leurs titres, police de l'interface

@@ -9,6 +9,10 @@
 
 namespace stats {
 
+/// Moyenne centrée sur la mesure et ses voisins (au plus « rayon » de chaque côté).
+/// Les lignes vides restent vides et ne comptent pas dans la moyenne.
+std::vector<double> moyenne_glissante(const std::vector<double> &mesures, size_t rayon);
+
 /// Écart-type des mesures finies. Le diviseur vaut n pour la population et n − 1 pour un échantillon.
 double ecart_type(const std::vector<double> &mesures, size_t degresRetires);
 

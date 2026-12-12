@@ -56,8 +56,10 @@ These commands open both images and <code>.mevpix</code> sessions.</p>
 <details id="formats">
   <summary>Image formats available on this computer</summary>
   <p class="formats">{{formats}}</p>
-  <p>This list comes from the image readers installed with Qt. Support for HEIC and HEIF depends
-  on those readers. MeVPix applies the orientation recorded in the photo.</p>
+  <p>This list comes from the image readers installed with Qt. The Windows and AppImage versions
+  and the .deb package read HEIC photos from phones. With the Fedora .rpm package, the HEVC decoder
+  from RPM Fusion (<code>libheif-freeworld</code>) is also needed.
+  MeVPix applies the orientation recorded in the photo.</p>
 </details>
 <p>Click any screenshot to open it at its original size.</p>
 <figure>
@@ -109,7 +111,7 @@ and results for the selected tool. Its lines appear on the image. Switching tool
 the lines drawn with the other tools.</p>
 <div class="menus">
 <figure>
-  <a href="menu-fichier-en.png"><img src="menu-fichier-en.png" width="258" height="127" loading="lazy" alt="File menu with Open, Save session, Save session as, Annotated image and Quit."></a>
+  <a href="menu-fichier-en.png"><img src="menu-fichier-en.png" width="315" height="154" loading="lazy" alt="File menu with Open, Save session, Save session as, Annotated image, Presentation mode and Quit."></a>
   <figcaption>File contains the commands for opening files, saving sessions and exporting an image.</figcaption>
 </figure>
 <figure>
@@ -341,6 +343,7 @@ session to edit the lines later.</p>
     <tr><td>Pan the image</td><td>Click an arrow beside the magnifiers or drag with the right or middle mouse button</td></tr>
     <tr><td>Move a cursor by one sample</td><td>On the graph, <kbd>A</kbd> or <kbd>B</kbd>, then <kbd>←</kbd> or <kbd>→</kbd></td></tr>
     <tr><td>Navigate the graph</td><td>Wheel to zoom, <kbd>Shift</kbd>+wheel to pan, double-click to restore the full graph</td></tr>
+    <tr><td>Present a session</td><td>Choose <strong>File › Presentation mode</strong> or press <kbd>Ctrl</kbd>+<kbd>F11</kbd>. The window fills the screen and text grows by 20% if space permits. Adjust the text size with <kbd>Ctrl</kbd>+<kbd>+</kbd> or <kbd>Ctrl</kbd>+<kbd>−</kbd>. Press <kbd>Ctrl</kbd>+<kbd>F11</kbd> again to restore the previous window and text size.</td></tr>
     <tr><td>Resize text and buttons</td><td><kbd>Ctrl</kbd>+<kbd>+</kbd> or <kbd>Ctrl</kbd>+<kbd>−</kbd>. <kbd>Ctrl</kbd>+<kbd>0</kbd> restores normal size</td></tr>
     <tr><td>Open this guide</td><td><kbd>F1</kbd> or Help › User guide…</td></tr>
   </tbody>

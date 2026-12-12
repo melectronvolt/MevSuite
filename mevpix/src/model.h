@@ -2,6 +2,8 @@
 
 #pragma once
 
+#include "ecriture_nombres.h"
+
 #include <QPointF>
 #include <QString>
 
@@ -68,8 +70,6 @@ QString texte_nombre(double v, int sig, QChar dec);
 int decimales_significatives(double v, int sig);
 /// Formate un nombre avec un nombre fixe de décimales et le séparateur décimal `dec`.
 QString texte_decimal(double v, int decimals, QChar dec);
-/// Écriture la plus courte qui redonne exactement `v`, sans exposant (« 0.1 », « 2 », « 0.0000012 »).
-QString plus_court(double v);
 /// Remplace le point décimal par `dec` (virgule en français).
 QString avec_separateur_decimal(QString s, QChar dec);
 /// Longueur affichée à l'élève : en unité étalonnée, ou en pixels à défaut.

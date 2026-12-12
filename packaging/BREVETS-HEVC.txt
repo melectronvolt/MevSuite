@@ -1,0 +1,20 @@
+Photos HEIC et brevets du HEVC
+
+MeVPix lit les photos HEIC des téléphones avec libheif et le décodeur libde265, des logiciels
+libres distribués sous licence LGPL-3.0-or-later (textes dans ce dossier). Ces licences sont
+gratuites.
+
+La compression HEVC (H.265) utilisée dans les photos HEIC peut être couverte par des brevets dans
+certains pays. Ces brevets sont distincts des licences des logiciels : ni l'auteur de MeVPix ni les
+auteurs de libheif et de libde265 n'accordent de licence de brevet. Selon le pays et l'usage, une
+licence peut être exigée par les détenteurs de ces brevets.
+
+HEIC photos and HEVC patents
+
+MeVPix reads phone HEIC photos with libheif and the libde265 decoder, free software released under
+LGPL-3.0-or-later (texts in this folder). These licences are free of charge.
+
+The HEVC (H.265) compression used in HEIC photos may be covered by patents in some countries. These
+patents are separate from the software licences: neither the author of MeVPix nor the authors of
+libheif and libde265 grant any patent licence. Depending on the country and use, a licence may be
+required by the patent holders.

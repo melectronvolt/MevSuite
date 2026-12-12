@@ -100,6 +100,18 @@ void montre_licence_police(QWidget *parent)
 
 namespace about {
 
+static QString message_erreur(const QString &message, const QString &chemin)
+{
+    QString texte = u"MeVReg a rencontré une erreur imprévue et doit se fermer.\n\n%1\n\n"_s.arg(message);
+    texte += chemin.isEmpty() ? u"Les détails n'ont pas pu être enregistrés."_s : u"Les détails ont été enregistrés dans :\n%1"_s.arg(chemin);
+    return texte;
+}
+
+journal::Logiciel journal_erreurs()
+{
+    return {NAME, VERSION, message_erreur};
+}
+
 QIcon icone()
 {
     return QIcon(u":/icons/mevreg.svg"_s);

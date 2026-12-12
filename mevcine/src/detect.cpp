@@ -382,6 +382,12 @@ void Piste::enregistre(Observation o, double date)
 
 std::optional<QPoint> localise_motif(const QImage &motif, const QImage &image, std::optional<QPoint> coin, bool *douteux)
 {
+    // Écarter les dimensions impossibles avant de lire les pixels du motif.
+    if (motif.isNull() || motif.width() > image.width() || motif.height() > image.height()) {
+        if (douteux)
+            *douteux = false;
+        return std::nullopt;
+    }
     Image trame(image);
     const Observation o = Piste(motif, coin, 0).recherche(trame, 1);
     if (douteux)

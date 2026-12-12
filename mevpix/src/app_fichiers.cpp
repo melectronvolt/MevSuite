@@ -8,7 +8,7 @@
 #include "fichier_seance.h"
 #include "plot.h"
 #include "projet.h"
-#include "savefile.h"
+#include "ecriture_fichier.h"
 
 #include <QApplication>
 #include <QCheckBox>

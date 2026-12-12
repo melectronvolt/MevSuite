@@ -589,7 +589,7 @@ void MainWindow::resizeEvent(QResizeEvent *event)
     rafraichit_infos_etat();
     if (m_dropOverlay->isVisible())
         m_dropOverlay->setGeometry(rect());
-    if (std::clamp(m_uiZoomWanted, UI_ZOOM_MIN, agrandissement_max()) != m_uiZoom)
+    if (m_presentation.zoom_affiche(m_uiZoomWanted, agrandissement_max()) != m_uiZoom)
         applique_agrandissement();
     reglages_modifies();
 }
@@ -598,7 +598,7 @@ void MainWindow::changeEvent(QEvent *event)
 {
     QMainWindow::changeEvent(event);
     if (event->type() == QEvent::WindowStateChange) {
-        m_maximized = isMaximized();
+        m_maximized = m_presentation.maximisee_hors_presentation();
         // Agrandissement signalé après le redimensionnement : la taille notée est celle de l'écran.
         if ((isMaximized() || isFullScreen()) && m_windowSize == size())
             m_windowSize = m_previousWindowSize;

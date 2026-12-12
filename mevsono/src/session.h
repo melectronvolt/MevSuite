@@ -143,8 +143,8 @@ QString infos_son(const Tr &tr, const audio::Audio &audio);
 /// à la fondamentale (rang 1), même si elle n'a pas de pic.
 QString texte_tableau_harmoniques(const Tr &tr, std::span<const dsp::Harmonic> harmonics);
 /// Spectre (fréquence, amplitude, amplitude en dB) au format CSV.
-QString csv_spectre(const Tr &tr, const dsp::Spectrum &sp, size_t first = 0, size_t count = std::dynamic_extent);
-/// Échantillons de l'extrait (instant, valeur) au format CSV ; `start` : indice du premier.
-QString csv_extrait(const Tr &tr, std::span<const float> samples, size_t start, double rate, bool entete = true);
+QString csv_spectre(const Tr &langue, const dsp::Spectrum &spectre, size_t debut = 0, size_t nombre = std::dynamic_extent);
+/// Échantillons de l'extrait (instant, valeur) au format CSV ; `debut` indique l’indice du premier.
+QString csv_extrait(const Tr &langue, std::span<const float> echantillons, size_t debut, double cadence, bool entete = true);
 /// Ajoute `.csv` à un nom saisi sans extension, sauf si cela écraserait un fichier existant.
 QString avec_extension_csv(const QString &path);

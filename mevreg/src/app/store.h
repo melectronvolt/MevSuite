@@ -166,8 +166,10 @@ private:
         Seance recompose(const Seance &voisin) &&;
 
         Seance document;
-        // Grandes séries de même taille : seules les cases qui diffèrent de l'étape voisine.
+        // Pour une petite correction, garder les anciennes valeurs des cases touchées.
         std::map<QId, std::vector<std::pair<size_t, double>>> cellules;
+        // Une grande colonne calculée peut être retrouvée à partir de sa formule.
+        bool formulesARecalculer = false;
     };
     std::vector<Etape> m_undo, m_redo;
     Seance m_snapshot;

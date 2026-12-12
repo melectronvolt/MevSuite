@@ -1,5 +1,6 @@
 #include "format.h"
 
+#include "ecriture_nombres.h"
 #include "i18n.h"
 
 #include <QStringList>
@@ -89,7 +90,9 @@ std::optional<double> lit_nombre(QString s)
 
 QString texte_significatif(double v, int p)
 {
-    return QString::fromStdString(std::format("{:.{}g}", v, std::max(p, 1)));
+    QString texte;
+    ajoute_significatif(texte, v, p);
+    return texte;
 }
 
 std::optional<double> lit_reel(const QString &saisie)

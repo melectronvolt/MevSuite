@@ -1029,7 +1029,13 @@ void App::change_agrandissement(double a)
 {
     if (!std::isfinite(a))
         a = 1.0;
-    m_agrandissement_voulu = std::clamp(a, AGRANDISSEMENT_MIN, AGRANDISSEMENT_MAX);
+    a = std::clamp(a, AGRANDISSEMENT_MIN, AGRANDISSEMENT_MAX);
+    if (m_presentation.isChecked()) {
+        m_presentation.regle_zoom(a);
+        applique_agrandissement();
+        return;
+    }
+    m_agrandissement_voulu = a;
     // retenu dans la configuration du poste, s'il a changé : la valeur demandée, et non celle que
     // permet la fenêtre en ce moment
     const QString texte = QString::number(m_agrandissement_voulu, 'g', 3);
@@ -1042,14 +1048,9 @@ void App::change_agrandissement(double a)
 
 void App::applique_agrandissement()
 {
-    m_agrandissement = std::clamp(m_agrandissement_voulu, AGRANDISSEMENT_MIN, std::max(agrandissement_max(), AGRANDISSEMENT_MIN));
+    m_agrandissement = m_presentation.zoom_affiche(m_agrandissement_voulu, agrandissement_max());
     // la police de toute l'application : les widgets qui ont la leur (accueil) la reçoivent ensuite
-    const QFont &base = police_systeme();
-    QFont police = base;
-    if (base.pointSizeF() > 0.0)
-        police.setPointSizeF(base.pointSizeF() * m_agrandissement);
-    else
-        police.setPixelSize(std::max(1, static_cast<int>(std::lround(base.pixelSize() * m_agrandissement))));
+    const QFont police = mevsuite::police_interface(police_systeme(), m_agrandissement);
     if (QApplication::font() != police)
         QApplication::setFont(police);
     dessin::reapplique_polices(this);
@@ -1120,6 +1121,9 @@ void App::construit_menus()
     m_copier = action(m_menu_fichier, commande(Copier), [this] { copie_python(); });
     m_copier->setShortcut(QKeySequence::Copy);
     m_csv = action(m_menu_fichier, commande(ExporterCsv), [this] { exporte_csv(); });
+    m_menu_fichier->addSeparator();
+    m_menu_fichier->addAction(&m_presentation);
+    connect(&m_presentation, &QAction::toggled, this, &App::applique_agrandissement);
     m_menu_fichier->addSeparator();
     m_quitter = action(m_menu_fichier, commande(Quitter), [this] { close(); });
     m_quitter->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_Q));
@@ -1328,16 +1332,10 @@ void App::construit_raccourcis()
         raccourci(QKeySequence(Qt::Key_Left), [this] { touche_image(-1); }),
         raccourci(QKeySequence(Qt::Key_PageUp), [this] { touche_image(-1); }),
     };
-    // Ctrl + / Ctrl − / Ctrl 0 : l'agrandissement de l'interface, de 50 à 300 %
-    // agrandir : pas sous l'agrandissement voulu (celui affiché, borné par une fenêtre étroite, peut
-    // être plus petit ; le retenu ne doit pas baisser)
-    const auto plus = [this] {
-        change_agrandissement(std::max(m_agrandissement_voulu, std::round(m_agrandissement * 10.0 + 1.0) / 10.0));
-    };
-    m_raccourcis_image << raccourci(QKeySequence::ZoomIn, plus) << raccourci(QKeySequence(Qt::CTRL | Qt::Key_Equal), plus)
-                       << raccourci(QKeySequence::ZoomOut,
-                                    [this] { change_agrandissement(std::round(m_agrandissement * 10.0 - 1.0) / 10.0); })
-                       << raccourci(QKeySequence(Qt::CTRL | Qt::Key_0), [this] { change_agrandissement(1.0); });
+    m_raccourcis_image += m_presentation.installe_raccourcis_zoom([this](mevsuite::CommandeZoom commande) {
+        change_agrandissement(m_presentation.prochain_zoom(commande, m_agrandissement, m_agrandissement_voulu));
+        rafraichit();
+    });
 }
 
 void App::echap()
@@ -1351,6 +1349,8 @@ void App::echap()
         annule_refait();
     else if (choix_origine && mode == Mode::Expert)
         choix_origine = false;
+    else
+        m_presentation.setChecked(false);
 }
 
 void App::touche_image(int pas)
@@ -1365,6 +1365,7 @@ void App::maj_menus()
     const bool disponible = video && (etat == Etat::Preparation || etat == Etat::Pointage);
     const bool a_des_donnees = pointage.a_des_pointages();
     m_menu_fichier->setTitle(trad("Fichier"));
+    m_presentation.traduit(i18n::langue() == Langue::Anglais);
     m_ouvrir->setText(trad("Ouvrir une vidéo…"));
     m_ouvrir_projet->setText(trad("Ouvrir un projet…"));
     m_recuperer->setText(trad("Récupérer le travail précédent…"));
@@ -1574,7 +1575,7 @@ void App::closeEvent(QCloseEvent *event)
         ecrit_dimensions_conf();
         if (m_taille_normale.isValid())
             config.definit(u"taille_fenetre"_s, u"(%1,%2)"_s.arg(m_taille_normale.width()).arg(m_taille_normale.height()));
-        config.definit(u"fenetre_maximisee"_s, isMaximized() ? u"True"_s : u"False"_s);
+        config.definit(u"fenetre_maximisee"_s, m_presentation.maximisee_hors_presentation() ? u"True"_s : u"False"_s);
         prefs::sauve(config);
         event->accept();
         return;
@@ -1630,8 +1631,7 @@ void App::resizeEvent(QResizeEvent *event)
     m_depot->setGeometry(rect());
     // Fenêtre rétrécie : l'agrandissement reste dans ses bornes ; élargie : il revient vers celui qui
     // est demandé
-    if (std::clamp(m_agrandissement_voulu, AGRANDISSEMENT_MIN, std::max(agrandissement_max(), AGRANDISSEMENT_MIN))
-        != m_agrandissement)
+    if (m_presentation.zoom_affiche(m_agrandissement_voulu, agrandissement_max()) != m_agrandissement)
         applique_agrandissement();
     else if (m_info_video && video)
         maj_barre_etat();

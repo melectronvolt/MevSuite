@@ -1,6 +1,5 @@
 #include "about.h"
 #include "app.h"
-#include "crash.h"
 #include "i18n.h"
 #include "settings.h"
 #include "theme.h"
@@ -12,6 +11,7 @@
 #include <QFileInfo>
 #include <QFontDatabase>
 #include <QIcon>
+#include <QImageReader>
 #include <QImageWriter>
 #include <QPainter>
 #include <QScreen>
@@ -36,8 +36,10 @@ void charge_police_emoji_appimage()
 #endif
 }
 
-/// Vérifie les greffons du paquet avec deux bandes de couleur créées pour cet essai.
-bool verifie_formats()
+/// Vérifie les greffons du paquet avec deux bandes de couleur, rouge en haut et bleue en bas, créées
+/// pour cet essai ou enregistrées dans la photo HEIC de contrôle. `heicExige` : le paquet doit lire
+/// les photos HEIC des téléphones (version Windows).
+bool verifie_formats(bool heicExige)
 {
     QTemporaryDir dir;
     if (!dir.isValid())
@@ -70,6 +72,15 @@ bool verifie_formats()
     const QString renomme = dir.filePath(u"renomme.heic"_s);
     if (!portrait.save(renomme, "PNG") || !relit(renomme))
         return false;
+
+    // Photo de téléphone : mosaïque de tuiles HEVC couchée, redressée par la propriété irot
+    // (tools/mire_heic.c).
+    if (heicExige || QImageReader::supportedImageFormats().contains("heic")) {
+        const auto photo = charge_image(u":/essais/mire.heic"_s);
+        if (!photo.image || photo.image->rgb.size() != QSize(64, 128) || photo.image->rgb.pixelColor(32, 16).red() <= 180
+            || photo.image->rgb.pixelColor(32, 112).blue() <= 180)
+            return false;
+    }
     for (const QByteArray &format : QImageWriter::supportedImageFormats()) {
         if (format == "heic" || format == "heif") {
             const QString path = dir.filePath(u"mire."_s + QString::fromLatin1(format));
@@ -85,7 +96,7 @@ int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
     if (app.arguments().contains(u"--selftest-formats"_s))
-        return verifie_formats() ? 0 : 1;
+        return verifie_formats(app.arguments().contains(u"--heic"_s)) ? 0 : 1;
     QApplication::setApplicationName(u"mevpix"_s);
     QApplication::setApplicationVersion(about::VERSION);
     // Identifiant de la fenêtre sous Wayland : icône et entrée de menu `mevpix.desktop`.
@@ -101,11 +112,12 @@ int main(int argc, char *argv[])
     // Avant la création des fenêtres, qui prennent la palette du thème.
     theme::choisit(settings.theme);
     const Lang lang = resout_langue(settings.lang);
+    const auto logiciel = about::journal_erreurs(lang);
     // Relancé après un plantage : la boîte de message seulement.
-    if (crash::montre_plantage(QApplication::arguments(), lang))
+    if (journal::montre_plantage(QApplication::arguments(), logiciel))
         return 0;
     // Journal des erreurs fatales et des plantages, à côté du fichier de réglages de l'utilisateur.
-    crash::installe(files.user.isEmpty() ? QString() : QFileInfo(files.user).dir().filePath(u"mevpix.log"_s), lang);
+    journal::installe(files.user.isEmpty() ? QString() : QFileInfo(files.user).dir().filePath(u"mevpix.log"_s), logiciel);
 
     // Image éventuellement passée en argument (« Ouvrir avec… » sous Windows).
     const QStringList args = QApplication::arguments();

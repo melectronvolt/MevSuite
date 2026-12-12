@@ -3,6 +3,7 @@
 #pragma once
 
 #include "i18n.h"
+#include "journal_erreurs.h"
 #include "presentation_demarrage.h"
 #include "settings.h"
 
@@ -19,6 +20,13 @@ inline const QString NAME = QStringLiteral("MeVPix");
 inline const QString AUTHOR = QStringLiteral("Rémi MEVAERE");
 inline const QString EMAIL = QStringLiteral("suite@sciences-physiques.net");
 inline const QString VERSION = QStringLiteral(MEVPIX_VERSION);
+
+/// Nom, version et message à afficher en cas d'erreur fatale.
+inline journal::Logiciel journal_erreurs(Lang langue)
+{
+    return {NAME, VERSION, textes(langue).fatalError};
+}
+
 
 /// Logo : un objet sur une grille de pixels, mesuré par un segment à poignées (comme dans le
 /// logiciel), au-dessus d'une règle graduée. `ink` : couleur du trait, adaptée au fond.

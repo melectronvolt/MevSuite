@@ -8,6 +8,7 @@
 #   MEVSUITE_LICENCES      fichiers de licence installés dans share/doc/<paquet>
 #   MEVSUITE_DEB_DEPENDS   paquets .deb nécessaires en plus des bibliothèques (greffons de Qt…)
 #   MEVSUITE_RPM_REQUIRES  de même pour le .rpm
+#   MEVSUITE_RPM_RECOMMENDS (facultatif) paquets recommandés par le .rpm, installés s'ils sont disponibles
 #
 # Les bibliothèques (Qt, Python…) sont ajoutées aux dépendances par dpkg-shlibdeps et rpmbuild.
 # Fabrication (packaging/paquet-linux.sh) :
@@ -64,6 +65,9 @@ set(CPACK_RPM_PACKAGE_LICENSE "${MEVSUITE_LICENCE}")
 set(CPACK_RPM_PACKAGE_GROUP "Applications/Engineering")
 set(CPACK_RPM_PACKAGE_URL "${CPACK_PACKAGE_HOMEPAGE_URL}")
 set(CPACK_RPM_PACKAGE_REQUIRES "${MEVSUITE_RPM_REQUIRES}, ${_mevsuite_emoji_rpm}")
+if(MEVSUITE_RPM_RECOMMENDS)
+    set(CPACK_RPM_PACKAGE_RECOMMENDS "${MEVSUITE_RPM_RECOMMENDS}")
+endif()
 # dossiers du système : à ne pas réclamer (conflit avec le paquet « filesystem »)
 set(CPACK_RPM_EXCLUDE_FROM_AUTO_FILELIST_ADDITION /usr/share/applications /usr/share/doc /usr/share/mime
     /usr/share/mime/packages ${_mevsuite_dossiers_icones})

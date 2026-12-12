@@ -2,7 +2,7 @@
 
 #include "ecriture_image.h"
 #include "projet.h"
-#include "savefile.h"
+#include "ecriture_fichier.h"
 
 #include <QCryptographicHash>
 #include <QDir>

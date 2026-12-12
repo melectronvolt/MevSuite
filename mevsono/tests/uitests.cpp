@@ -5,12 +5,12 @@
 #include "about.h"
 #include "audiodevices.h"
 #include "app.h"
-#include "crash.h"
 #include "settingsdialog.h"
 #include "signalplot.h"
 #include "signaux.h"
 #include "spectrumplot.h"
 #include "style.h"
+#include "tests/verifie_presentation.h"
 
 #include <QAbstractButton>
 #include <QAction>
@@ -37,7 +37,6 @@
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScopeGuard>
-#include <QShortcut>
 #include <QSignalSpy>
 #include <QSplitter>
 #include <QStackedWidget>
@@ -257,10 +256,11 @@ bool accueil_affiche(MainWindow &w)
 /// La barre de menus, une fois mise en page, a la hauteur d'une barre sans les boutons de droite.
 bool barre_menus_standard(MainWindow &w)
 {
-    QMenuBar plain;
-    plain.setNativeMenuBar(false);
-    plain.addMenu(u"Fichier"_s);
-    const int height = plain.sizeHint().height();
+    // Sous Windows, le style distingue une barre isolée de celle d'une fenêtre principale.
+    QMainWindow temoin;
+    temoin.menuBar()->setNativeMenuBar(false);
+    temoin.menuBar()->addMenu(u"Fichier"_s);
+    const int height = temoin.menuBar()->heightForWidth(w.menuBar()->width());
     return QTest::qWaitFor([&] { return w.menuBar()->height() == height; }, 1000);
 }
 
@@ -339,16 +339,6 @@ bool attend_lecture(MainWindow &w, const std::function<bool(const PlayState &)> 
     return false;
 }
 
-void appuie_espace(MainWindow &w)
-{
-    // raccourci de la fenêtre, comme la touche Espace hors d'un champ de saisie
-    for (QShortcut *shortcut : w.findChildren<QShortcut *>()) {
-        if (shortcut->key() == QKeySequence(Qt::Key_Space))
-            emit shortcut->activated();
-    }
-    QCoreApplication::processEvents();
-}
-
 } // namespace
 
 class UiTests : public QObject {
@@ -414,6 +404,14 @@ private slots:
         }
     }
 
+    void mode_presentation()
+    {
+        auto fenetre = banc_essai(Lang::Fr, false);
+        charge(*fenetre, 440);
+        verifie_presentation(*fenetre, u"MeVSono"_s);
+        QVERIFY(!accueil_affiche(*fenetre));
+    }
+
     void ecran_demarrage()
     {
         auto w = banc_essai(Lang::Fr, false);
@@ -451,6 +449,7 @@ private slots:
         // un son (fabriqué pour l'essai) : l'analyse remplace l'accueil
         charge(*w, 440);
         QVERIFY(!accueil_affiche(*w));
+        QCOMPARE(w->focusWidget(), w->graphique_signal());
         QVERIFY(action(*w, u"Tout voir"_s)->isEnabled());
         QVERIFY(affiche_partie(w.get(), u"signal-440.wav · 44,1 kHz"_s));
         // deux onglets sur toute la largeur ; d'abord la mesure de la période, sans spectre
@@ -479,6 +478,25 @@ private slots:
         QVERIFY(!panelButtons().contains(u"Réglages…"_s));
         // au clavier : Ctrl + Tab passe d'une activité à l'autre, et l'onglet reçoit le focus par Tab
         QCOMPARE(tabs->focusPolicy(), Qt::TabFocus);
+        auto *ouvrir = action(*w, u"Ouvrir un son…"_s);
+        auto *toutVoir = action(*w, u"Tout voir"_s);
+        QToolButton *premier = nullptr, *suivant = nullptr;
+        for (auto *b : side->findChildren<QToolButton *>()) {
+            if (b->defaultAction() == ouvrir) premier = b;
+            if (b->defaultAction() == toutVoir) suivant = b;
+        }
+        QVERIFY(premier && suivant);
+        premier->setFocus();
+        QTest::keyClick(premier, Qt::Key_Tab);
+        QCOMPARE(w->focusWidget(), suivant);
+        QSignalSpy activation(toutVoir, &QAction::triggered);
+        QTest::keyClick(suivant, Qt::Key_Space);
+        QCOMPARE(activation.count(), 1);
+        for (const auto &nom : {u"play"_s, u"pause"_s, u"stop"_s}) {
+            auto *commande = side->findChild<QToolButton *>(nom);
+            QVERIFY(commande);
+            QCOMPARE(commande->focusPolicy(), Qt::TabFocus);
+        }
         QTest::keyClick(w.get(), Qt::Key_Tab, Qt::ControlModifier);
         QCOMPARE(tabs->currentIndex(), 1);
         QTest::keyClick(w.get(), Qt::Key_Tab, Qt::ControlModifier);
@@ -1528,9 +1546,10 @@ private slots:
             p = lecture(*w);
             QVERIFY(!p.playing && !p.paused && !p.t);
             // Espace : lecture, puis pause
-            appuie_espace(*w);
+            w->graphique_signal()->setFocus();
+            QTest::keyClick(w->focusWidget(), Qt::Key_Space);
             QVERIFY(lecture(*w).playing);
-            appuie_espace(*w);
+            QTest::keyClick(w->focusWidget(), Qt::Key_Space);
             QVERIFY(lecture(*w).paused);
         }
 
@@ -1596,7 +1615,7 @@ private slots:
     void journal_plantage()
     {
         if (const QString log = qEnvironmentVariable("MEVSUITE_ESSAI_PLANTAGE"); !log.isEmpty()) {
-            crash::installe(log, Lang::Fr, false);
+            journal::installe(log, about::journal_erreurs(Lang::Fr), false);
             plante_maintenant();
         }
         QTemporaryDir dir;
@@ -1626,7 +1645,7 @@ private slots:
     void journal_exception_non_rattrapee()
     {
         if (const QString log = qEnvironmentVariable("MEVSUITE_ESSAI_EXCEPTION"); !log.isEmpty()) {
-            crash::installe(log, Lang::Fr, false);
+            journal::installe(log, about::journal_erreurs(Lang::Fr), false);
             exception_dans_un_fil();
         }
         QTemporaryDir dir;

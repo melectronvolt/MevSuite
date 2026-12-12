@@ -173,11 +173,12 @@ et `periodicite.cpp` contient son calcul.
 | Un texte français ou anglais | [i18n.cpp](src/i18n.cpp) contient les deux traductions. [i18n.h](src/i18n.h) donne le nom de chaque texte. |
 | L’unité, le nombre de décimales ou la virgule | [format.cpp](src/format.cpp) met les valeurs en forme pour l’écran et les exports. |
 | L’accueil, les panneaux ou les boutons d’écoute | [espace_travail.cpp](src/espace_travail.cpp) construit ces widgets et règle leur disposition. [app.cpp](src/app.cpp) coordonne les changements de son, d’onglet et de mode. |
+| Le zoom du vidéoprojecteur | [mode_presentation.cpp](../commun/mode_presentation.cpp) choisit le zoom. [apparence.cpp](src/apparence.cpp) le transmet au signal et au spectre. [Suivre Ctrl+F11](../LIRE_LE_CODE.md) |
 | Un menu, un raccourci ou une action | [menus.cpp](src/menus.cpp) définit les commandes, les touches associées et les fonctions appelées. |
 | Une ligne du panneau ou du tableau | [panneaumesures.cpp](src/panneaumesures.cpp). Les méthodes `construit_…` créent les contrôles. Les méthodes `affiche_…` actualisent les valeurs. |
 | Les axes, le zoom ou les curseurs | [plot.cpp](src/plot.cpp) pour les gestes communs, [signalplot.cpp](src/signalplot.cpp) pour la courbe temporelle et [spectrumplot.cpp](src/spectrumplot.cpp) pour le spectre. |
 | La lecture, le microphone ou les périphériques | [player.cpp](src/player.cpp) pilote l’écoute, [recording.cpp](src/recording.cpp) pilote une prise, [audiodevices.cpp](src/audiodevices.cpp) suit les entrées et les sorties disponibles. |
-| Les colonnes d’un CSV ou sa sauvegarde | [session.cpp](src/session.cpp) produit les lignes. [exports.cpp](src/exports.cpp) les écrit par blocs dans un fichier provisoire. Le remplacement du fichier choisi se fait après la dernière ligne. |
+| Les colonnes d’un CSV ou sa sauvegarde | [session.cpp](src/session.cpp) produit les lignes. Pour un extrait, [ajoute_decimal](../commun/ecriture_nombres.cpp) écrit le temps et le signal avec six décimales. [exports.cpp](src/exports.cpp) les écrit par blocs dans un fichier provisoire. Le remplacement du fichier choisi se fait après la dernière ligne. |
 | Un réglage qui doit rester d’une séance à l’autre | [settings.h](src/settings.h) donne les valeurs par défaut. [settings.cpp](src/settings.cpp) lit et écrit le fichier INI. [settingsdialog.cpp](src/settingsdialog.cpp) présente le réglage. |
 | La notice accessible par F1 | [fr.html](assets/help/fr.html) et [en.html](assets/help/en.html) contiennent les pages embarquées. Les sept WAV proviennent de `exemples/`. [help.cpp](src/help.cpp) adapte leurs liens lors de la copie dans le cache personnel. Le [README](README.md#compilation) donne les commandes pour refaire les captures. |
 

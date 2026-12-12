@@ -74,25 +74,6 @@ bool Etalonnage::correspond(const Etalonnage &other) const
         && longueurReelle == other.longueurReelle && unite == other.unite;
 }
 
-namespace {
-
-/// Écriture en virgule fixe, correctement arrondie.
-QString virgule_fixe(double v, int decimals)
-{
-    std::array<char, 1024> buf;
-    const auto [end, ec] = std::to_chars(buf.data(), buf.data() + buf.size(), v, std::chars_format::fixed, decimals);
-    return ec == std::errc() ? QString::fromLatin1(buf.data(), end - buf.data()) : u"0"_s;
-}
-
-} // namespace
-
-QString plus_court(double v)
-{
-    std::array<char, 1024> buf;
-    const auto [end, ec] = std::to_chars(buf.data(), buf.data() + buf.size(), v, std::chars_format::fixed);
-    return ec == std::errc() ? QString::fromLatin1(buf.data(), end - buf.data()) : u"0"_s;
-}
-
 bool notation_scientifique(double valeur)
 {
     const double module = std::abs(valeur);

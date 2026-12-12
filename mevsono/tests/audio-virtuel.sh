@@ -5,7 +5,7 @@ set -eu
 : "${1:?chemin de mevsono_uitests}"
 if [[ $1 != --session ]]; then
     runtime=$(mktemp -d)
-    trap 'rm -rf "$runtime"' EXIT
+    trap 'rm -rf "${runtime:?}"' EXIT
     cat > "$runtime/bus.conf" <<'BUS'
 <busconfig>
   <type>session</type><listen>unix:tmpdir=/tmp</listen>
@@ -26,7 +26,7 @@ wp=$!
 pipewire-pulse >"$XDG_RUNTIME_DIR/pulse.log" 2>&1 &
 pulse=$!
 trap 'kill "$pulse" "$wp" "$pw" 2>/dev/null || true; wait || true' EXIT
-for i in {1..50}; do pactl info >/dev/null 2>&1 && break; sleep .1; done
+for _ in {1..50}; do pactl info >/dev/null 2>&1 && break; sleep .1; done
 pactl load-module module-null-sink sink_name=sono_tp sink_properties=device.description=MeVSonoOutput
 pactl load-module module-remap-source master=sono_tp.monitor source_name=sono_mic source_properties=device.description=USB-Mic
 pactl set-default-source sono_mic
