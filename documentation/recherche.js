@@ -4,7 +4,8 @@ const rubriques = document.querySelectorAll("#rubriques section");
 const compteur = document.querySelector("#nombre");
 
 function normaliser(texte) {
-    return texte.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const sansAccents = texte.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    return sansAccents.replace(/[-’'+]/g, " ");
 }
 
 function filtrer() {
@@ -14,7 +15,9 @@ function filtrer() {
         const titre = rubrique.querySelector("h2").textContent;
         let visibles = 0;
         for (const ligne of rubrique.querySelectorAll("li")) {
-            const texte = normaliser(titre + " " + ligne.textContent);
+            // Le vocabulaire du TP peut différer du nom de la commande (étalonnage, étalonner).
+            const motsCles = ligne.dataset.mots || "";
+            const texte = normaliser([titre, ligne.textContent, motsCles].join(" "));
             ligne.hidden = !mots.every(mot => texte.includes(mot));
             if (!ligne.hidden) visibles++;
         }
