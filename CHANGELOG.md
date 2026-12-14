@@ -2,10 +2,12 @@
 
 Les changements visibles des logiciels de MevSuite, du plus récent au plus ancien.
 
-## Non publié
+## [0.6.1] — 2026-12-14
 
 ### MeVCine
 
+- Cette mise à jour de la suite intègre le lecteur vidéo de MeVCine 0.6.0. Il décode les images à la
+  demande avec les bibliothèques FFmpeg et tient compte des dates des vidéos à cadence variable.
 - « Tout recommencer » conserve par défaut l’étalon, sa longueur, son unité, l’origine et le sens des axes.
   Décochez « Conserver l’étalon et le repère » pour les redéfinir.
 - Le suivi automatique contrôle les déplacements en tenant compte des dates des images. Il signale les
