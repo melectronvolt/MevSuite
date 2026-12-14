@@ -2,6 +2,16 @@
 
 Les changements visibles des logiciels de MevSuite, du plus récent au plus ancien.
 
+## [0.6.3] — 2026-12-14
+
+### MeVCine
+
+- Dans le tableau de pointage, cliquez sur le numéro, la date ou une coordonnée pour afficher
+  l’image correspondante. Elle reste affichée quand la souris quitte le tableau.
+- Un double-clic dans ce tableau fait la même chose que le bouton Rec. Il permet de refaire toute
+  la ligne. Après la correction ou l’annulation par Échap, la vidéo revient à l’image de départ.
+- Dans l’onglet Coordonnées, un double-clic sur x ou y permet toujours de corriger un seul objet.
+
 ## [0.6.2] — 2026-12-14
 
 ### MeVCine
