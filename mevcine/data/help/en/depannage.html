@@ -73,8 +73,8 @@
 <dl class="faq">
   <dt>The video does not open or probing takes more than two minutes.</dt>
   <dd>Copy the film to the workstation’s local disk, check that the transfer is complete and try playing its beginning and end. Probing can fail because of the recording, the storage device or the decoder.</dd>
-  <dt>The message mentions FFprobe or FFmpeg.</dt>
-  <dd>With the portable build, check for the <code>ffmpeg</code> folder supplied beside the program. With a Linux package, check that both tools are installed. See <a href="installer.html#linux">Installing on Linux</a>.</dd>
+  <dt>Windows reports a missing DLL or decoding fails.</dt>
+  <dd>Extract the entire ZIP into a new folder. The FFmpeg DLLs belong next to <code>mevcine.exe</code>. On Linux, check the system libraries or try the AppImage. See <a href="installer.html#linux">Installing on Linux</a>.</dd>
   <dt>The HEVC (H.265) video is recognised but cannot be decoded.</dt>
   <dd>Try the MeVCine distribution with bundled FFmpeg. If you convert a copy, give it a new name and note the original capture rate. For example, <code>ffmpeg -i video.mov -c:v libx264 -pix_fmt yuv420p -an copy.mp4</code> produces an H.264 copy. Check its frame times before taking measurements.</dd>
   <dt>The status bar reports “Unreadable frame 57”.</dt>

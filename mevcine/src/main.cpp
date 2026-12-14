@@ -21,6 +21,7 @@
 #include "erreurs.h"
 #include "i18n.h"
 #include "prefs.h"
+#include "video.h"
 
 #include <QApplication>
 #include <QFileInfo>
@@ -118,6 +119,23 @@ void charge_police_emoji_appimage()
 int main(int argc, char *argv[])
 {
     QApplication application(argc, argv);
+    // Essai des paquets avec exemples/chute_libre.mp4, sans écrire les préférences.
+    const auto arguments = QApplication::arguments();
+    if (arguments.size() == 3 && arguments[1] == u"--selftest-video") {
+        auto film = LecteurVideo::ouvre(arguments[2]);
+        if (!film) {
+            std::fprintf(stderr, "%s\n", qPrintable(film.error()));
+            return 1;
+        }
+        auto &v = **film;
+        if (v.info.nb_images != 41 || v.dimensions() != QSize(1080, 1600) || v.info.cadence_lecture != 60)
+            return 1;
+        for (int i : {1, 41, 12, 13}) {
+            if (!v.image(i))
+                return 1;
+        }
+        return 0;
+    }
     QApplication::setApplicationName(u"mevcine"_s);
     QApplication::setApplicationVersion(a_propos::VERSION);
     // identifiant de la fenêtre sous Wayland : icône et entrée de menu `mevcine.desktop`

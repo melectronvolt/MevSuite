@@ -1474,7 +1474,7 @@ msgstr ""
 msgid "La longueur doit être un nombre positif, non nul."
 msgstr ""
 
-#: src/main.cpp:39
+#: src/main.cpp:40
 msgid ""
 "Usage : mevcine [--simple | --expert] [-d (1-3) | --debug=(1-3)] [vidéo | projet]\n"
 "   lance MeVCine, pour l'étude cinématique de vidéos\n"
@@ -1484,7 +1484,7 @@ msgid ""
 "   argument facultatif : une vidéo, ou un projet (.mevcine)"
 msgstr ""
 
-#: src/main.cpp:95
+#: src/main.cpp:96
 msgid "Le débogage a pour verbosité {}"
 msgstr ""
 
@@ -1520,65 +1520,30 @@ msgstr ""
 msgid "Le projet contient plus de 20 objets."
 msgstr ""
 
-#: src/video.cpp:79
-msgid "le programme {} est introuvable : ffmpeg doit être installé pour lire les vidéos"
+#: src/video.cpp:38
+msgid "Erreur de lecture vidéo : {}"
 msgstr ""
 
-#: src/video.cpp:80
-msgid "impossible de lancer {} : {}"
-msgstr ""
-
-#: src/video.cpp:115
-msgid "fin du flux vidéo"
-msgstr ""
-
-#: src/video.cpp:130
-msgid "en-tête PPM invalide"
-msgstr ""
-
-#: src/video.cpp:161
-msgid "ffprobe ne répond pas : la vidéo est peut-être abîmée, ou sur un support trop lent"
-msgstr ""
-
-#: src/video.cpp:250
-msgid "ce fichier n'est pas une vidéo"
-msgstr ""
-
-#: src/video.cpp:253
+#: src/video.cpp:84
 msgid "ce fichier ne contient pas de vidéo"
 msgstr ""
 
-#: src/video.cpp:309
+#: src/video.cpp:178
 msgid "impossible de déterminer le nombre d'images"
 msgstr ""
 
-#: src/video.cpp:390
-msgid "le flux de ffmpeg n'est pas au format PPM"
-msgstr ""
-
-#: src/video.cpp:402
-msgid "format PPM non pris en charge"
-msgstr ""
-
-#: src/video.cpp:407
-msgid "Mémoire insuffisante pour afficher cette image."
-msgstr ""
-
-#: src/video.cpp:415
-msgid "image PPM tronquée"
-msgstr ""
-
-#: src/video.cpp:547
+#: src/video.cpp:314
 msgid "MPEG-4 partie 2"
 msgstr ""
 
-#: src/video.cpp:549
+#: src/video.cpp:316
 msgid "inconnu"
 msgstr ""
 
-#: src/video.cpp:681
-msgid ""
-"La vidéo est au format {}, que ffmpeg n'a pas su décoder : {}.\n"
-"\n"
-"Utilisez la version de MeVCine livrée avec son propre ffmpeg (dossier « ffmpeg » à côté du programme), ou installez une version complète de ffmpeg."
+#: src/video.cpp:419
+msgid "fin du flux vidéo"
+msgstr ""
+
+#: src/video.cpp:499
+msgid "Mémoire insuffisante pour afficher cette image."
 msgstr ""

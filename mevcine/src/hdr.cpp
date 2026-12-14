@@ -59,15 +59,6 @@ constexpr float MAX16 = 65535.0f;
 
 const float MOBIUS_CRETE = CRETE_HLG / BLANC;
 
-std::optional<Transfert> transfert_depuis_ffprobe(const QString &nom)
-{
-    if (nom == u"arib-std-b67")
-        return Transfert::Hlg;
-    if (nom == u"smpte2084")
-        return Transfert::Pq;
-    return std::nullopt;
-}
-
 float mobius(float x)
 {
     const float j = MOBIUS_SEUIL, crete = MOBIUS_CRETE;

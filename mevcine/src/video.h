@@ -1,15 +1,12 @@
 // Lecture des images d'une vidéo, une par une.
 //
-// On pilote les programmes `ffprobe` (pour les métadonnées) et `ffmpeg` (pour décoder les images,
-// envoyées au format PPM dans un tube). À l'ouverture, on lit une seule image. Ensuite, chaque
-// demande peut préparer un petit lot d'images voisines. Même si l'élève reste longtemps sur la
-// même image, ffmpeg s'arrête au bout du lot. Les images déjà consultées sont gardées en cache.
+// libavformat lit les pistes et leurs dates, libavcodec décode à la demande,
+// libswscale fournit les pixels RVB. Les images déjà consultées restent en cache.
 //
 // Chaque trame distincte donne une image. Si les trames sont régulièrement espacées, la date de
 // l'image n° i est (i - 1) / cadence_lecture. Si la cadence est variable (vidéos de
 // téléphone, images perdues), les calculs utilisent sa date réelle
-// (voir `InformationsVideo::instants`). Chaque trame décodée est identifiée par sa date, que le filtre
-// `showinfo` de ffmpeg écrit sur sa sortie d'erreur.
+// (voir `InformationsVideo::instants`). Chaque trame décodée est identifiée par sa date, fournie par le décodeur.
 //
 // Les vidéos HDR des téléphones (HLG, PQ) sont décodées sur 16 bits, puis converties en couleurs
 // ordinaires (SDR) par `ConversionHdr`.
@@ -21,7 +18,6 @@
 
 #include "hdr.h"
 
-#include <QByteArray>
 #include <QImage>
 #include <QSize>
 #include <QString>
@@ -30,13 +26,10 @@
 #include <cstddef>
 #include <deque>
 #include <expected>
-#include <functional>
 #include <memory>
 #include <optional>
 #include <unordered_map>
 #include <vector>
-
-class QProcess;
 
 struct InformationsVideo {
     /// images par seconde (cadence habituelle si elle est variable)
@@ -61,7 +54,7 @@ struct InformationsVideo {
     std::optional<double> cadence_capture;
     /// fonction de transfert d'une vidéo HDR
     std::optional<Transfert> hdr;
-    /// nom du codec selon ffprobe (« h264 », « hevc »...)
+    /// nom du codec selon FFmpeg (« h264 », « hevc »...)
     QString codec;
     /// dates de présentation des trames du flux, en seconde, dans l'ordre ; vide si le conteneur ne
     /// les donne pas (trames supposées régulières)
@@ -78,19 +71,6 @@ struct InformationsVideo {
     std::optional<std::vector<double>> instants() const;
 };
 
-/// Lecture bloquante d'un flux d'octets : copie au plus `n` octets dans `dest` et renvoie leur
-/// nombre ; 0 (ou moins) à la fin du flux.
-using Lecture = std::function<qint64(char *dest, qint64 n)>;
-/// La ligne suivante d'un journal ; rien à la fin du journal.
-using LectureLigne = std::function<std::optional<QByteArray>()>;
-
-/// Lit une image au format PPM binaire (P6) depuis un flux. Une image sur 16 bits est convertie par
-/// `hdr`, ou à défaut réduite à 8 bits.
-std::expected<QImage, QString> lit_ppm(const Lecture &lecture, const ConversionHdr *hdr);
-/// lit la date de la prochaine trame dans le journal du filtre showinfo
-std::optional<double> lit_date(const LectureLigne &ligne);
-/// un nombre rationnel de ffprobe (« 30000/1001 »), positif et fini
-std::optional<double> rationnel(const QString &s);
 /// Si les trames ne sont pas régulièrement espacées (images perdues, cadence qui change avec la
 /// lumière...), c'est-à-dire si un intervalle au moins s'écarte de l'intervalle médian, renvoie
 /// l'intervalle habituel entre deux trames.
@@ -99,7 +79,7 @@ std::optional<double> cadence_variable(const std::vector<double> &dates);
 /// 2 % d'un intervalle, plus la précision `pas` des dates du conteneur (sa base de temps, en
 /// seconde ; une milliseconde pour les MKV et les WebM).
 bool cadence_presque_reguliere(const std::vector<double> &dates, double pas);
-/// nom lisible d'un codec, d'après le nom donné par ffprobe
+/// nom lisible d'un codec, d'après le nom donné par FFmpeg
 QString nom_codec(const QString &codec);
 /// Ramène un nombre entier de quarts de tour dans [0, 360[. Un autre angle est refusé.
 std::optional<int> rotation_video(qint64 degres);
@@ -108,9 +88,7 @@ QImage tourne(const QImage &img, int rotation);
 
 class LecteurVideo {
 public:
-    /// Ouvre une vidéo ; échoue si ffprobe ne la reconnaît pas ou si ffmpeg ne sait pas en décoder la
-    /// première image. `annule`, regardé pendant les attentes de ffprobe et de ffmpeg, interrompt
-    /// l'ouverture (faite dans un autre fil que celui de la fenêtre).
+    /// Lit les dates et décode la première image. L’ouverture peut être annulée depuis le fil graphique.
     static std::expected<std::unique_ptr<LecteurVideo>, QString> ouvre(const QString &chemin,
                                                                        const std::atomic_bool *annule = nullptr);
     ~LecteurVideo();
@@ -127,7 +105,7 @@ public:
     /// Récupère une image de la vidéo (numéro à partir de 1), tournée selon la rotation demandée.
     std::expected<QImage, QString> image(int index);
 
-    /// pour les tests : oublie les images décodées et arrête ffmpeg, pour un accès direct
+    /// pour les tests : oublie les images décodées et ferme le décodeur, pour un accès direct
     void oublie_cache_et_flux();
     /// pour les tests : lit une vidéo HDR sans la convertir
     void sans_conversion_hdr();
@@ -138,9 +116,6 @@ private:
     explicit LecteurVideo(const QString &chemin, InformationsVideo info);
     void vide_cache();
     void met_en_cache(int trame, const QImage &img);
-    /// lance ffmpeg pour décoder les trames à partir de la trame `i`
-    std::expected<std::unique_ptr<Flux>, QString> lance_ffmpeg(int i, int nombre) const;
-
     QString m_chemin;
     /// rotation demandée : 0, 90, 180 ou 270 degrés dans le sens horaire
     int m_rotation = 0;

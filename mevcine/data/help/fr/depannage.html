@@ -73,8 +73,8 @@
 <dl class="faq">
   <dt>La vidéo ne s’ouvre pas, ou l’examen dépasse deux minutes.</dt>
   <dd>Copiez le film sur le disque du poste, vérifiez que le transfert est terminé et essayez de lire le début et la fin. Un échec à l’examen peut venir du fichier, du support ou du décodeur.</dd>
-  <dt>Le message cite FFprobe ou FFmpeg.</dt>
-  <dd>Avec la version portable, vérifiez le dossier <code>ffmpeg</code> livré près du programme. Avec un paquet Linux, vérifiez l’installation des deux outils sur le poste. Voir <a href="installer.html#linux">Installer sous Linux</a>.</dd>
+  <dt>Windows signale une DLL manquante ou le décodage échoue.</dt>
+  <dd>Extrayez tout le ZIP dans un nouveau dossier. Les DLL de FFmpeg accompagnent <code>mevcine.exe</code>. Sous Linux, vérifiez les bibliothèques du système ou essayez l’AppImage. Voir <a href="installer.html#linux">Installer sous Linux</a>.</dd>
   <dt>La vidéo HEVC (H.265) est reconnue mais ne se décode pas.</dt>
   <dd>Essayez la distribution de MeVCine fournie avec FFmpeg. Si vous convertissez une copie, utilisez un autre nom et gardez la cadence d’origine dans vos notes. Un exemple pour produire une copie H.264 est <code>ffmpeg -i video.mov -c:v libx264 -pix_fmt yuv420p -an copie.mp4</code>. Contrôlez ensuite ses dates avant de mesurer.</dd>
   <dt>La barre d’état indique « Image 57 illisible ».</dt>

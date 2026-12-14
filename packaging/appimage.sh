@@ -6,7 +6,7 @@
 #
 # À fabriquer sur Ubuntu 24.04. Qt (version QT_VERSION, installé par aqtinstall, ou celui de
 # QT_ROOT_DIR), ses greffons et les bibliothèques sont copiés dans l'AppImage, avec pour MeVReg la
-# bibliothèque standard de Python, et pour MeVCine ffmpeg et ffprobe. Les outils (linuxdeploy,
+# bibliothèque standard de Python, et pour MeVCine les bibliothèques FFmpeg. Les outils (linuxdeploy,
 # appimagetool) sont téléchargés à des versions fixées, et leur empreinte SHA-256 est vérifiée.
 # Il faut : cmake, ninja-build, g++-14, libde265-dev (MeVPix), python3-dev, python3-numpy, python3-venv, curl, file, xz-utils, et les
 # bibliothèques dont Qt et ses greffons dépendent (liste dans .github/workflows/release.yml).
@@ -57,9 +57,19 @@ if command -v g++-14 >/dev/null; then
 fi
 BUILD=$CACHE/$APP-appimage
 APPDIR=$BUILD/AppDir
+OPTIONS=()
+if [ "$APP" = mevcine ]; then
+    FFMPEG_LINUX=ffmpeg-n$FFMPEG_VERSION-latest-linux64-lgpl-shared-$FFMPEG_VERSION
+    archive=$(telecharge_ffmpeg "$FFMPEG_LINUX.tar.xz")
+    mkdir -p "$BUILD"
+    tar -xJf "$archive" -C "$BUILD"
+    FFMPEG_DIR=$BUILD/$FFMPEG_LINUX
+    OPTIONS+=("-DMEVCINE_FFMPEG_ROOT=$FFMPEG_DIR")
+    export LD_LIBRARY_PATH=$FFMPEG_DIR/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
+fi
 rm -rf "${APPDIR:?}"
 cmake -S "$RACINE/$APP" -B "$BUILD" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
-    -DCMAKE_PREFIX_PATH="$QT_DIR" -DBUILD_TESTING=OFF -DMEVREG_TESTS=OFF
+    -DCMAKE_PREFIX_PATH="$QT_DIR" -DBUILD_TESTING=OFF -DMEVREG_TESTS=OFF "${OPTIONS[@]}"
 cmake --build "$BUILD"
 DESTDIR=$APPDIR cmake --install "$BUILD" --strip
 
@@ -76,14 +86,9 @@ case $APP in
         AUTRES+=(--deploy-deps-only "$APPDIR/usr/bin/python/lib/$(basename "$stdlib")/lib-dynload")
         ;;
     mevcine)
-        # ffmpeg et ffprobe, cherchés par le programme dans usr/bin/ffmpeg
-        FFMPEG_LINUX=ffmpeg-n$FFMPEG_VERSION-latest-linux64-lgpl-$FFMPEG_VERSION
-        archive=$(telecharge_ffmpeg "$FFMPEG_LINUX.tar.xz")
-        rm -rf "${CACHE:?}/ffmpeg/linux" && mkdir -p "$CACHE/ffmpeg/linux" "$APPDIR/usr/bin/ffmpeg"
-        tar -xJf "$archive" -C "$CACHE/ffmpeg/linux"
-        install -m 755 "$CACHE/ffmpeg/linux/$FFMPEG_LINUX/bin/ffmpeg" "$CACHE/ffmpeg/linux/$FFMPEG_LINUX/bin/ffprobe" \
-            "$APPDIR/usr/bin/ffmpeg/"
-        cp "$CACHE/ffmpeg/linux/$FFMPEG_LINUX/LICENSE.txt" "$APPDIR/usr/bin/ffmpeg/LICENSE.txt"
+        # linuxdeploy suit les dépendances de mevcine, y compris les bibliothèques FFmpeg.
+        mkdir -p "$APPDIR/usr/share/mevsuite/licences/ffmpeg"
+        cp "$FFMPEG_DIR/LICENSE.txt" "$APPDIR/usr/share/mevsuite/licences/ffmpeg/"
         ;;
     mevpix)
         # Photos HEIC : le greffon HEIF de KImageFormats, compilé contre ce Qt, avec une libheif

@@ -134,7 +134,7 @@ publication ou met à jour les versions déjà présentes.
 sudo dnf --refresh install https://github.com/melectronvolt/MevSuite/releases/latest/download/{mevpix,mevcine,mevreg,mevsono}.fc45.x86_64.rpm
 ```
 
-Les versions Windows et les AppImage contiennent tout ce qu'il faut : Qt, Python pour MeVReg, ffmpeg
+Les versions Windows et les AppImage contiennent tout ce qu'il faut : Qt, Python pour MeVReg, les bibliothèques FFmpeg
 pour MeVCine (et pour MeVSono sous Windows). Les paquets `.deb` et `.rpm` utilisent le Qt, le Python
 et le ffmpeg du système.
 
@@ -186,8 +186,8 @@ plus récent) et Qt 6.8 ou plus récent.
 
 | Système | Paquets pour les quatre logiciels |
 |---------|-----------------------------------|
-| Fedora 45 | `cmake ninja-build gcc-c++ qt6-qtbase-devel qt6-qtsvg-devel qt6-qtmultimedia-devel qt6-qtimageformats python3-devel python3-numpy ffmpeg` (ffmpeg de RPM Fusion) |
-| Ubuntu 26.04 | `cmake ninja-build g++ qt6-base-dev qt6-svg-dev qt6-multimedia-dev qt6-image-formats-plugins python3-dev python3-numpy ffmpeg` |
+| Fedora 45 | `cmake ninja-build gcc-c++ qt6-qtbase-devel qt6-qtsvg-devel qt6-qtmultimedia-devel qt6-qtimageformats python3-devel python3-numpy ffmpeg ffmpeg-devel` (ffmpeg de RPM Fusion) |
+| Ubuntu 26.04 | `cmake ninja-build g++ qt6-base-dev qt6-svg-dev qt6-multimedia-dev qt6-image-formats-plugins python3-dev python3-numpy ffmpeg libavformat-dev libavcodec-dev libavutil-dev libswscale-dev` |
 | Windows x64 | [MSYS2](https://www.msys2.org), terminal UCRT64 : `pacman -S --needed mingw-w64-ucrt-x86_64-{toolchain,cmake,ninja,qt6-base,qt6-svg,qt6-multimedia,qt6-imageformats,python,python-numpy,ffmpeg}` |
 
 Dans le dossier d'un logiciel :
@@ -198,7 +198,7 @@ cmake --build build                         # → build/<logiciel>
 ctest --test-dir build --output-on-failure  # tests, sans écran
 ```
 
-ffmpeg sert à MeVCine (lecture des vidéos) et aux tests de MeVSono ; Python (avec ses fichiers de
+MeVCine utilise les bibliothèques FFmpeg. La commande `ffmpeg` sert aux tests de MeVCine et MeVSono ; Python (avec ses fichiers de
 développement) est intégré à MeVReg. Les tests de l'interface tournent sans écran (plateforme
 `offscreen`) et enregistrent des captures dans `build/captures/`.
 

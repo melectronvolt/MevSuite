@@ -45,6 +45,9 @@ if [ "$PROGRAMME" = "/usr/bin/$APP" ]; then
         exit 1
     fi
 fi
+if [ "$APP" = mevcine ] && [[ $FICHIER == *.AppImage ]]; then
+    QT_QPA_PLATFORM=offscreen "$PROGRAMME" --selftest-video "$(realpath "$(dirname "$0")/../mevcine/exemples/chute_libre.mp4")"
+fi
 if [ "$APP" = mevpix ]; then
     # JPEG orienté par l'EXIF, PNG mal nommé et photo HEIC en mosaïque tournée. Le .deb et
     # l'AppImage lisent le HEIC d'emblée ; le .rpm, avec le décodeur HEVC de RPM Fusion.

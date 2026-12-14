@@ -32,9 +32,6 @@ enum class Transfert {
     Pq,
 };
 
-/// d'après le nom donné par ffprobe (champ color_transfer)
-std::optional<Transfert> transfert_depuis_ffprobe(const QString &nom);
-
 /// la courbe de Möbius de ffmpeg (vf_tonemap.c)
 float mobius(float x);
 

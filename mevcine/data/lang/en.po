@@ -1318,29 +1318,12 @@ msgstr ""
 msgid "Le débogage a pour verbosité {}"
 msgstr "Debug verbosity is {}"
 
-#: src/video.cpp:72
-msgid "le programme {} est introuvable : ffmpeg doit être installé pour lire les vidéos"
-msgstr "the program {} cannot be found: ffmpeg must be installed to read videos"
-
-#: src/video.cpp:73
-msgid "impossible de lancer {} : {}"
-msgstr "cannot start {}: {}"
+msgid "Erreur de lecture vidéo : {}"
+msgstr "Video read error: {}"
 
 #: src/video.cpp:108
 msgid "fin du flux vidéo"
 msgstr "end of the video stream"
-
-#: src/video.cpp:123
-msgid "en-tête PPM invalide"
-msgstr "invalid PPM header"
-
-#: src/video.cpp:167
-msgid "ffprobe ne répond pas : la vidéo est peut-être abîmée, ou sur un support trop lent"
-msgstr "ffprobe does not respond: the video may be damaged, or on too slow a medium"
-
-#: src/video.cpp:225
-msgid "ce fichier n'est pas une vidéo"
-msgstr "this file is not a video"
 
 #: src/video.cpp:228
 msgid "ce fichier ne contient pas de vidéo"
@@ -1350,18 +1333,6 @@ msgstr "this file contains no video"
 msgid "impossible de déterminer le nombre d'images"
 msgstr "cannot determine the number of frames"
 
-#: src/video.cpp:347
-msgid "le flux de ffmpeg n'est pas au format PPM"
-msgstr "the ffmpeg stream is not in PPM format"
-
-#: src/video.cpp:359
-msgid "format PPM non pris en charge"
-msgstr "unsupported PPM format"
-
-#: src/video.cpp:365
-msgid "image PPM tronquée"
-msgstr "truncated PPM image"
-
 #: src/video.cpp:461
 msgid "MPEG-4 partie 2"
 msgstr "MPEG-4 Part 2"
@@ -1369,16 +1340,6 @@ msgstr "MPEG-4 Part 2"
 #: src/video.cpp:463
 msgid "inconnu"
 msgstr "unknown"
-
-#: src/video.cpp:581
-msgid ""
-"La vidéo est au format {}, que ffmpeg n'a pas su décoder : {}.\n"
-"\n"
-"Utilisez la version de MeVCine livrée avec son propre ffmpeg (dossier « ffmpeg » à côté du programme), ou installez une version complète de ffmpeg."
-msgstr ""
-"The video is in {} format, which ffmpeg could not decode: {}.\n"
-"\n"
-"Use the version of MeVCine that comes with its own ffmpeg (“ffmpeg” folder next to the program), or install a complete version of ffmpeg."
 
 msgid "Supprimer"
 msgstr "Delete"

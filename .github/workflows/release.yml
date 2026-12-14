@@ -16,6 +16,8 @@ name: Release
 on:
   push:
     tags: ["v*"]
+    # Essais de MeVCine seul, sans publication ni étiquette.
+    branches: ["release/mevcine-*"]
   workflow_dispatch:
 
 permissions:
@@ -28,6 +30,9 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       version: ${{ steps.v.outputs.version }}
+      applications: ${{ steps.v.outputs.applications }}
+      windows: ${{ steps.v.outputs.windows }}
+      cine: ${{ steps.v.outputs.cine }}
     steps:
       - uses: actions/checkout@v7
       - id: v
@@ -37,6 +42,17 @@ jobs:
         run: |
           set -eu
           source packaging/commun.sh
+          if [[ "$REF_TYPE" = branch && "$REF_NAME" = release/mevcine-* ]]; then
+            version=$(version_de mevcine)
+            test "$REF_NAME" = "release/mevcine-$version"
+            echo "version=$version" >> "$GITHUB_OUTPUT"
+            echo 'cine=true' >> "$GITHUB_OUTPUT"
+            echo 'applications=["mevcine"]' >> "$GITHUB_OUTPUT"
+            echo 'windows=[{"id":"mevcine","nom":"MeVCine"}]' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo 'applications=["mevpix","mevcine","mevreg","mevsono"]' >> "$GITHUB_OUTPUT"
+          echo 'windows=[{"id":"mevpix","nom":"MeVPix"},{"id":"mevcine","nom":"MeVCine"},{"id":"mevreg","nom":"MeVReg"},{"id":"mevsono","nom":"MeVSono"}]' >> "$GITHUB_OUTPUT"
           version=$(version_de mevreg)
           for app in mevpix mevcine mevsono; do
             if [ "$(version_de $app)" != "$version" ]; then
@@ -55,27 +71,31 @@ jobs:
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Guide hors connexion et fichiers de TP
+        if: steps.v.outputs.cine != 'true'
         run: python3 -I packaging/documentation.py
       - uses: actions/upload-artifact@v7
+        if: steps.v.outputs.cine != 'true'
         with:
           name: paquet-documentation
           path: dist/MevSuite-*-documentation.zip
           if-no-files-found: error
 
   tests:
-    name: Tests des quatre logiciels
+    name: Tests
     needs: version
     uses: ./.github/workflows/ci.yml
+    with:
+      mevcine_seul: ${{ needs.version.outputs.cine == 'true' }}
 
   deb:
     name: .deb Ubuntu 26.04 (${{ matrix.app }})
-    needs: tests
+    needs: version
     runs-on: ubuntu-24.04
     container: ubuntu:26.04
     strategy:
       fail-fast: false
       matrix:
-        app: [mevpix, mevcine, mevreg, mevsono]
+        app: ${{ fromJSON(needs.version.outputs.applications) }}
     steps:
       - uses: actions/checkout@v7
       - name: Outils
@@ -83,7 +103,7 @@ jobs:
           apt-get update -qq
           DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
             cmake ninja-build g++ qt6-base-dev qt6-svg-dev qt6-multimedia-dev qt6-image-formats-plugins \
-            python3-dev python3-numpy dpkg-dev file
+            python3-dev python3-numpy dpkg-dev file libavformat-dev libavcodec-dev libavutil-dev libswscale-dev
       - name: Fabrication
         run: bash packaging/paquet-linux.sh ${{ matrix.app }} deb
       - uses: actions/upload-artifact@v7
@@ -94,13 +114,13 @@ jobs:
 
   deb-essai:
     name: Essai .deb Ubuntu 26.04 (${{ matrix.app }})
-    needs: deb
+    needs: [version, deb]
     runs-on: ubuntu-24.04
     container: ubuntu:26.04
     strategy:
       fail-fast: false
       matrix:
-        app: [mevpix, mevcine, mevreg, mevsono]
+        app: ${{ fromJSON(needs.version.outputs.applications) }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -111,19 +131,19 @@ jobs:
 
   rpm:
     name: .rpm Fedora 45 (${{ matrix.app }})
-    needs: tests
+    needs: version
     runs-on: ubuntu-24.04
     container: fedora:45
     strategy:
       fail-fast: false
       matrix:
-        app: [mevpix, mevcine, mevreg, mevsono]
+        app: ${{ fromJSON(needs.version.outputs.applications) }}
     steps:
       - uses: actions/checkout@v7
       - name: Outils
         run: |
           dnf install -y -q cmake ninja-build gcc-c++ qt6-qtbase-devel qt6-qtsvg-devel qt6-qtmultimedia-devel \
-            python3-devel python3-numpy rpm-build
+            python3-devel python3-numpy rpm-build ffmpeg-free-devel
       - name: Fabrication
         run: bash packaging/paquet-linux.sh ${{ matrix.app }} rpm
       - uses: actions/upload-artifact@v7
@@ -134,13 +154,13 @@ jobs:
 
   rpm-essai:
     name: Essai .rpm Fedora 45 (${{ matrix.app }})
-    needs: rpm
+    needs: [version, rpm]
     runs-on: ubuntu-24.04
     container: fedora:45
     strategy:
       fail-fast: false
       matrix:
-        app: [mevpix, mevcine, mevreg, mevsono]
+        app: ${{ fromJSON(needs.version.outputs.applications) }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -151,13 +171,13 @@ jobs:
 
   appimage:
     name: AppImage (${{ matrix.app }})
-    needs: tests
+    needs: version
     runs-on: ubuntu-24.04
     container: ubuntu:24.04
     strategy:
       fail-fast: false
       matrix:
-        app: [mevpix, mevcine, mevreg, mevsono]
+        app: ${{ fromJSON(needs.version.outputs.applications) }}
     steps:
       - uses: actions/checkout@v7
       - name: Outils
@@ -184,13 +204,13 @@ jobs:
 
   appimage-essai:
     name: Essai AppImage ${{ matrix.systeme }} (${{ matrix.app }})
-    needs: appimage
+    needs: [version, appimage]
     runs-on: ubuntu-24.04
     container: ${{ matrix.systeme }}
     strategy:
       fail-fast: false
       matrix:
-        app: [mevpix, mevcine, mevreg, mevsono]
+        app: ${{ fromJSON(needs.version.outputs.applications) }}
         systeme: ["ubuntu:24.04", "debian:13", "fedora:45"]
     steps:
       - uses: actions/checkout@v7
@@ -202,16 +222,12 @@ jobs:
 
   windows:
     name: Windows x64 (${{ matrix.app.nom }})
-    needs: tests
+    needs: version
     runs-on: windows-2025
     strategy:
       fail-fast: false
       matrix:
-        app:
-          - { id: mevpix, nom: MeVPix }
-          - { id: mevcine, nom: MeVCine }
-          - { id: mevreg, nom: MeVReg }
-          - { id: mevsono, nom: MeVSono }
+        app: ${{ fromJSON(needs.version.outputs.windows) }}
     defaults:
       run:
         shell: msys2 {0}
@@ -243,6 +259,11 @@ jobs:
           if (-not (Test-Path $exe)) { Get-Content installation.log; throw "programme absent : $exe" }
           $raccourci = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\MeVSuite\${{ matrix.app.nom }}.lnk'
           if (-not (Test-Path $raccourci)) { throw "raccourci absent : $raccourci" }
+          if ('${{ matrix.app.id }}' -eq 'mevcine') {
+            $env:QT_QPA_PLATFORM = 'offscreen'
+            $t = Start-Process -FilePath $exe -ArgumentList '--selftest-video', 'mevcine/exemples/chute_libre.mp4' -Wait -PassThru
+            if ($t.ExitCode -ne 0) { throw 'MeVCine installé ne lit pas la vidéo de contrôle' }
+          }
           if ('${{ matrix.app.id }}' -eq 'mevpix') {
             $env:QT_QPA_PLATFORM = 'offscreen'
             $t = Start-Process -FilePath $exe -ArgumentList '--selftest-formats', '--heic' -Wait -PassThru
@@ -268,7 +289,7 @@ jobs:
   publication:
     name: Publication
     if: github.event_name == 'push' && github.ref_type == 'tag'
-    needs: [version, deb-essai, rpm-essai, appimage-essai, windows]
+    needs: [version, tests, deb-essai, rpm-essai, appimage-essai, windows]
     runs-on: ubuntu-24.04
     permissions:
       contents: write

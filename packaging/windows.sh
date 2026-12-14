@@ -51,6 +51,16 @@ verifie_libheif_msys2() {
     fi
 }
 OPTIONS=()
+if [ "$APP" = mevcine ] || [ "$APP" = mevsono ]; then
+    FFMPEG_WINDOWS=ffmpeg-n$FFMPEG_VERSION-latest-win64-lgpl-shared-$FFMPEG_VERSION
+    archive=$(telecharge_ffmpeg "$FFMPEG_WINDOWS.zip")
+    FFMPEG_DIR=$BUILD/$FFMPEG_WINDOWS
+    mkdir -p "$BUILD"
+    unzip -qo "$archive" -d "$BUILD"
+    if [ "$APP" = mevcine ]; then
+        OPTIONS+=("-DMEVCINE_FFMPEG_ROOT=$(cygpath -m "$FFMPEG_DIR")")
+    fi
+fi
 if [ "$APP" = mevreg ]; then
     PYTHON="$PREFIXE/bin/python.exe"
     OPTIONS+=("-DPython3_EXECUTABLE=$(cygpath -m "$PYTHON")" "-DPython3_ROOT_DIR=$(cygpath -m "$PREFIXE")")
@@ -123,22 +133,15 @@ case $APP in
         copie_numpy "$PYTHON" "$DOSSIER/python/packages"
         ;;
 esac
-case $APP in
-    mevcine|mevsono)
-        # ffmpeg (et ffprobe) avec ses DLL, cherchés par le programme dans ffmpeg/
-        FFMPEG_WINDOWS=ffmpeg-n$FFMPEG_VERSION-latest-win64-lgpl-shared-$FFMPEG_VERSION
-        archive=$(telecharge_ffmpeg "$FFMPEG_WINDOWS.zip")
-        rm -rf "${CACHE:?}/ffmpeg/windows" && mkdir -p "$CACHE/ffmpeg/windows" "$DOSSIER/ffmpeg"
-        unzip -q "$archive" -d "$CACHE/ffmpeg/windows"
-        cp "$CACHE/ffmpeg/windows/$FFMPEG_WINDOWS"/bin/*.dll "$CACHE/ffmpeg/windows/$FFMPEG_WINDOWS/bin/ffmpeg.exe" \
-            "$DOSSIER/ffmpeg/"
-        if [ "$APP" = mevcine ]; then
-            cp "$CACHE/ffmpeg/windows/$FFMPEG_WINDOWS/bin/ffprobe.exe" "$DOSSIER/ffmpeg/"
-        fi
-        cp "$CACHE/ffmpeg/windows/$FFMPEG_WINDOWS/LICENSE.txt" "$DOSSIER/ffmpeg/LICENSE.txt"
-        ;;
-esac
+if [ "$APP" = mevsono ]; then
+    mkdir -p "$DOSSIER/ffmpeg"
+    cp "$FFMPEG_DIR"/bin/*.dll "$FFMPEG_DIR/bin/ffmpeg.exe" "$FFMPEG_DIR/LICENSE.txt" "$DOSSIER/ffmpeg/"
+fi
 if [ "$APP" = mevcine ]; then
+    # Le chargeur Windows résout les DLL à côté de mevcine.exe. swresample est requise par avcodec.
+    cp "$FFMPEG_DIR"/bin/{avcodec,avformat,avutil,swscale,swresample}-*.dll "$DOSSIER/"
+    mkdir -p "$DOSSIER/licences/ffmpeg"
+    cp "$FFMPEG_DIR/LICENSE.txt" "$DOSSIER/licences/ffmpeg/"
     mkdir -p "$DOSSIER/data"
     cp -r "$RACINE/mevcine/data/help" "$DOSSIER/data/"
 fi
@@ -235,6 +238,9 @@ if [ "$APP" = mevpix ]; then
     echo "libheif $LIBHEIF_VERSION (https://github.com/strukturag/libheif, compilée avec le seul décodeur libde265)" \
         >> "$DOSSIER/licences/PAQUETS.txt"
 fi
+if [ "$APP" = mevcine ]; then
+    echo "$FFMPEG_WINDOWS (https://github.com/BtbN/FFmpeg-Builds)" >> "$DOSSIER/licences/PAQUETS.txt"
+fi
 sort -o "$DOSSIER/licences/PAQUETS.txt" "$DOSSIER/licences/PAQUETS.txt"
 sed -i 's/\r*$/\r/' "$DOSSIER/licences/PAQUETS.txt"
 echo "== $NOM $VERSION : $(find "$DOSSIER" -type f | wc -l) fichiers, $(du -sh "$DOSSIER" | cut -f1)"
@@ -242,6 +248,14 @@ echo "== $NOM $VERSION : $(find "$DOSSIER" -type f | wc -l) fichiers, $(du -sh "
 # essai : le programme démarre sans écran (et, pour MeVReg, Python trouve sa bibliothèque), sans
 # rien prendre dans MSYS2
 ESSAI_PATH=/c/Windows/System32:/c/Windows:/usr/bin
+if [ "$APP" = mevcine ]; then
+    if find "$DOSSIER" \( -iname ffmpeg.exe -o -iname ffprobe.exe \) | grep .; then
+        echo "Exécutable vidéo inattendu dans MeVCine" >&2
+        exit 1
+    fi
+    PATH=/c/Windows/System32:/c/Windows QT_QPA_PLATFORM=offscreen "$DOSSIER/mevcine.exe" \
+        --selftest-video "$(cygpath -m "$RACINE/mevcine/exemples/chute_libre.mp4")"
+fi
 if [ "$APP" = mevpix ]; then
     # JPEG orienté par l'EXIF, PNG mal nommé et photo HEIC en mosaïque tournée
     if ! PATH=$ESSAI_PATH QT_QPA_PLATFORM=offscreen "$DOSSIER/mevpix.exe" --selftest-formats --heic; then

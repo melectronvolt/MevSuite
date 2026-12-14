@@ -1,7 +1,13 @@
 # Journal des modifications
 
-Les changements visibles des quatre logiciels de la MevSuite, qui partagent un même numéro de
-version. Les plus récents en haut ; « Non publié » : ce qui sera dans la prochaine version.
+Les changements visibles des logiciels de MevSuite, du plus récent au plus ancien.
+
+## [0.6.0] — MeVCine uniquement, en préparation
+
+- MeVCine ouvre les vidéos directement avec les bibliothèques FFmpeg. Les versions autonomes
+  ne lancent plus `ffprobe` ni `ffmpeg` pour lire une vidéo.
+- La navigation décode les images à la demande. Les dates de présentation restent prises en
+  compte pour le pointage des vidéos à cadence variable, y compris après un saut dans le film.
 
 ## [0.5.1] — 2026-12-12
 

@@ -32,17 +32,6 @@ bool proche(double a, double b, double eps = 1e-9)
     return std::abs(a - b) < eps;
 }
 
-/// lecture d'un texte en mémoire, comme la sortie d'un programme
-Lecture lecture_de(QByteArray &donnees, qsizetype &pos)
-{
-    return [&donnees, &pos](char *dest, qint64 n) -> qint64 {
-        const qint64 k = std::min<qint64>(n, donnees.size() - pos);
-        std::memcpy(dest, donnees.constData() + pos, k);
-        pos += k;
-        return k;
-    };
-}
-
 /// une image de bruit pseudo-aléatoire reproductible
 QImage bruit(int w, int h, uint32_t graine)
 {
@@ -1277,47 +1266,6 @@ private slots:
     }
 
     // ------------------------------------------------------------ vidéos
-    void analyse_ppm()
-    {
-        QByteArray flux("P6\n2 1\n255\n\x01\x02\x03\x04\x05\x06P6 1 1 255 \x07\x08\x09", 32);
-        qsizetype pos = 0;
-        const Lecture lecture = lecture_de(flux, pos);
-        auto img = lit_ppm(lecture, nullptr);
-        QVERIFY(img.has_value());
-        QCOMPARE(img->size(), QSize(2, 1));
-        QCOMPARE(QByteArray(reinterpret_cast<const char *>(img->constScanLine(0)), 6), QByteArray("\x01\x02\x03\x04\x05\x06"));
-        img = lit_ppm(lecture, nullptr);
-        QVERIFY(img.has_value());
-        QCOMPARE(QByteArray(reinterpret_cast<const char *>(img->constScanLine(0)), 3), QByteArray("\x07\x08\x09"));
-        QVERIFY(!lit_ppm(lecture, nullptr).has_value());
-    }
-
-    void journal_showinfo()
-    {
-        QList<QByteArray> lignes = {
-            "Input #0, avi\n",
-            "[Parsed_showinfo_0 @ 0x1] config in time_base: 1/25\n",
-            "[Parsed_showinfo_0 @ 0x1] n:   0 pts:     78 pts_time:0.416333 duration:      1 fmt:yuv420p\n",
-            "[Parsed_showinfo_0 @ 0x1] color_range:tv\n",
-            "[Parsed_showinfo_0 @ 0x1] n:   1 pts:     79 pts_time:0.42167 duration: 1\n",
-        };
-        const LectureLigne ligne = [&]() -> std::optional<QByteArray> {
-            if (lignes.isEmpty())
-                return std::nullopt;
-            return lignes.takeFirst();
-        };
-        QCOMPARE(lit_date(ligne), 0.416333);
-        QCOMPARE(lit_date(ligne), 0.42167);
-        QCOMPARE(lit_date(ligne), std::nullopt);
-    }
-
-    void nombres_rationnels()
-    {
-        QCOMPARE(rationnel(u"25/1"_s), 25.0);
-        QCOMPARE(rationnel(u"0/0"_s), std::nullopt);
-        QCOMPARE(rationnel(u"30000/1001"_s), 30000.0 / 1001.0);
-    }
-
     void rotation_des_images()
     {
         QImage img(3, 2, QImage::Format_RGB888);
@@ -1359,54 +1307,38 @@ private slots:
         QCOMPARE(v.rotation(), 90);
     }
 
-    void decodage_par_lots_data()
+    void lecture_sans_executable_data()
     {
         QTest::addColumn<QSize>("taille");
-        QTest::addColumn<int>("nombre");
-        QTest::newRow("lot de plusieurs images") << QSize(800, 450) << 100;
-        QTest::newRow("une seule image 4K par lot") << QSize(3840, 2160) << 5;
+        QTest::newRow("SD") << QSize(800, 450);
+        QTest::newRow("4K") << QSize(3840, 2160);
     }
 
-    /// Le journal de FFmpeg donne la limite réellement reçue. Le test vérifie la quantité
-    /// préparée sans dépendre de la consommation de mémoire du système de test.
-    void decodage_par_lots()
+    void lecture_sans_executable()
     {
         QFETCH(QSize, taille);
-        QFETCH(int, nombre);
         const QString dimensions = u"%1x%2"_s.arg(taille.width()).arg(taille.height());
-        const auto film = outils::video_test(u"lots-%1.avi"_s.arg(dimensions),
+        const auto film = outils::video_test(u"sans-exe-%1.avi"_s.arg(dimensions),
             {u"-f"_s, u"lavfi"_s, u"-i"_s, u"testsrc2=s=%1:r=25"_s.arg(dimensions),
-             u"-frames:v"_s, QString::number(nombre), u"-c:v"_s, u"mpeg4"_s});
+             u"-frames:v"_s, u"5"_s, u"-c:v"_s, u"mpeg4"_s});
         QVERIFY(film);
         QTemporaryDir dossier;
-        const QString avant = QDir::currentPath();
-        const QByteArray reglage = qgetenv("FFREPORT");
-        const auto retablit = qScopeGuard([&] {
-            QDir::setCurrent(avant);
-            if (reglage.isNull())
-                qunsetenv("FFREPORT");
-            else
-                qputenv("FFREPORT", reglage);
-        });
-        QVERIFY(QDir::setCurrent(dossier.path()));
-        qputenv("FFREPORT", "file=%p.log:level=32");
-        const auto limite = [&] {
-            const QString journal = lit_texte(dossier.filePath(u"ffmpeg.log"_s));
-            return journal.section(u"-frames:v "_s, 1, 1).section(u' ', 0, 0).toInt();
-        };
-        auto lecteur = LecteurVideo::ouvre(*film);
+        const QString copie = dossier.filePath(u"Essai été 1.avi"_s);
+        QVERIFY(QFile::copy(*film, copie));
+        const auto path = qgetenv("PATH");
+        const auto retablit = qScopeGuard([&] { qputenv("PATH", path); });
+        qputenv("PATH", dossier.path().toUtf8());
+        const std::atomic_bool annule{true};
+        QVERIFY(!LecteurVideo::ouvre(copie, &annule));
+        auto lecteur = LecteurVideo::ouvre(copie);
         QVERIFY2(lecteur.has_value(), qPrintable(lecteur.error_or(QString())));
-        QCOMPARE(limite(), 1);
-        QVERIFY((*lecteur)->image(2));
-        const int lot = limite();
-        QVERIFY(lot >= 1 && lot <= 32);
-        QVERIFY(qint64(lot) * taille.width() * taille.height() * 3 <= 32 * 1024 * 1024);
-        // Lire au-delà du lot doit lancer le suivant et retrouver la bonne trame.
-        for (int i = 3; i <= lot + 2; ++i)
+        QCOMPARE((*lecteur)->dimensions(), taille);
+        QCOMPARE((*lecteur)->info.nb_images, 5);
+        for (int i = 1; i <= 5; ++i)
             QVERIFY((*lecteur)->image(i));
-        const QImage derniere = *(*lecteur)->image(lot + 2);
+        const QImage derniere = *(*lecteur)->image(5);
         (*lecteur)->oublie_cache_et_flux();
-        QCOMPARE(*(*lecteur)->image(lot + 2), derniere);
+        QCOMPARE(*(*lecteur)->image(5), derniere);
     }
 
     /// l'accès direct à une image doit donner la même image que la lecture séquentielle, quel que

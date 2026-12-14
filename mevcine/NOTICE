@@ -23,9 +23,10 @@ Qt — https://www.qt.io
   leur licence et leurs composants.
 
 FFmpeg — https://ffmpeg.org
-  Licence : LGPL ou GPL selon la compilation. Programmes ffmpeg et ffprobe,
-  lancés comme programmes séparés : ceux du système, ou ceux du dossier
-  « ffmpeg » à côté du programme, avec leur licence.
+  Bibliothèques liées dynamiquement (libavformat, libavcodec, libavutil,
+  libswscale et dépendances). La version Windows et l’AppImage utilisent
+  la distribution LGPL de BtbN (https://github.com/BtbN/FFmpeg-Builds).
+  Les paquets Linux utilisent les bibliothèques du système (LGPL ou GPL).
 
 GCC (libstdc++), mingw-w64
   Licences : GPL-3.0-or-later WITH GCC-exception-3.1 ; ZPL-2.1, MIT.

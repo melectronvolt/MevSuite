@@ -140,23 +140,6 @@ QString absolu(const QString &chemin)
     return c.isEmpty() ? QDir::cleanPath(f.absoluteFilePath()) : c;
 }
 
-QString outil(const QString &nom)
-{
-#ifdef Q_OS_WIN
-    const QString exe = nom + u".exe"_s;
-#else
-    const QString &exe = nom;
-#endif
-    if (const QString d = dossier_programme(); !d.isEmpty()) {
-        const QDir dir(QDir(d).filePath(u"ffmpeg"_s));
-        for (const QString &p : {dir.filePath(exe), dir.filePath(u"bin/"_s + exe)}) {
-            if (QFileInfo(p).isFile())
-                return p;
-        }
-    }
-    return nom;
-}
-
 QStringList filtre_videos()
 {
     QStringList motifs;

@@ -11,8 +11,8 @@ mkdir -p "$DIST" "$CACHE"
 DIST=$(cd "$DIST" && pwd)
 CACHE=$(cd "$CACHE" && pwd)
 
-# ffmpeg LGPL de BtbN (https://github.com/BtbN/FFmpeg-Builds) : statique pour Linux, avec ses DLL
-# pour Windows. L'empreinte est vérifiée avec le fichier checksums.sha256 publié à côté.
+# ffmpeg LGPL de BtbN (https://github.com/BtbN/FFmpeg-Builds) pour Linux et Windows.
+# L'empreinte est vérifiée avec le fichier checksums.sha256 publié à côté.
 FFMPEG_URL=https://github.com/BtbN/FFmpeg-Builds/releases/download/latest
 # Utilisée par appimage.sh et windows.sh qui chargent ce fichier.
 # shellcheck disable=SC2034

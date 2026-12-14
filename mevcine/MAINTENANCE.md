@@ -21,7 +21,7 @@ le détail. Ainsi, `Pointage::memorise_point` désigne la fonction `memorise_poi
 | Un suivi qui change d’objet ou continue sur une image illisible | [src/app/suivi_automatique.cpp](src/app/suivi_automatique.cpp) et [src/detect.cpp](src/detect.cpp) | Le traitement d’une image, la recherche du motif et la provenance de la position. |
 | Une donnée qui disparaît à la réouverture | [src/seance.cpp](src/seance.cpp) et [src/app/fichiers.cpp](src/app/fichiers.cpp) | Le contenu d’une séance et l’ordre dans lequel la fenêtre rétablit ses réglages. |
 | Une sauvegarde automatique introuvable | [src/secours.cpp](src/secours.cpp) | Le nom de la copie, son emplacement, les fichiers proposés dans le menu de récupération. |
-| Une image vidéo ou sa durée | [src/video.cpp](src/video.cpp) | Les informations demandées à FFprobe et les images demandées à FFmpeg. |
+| Une image vidéo ou sa durée | [src/video.cpp](src/video.cpp) | Lecture des pistes, datation et décodage avec les bibliothèques FFmpeg. |
 | Une colonne du CSV ou du texte Python | [src/export.cpp](src/export.cpp) | Le CSV garde deux cases vides pour un mobile absent. Les coordonnées sont écrites avec six chiffres significatifs par [ajoute_significatif](../commun/ecriture_nombres.cpp). |
 
 ## Suivre un clic jusqu’au tableau
@@ -90,7 +90,7 @@ un fichier temporaire et remplace le précédent une fois l’écriture terminé
 
 ## Comprendre la durée d’un film
 
-FFprobe lit les dates auxquelles les images doivent apparaître. FFmpeg décode leurs pixels.
+libavformat lit les dates de présentation des images. libavcodec décode leurs pixels.
 Sur un film de téléphone, le délai entre deux images peut varier. La date du dernier point et
 la durée du film sont deux valeurs différentes. Dans la vidéo de test à cadence variable,
 l’image 119 commence à **4,30 s** et reste affichée jusqu’à **4,33 s**. Si la prise de vue a
@@ -102,8 +102,9 @@ images à 25 images/s. Les neuf intervalles entre la première et la dernière i
 la cadence en divisant 9 par 0,36 et garde les dix images. L’essai `video_derniere_image_prolongee`
 compare chacune d’elles à celle du film d’origine.
 
-À l’ouverture, MeVCine demande une seule image. À partir de la deuxième, il prépare un petit lot
-pour les clics suivants. La limite porte sur les pixels que FFmpeg peut envoyer d’avance.
+À l’ouverture, MeVCine décode la première image. Pour avancer, le décodeur lit à la demande.
+Pour un saut, il repart d’une image clé et compare les dates de présentation avec celle de la
+trame demandée. Si cette recherche échoue, il reprend la lecture depuis le début.
 Le cache, dans `LecteurVideo`, garde séparément les images déjà consultées pour qu’un retour en
 arrière soit rapide. Dans la vidéo recadrée autour d’un mobile, le délai entre deux positions
 suit leurs dates de prise de vue, y compris quand des images intermédiaires manquent.
@@ -124,7 +125,7 @@ Pour travailler sur une seule anomalie, relancez l’essai qui la concerne. Ces 
 fonctionnent dans un terminal Linux ou MSYS2/UCRT64 sous Windows.
 
 ```sh
-./build/mevcine_tests decodage_par_lots video_cadence_variable
+./build/mevcine_tests lecture_sans_executable video_cadence_variable
 ./build/mevcine_tests video_derniere_image_prolongee dates_voisines_dans_les_exports projet_reglages_incoherents
 QT_QPA_PLATFORM=offscreen ./build/mevcine_tests_interface cadence_validee_a_la_fin_de_la_saisie
 QT_QPA_PLATFORM=offscreen ./build/mevcine_tests_interface confirmation_apres_ajout_extension fermeture_immediate_apres_erreur_ouverture

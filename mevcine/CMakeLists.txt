@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 project(mevcine
-    VERSION 0.5.1
+    VERSION 0.6.0
     DESCRIPTION "MeVCine : étude cinématique de vidéos pour le lycée (pointage, repère, échelle, export CSV et listes Python)"
     LANGUAGES CXX)
 
@@ -48,6 +48,18 @@ add_library(mevcine_core STATIC
 )
 target_include_directories(mevcine_core PUBLIC src ../commun)
 target_link_libraries(mevcine_core PUBLIC Qt6::Core Qt6::Gui Qt6::Concurrent)
+# Paquets système par défaut. Les distributions autonomes fournissent les en-têtes
+# et les bibliothèques d’une même archive FFmpeg, sans chercher dans le système.
+set(MEVCINE_FFMPEG_ROOT "" CACHE PATH "Racine de FFmpeg (include et lib)")
+if(MEVCINE_FFMPEG_ROOT)
+    set(recherche_ffmpeg PATHS "${MEVCINE_FFMPEG_ROOT}" NO_DEFAULT_PATH)
+endif()
+find_path(FFMPEG_INCLUDE libavformat/avformat.h ${recherche_ffmpeg} PATH_SUFFIXES include REQUIRED)
+target_include_directories(mevcine_core SYSTEM PRIVATE "${FFMPEG_INCLUDE}")
+foreach(lib avformat avcodec swscale avutil)
+    find_library(FFMPEG_${lib} NAMES ${lib} ${recherche_ffmpeg} PATH_SUFFIXES lib REQUIRED)
+    target_link_libraries(mevcine_core PRIVATE "${FFMPEG_${lib}}")
+endforeach()
 target_compile_definitions(mevcine_core PUBLIC
     MEVCINE_VERSION="${PROJECT_VERSION}"
     # dossiers de secours, quand le programme est lancé depuis le dossier de compilation
@@ -120,8 +132,8 @@ set(MEVSUITE_RESUME "MeVCine : étude cinématique de vidéos (TP de physique)")
 set(MEVSUITE_ICONES "${CMAKE_CURRENT_SOURCE_DIR}/data/icones")
 set(MEVSUITE_LICENCE "GPL-3.0-or-later")
 set(MEVSUITE_LICENCES "${CMAKE_CURRENT_SOURCE_DIR}/COPYING" "${CMAKE_CURRENT_SOURCE_DIR}/NOTICE")
-set(MEVSUITE_DEB_DEPENDS "qt6-qpa-plugins, qt6-wayland, ffmpeg")
-set(MEVSUITE_RPM_REQUIRES "qt6-qtwayland, /usr/bin/ffmpeg, /usr/bin/ffprobe")
+set(MEVSUITE_DEB_DEPENDS "qt6-qpa-plugins, qt6-wayland")
+set(MEVSUITE_RPM_REQUIRES "qt6-qtwayland")
 include("${CMAKE_CURRENT_SOURCE_DIR}/../packaging/paquets.cmake" OPTIONAL)
 
 if(BUILD_TESTING)

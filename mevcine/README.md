@@ -42,13 +42,12 @@ les fichiers responsables de chaque opération et les essais à lancer.
   confirmations dans des fenêtres modales, toujours un à la fois). La touche Entrée ne confirme
   jamais une action qui ferait perdre des mesures. Les boutons des dialogues de Qt sont traduits avec
   les traductions de Qt (`qtbase_fr.qm`) quand elles sont installées.
-- **Lecture des vidéos** : la même méthode (`ffprobe`, puis `ffmpeg` qui envoie des images PPM dans un
-  tube, dates lues dans le journal du filtre `showinfo`), avec `QProcess`. L'examen d'une vidéo se
-  fait dans un autre fil, avec le curseur d'attente ; au bout de deux minutes, la vidéo est déclarée
-  illisible. L'ouverture décode une seule image. La navigation demande ensuite des lots de 32 images au plus,
-  dimensionnés pour 32 Mio d'images brutes, avec un minimum d'une image. Les dates réelles des images servent dès que la cadence n'est pas régulière (téléphones). Les images sont des
-  `QImage` (RVB 24 bits) ; la conversion HDR et le suivi automatique sont calculés en parallèle avec
-  Qt Concurrent.
+- **Lecture des vidéos**. MeVCine lit les pistes et les dates avec libavformat, décode les images
+  avec libavcodec puis convertit les pixels avec libswscale. Ces bibliothèques FFmpeg sont directement
+  liées au programme. L'ouverture se fait dans un autre fil. Elle examine les dates et décode la
+  première image. Le lecteur décode ensuite à la demande et conserve les images consultées dans un
+  cache de 512 Mio. Les dates réelles servent dès que la cadence varie. Qt Concurrent parallélise la
+  conversion HDR et le suivi automatique.
 - **Suivi automatique** : chaque objet conserve son motif initial et ses deux dernières positions fiables.
   La recherche locale suit le mouvement aux dates des images. Pour la recherche étendue, les objets
   partagent les réductions de la trame. Les correspondances ambiguës ou absentes sont signalées dans le tableau.
@@ -70,7 +69,7 @@ les fichiers responsables de chaque opération et les essais à lancer.
 - **À propos** : composants principaux (Qt, FFmpeg, GCC, mingw-w64) et bouton « À propos de Qt ». Les
   bibliothèques livrées dépendent de la version :
   paquets du système pour le `.deb` et le `.rpm`, Qt et ses dépendances copiés dans l'AppImage et
-  dans le dossier Windows, avec ffmpeg et ffprobe (`../packaging/`).
+  dans le dossier Windows, avec les bibliothèques FFmpeg (`../packaging/`).
 - **Notice** : un site (`aide/` → `data/help/`) en deux parties, « Pour les élèves » puis « Pour les
   professeurs » (lignes `== titre` de `pages.txt`). Sa
   feuille de style est celle de toute la suite (`aide/help.css`, copie exacte de celle de MeVSono,
@@ -83,13 +82,14 @@ les fichiers responsables de chaque opération et les essais à lancer.
 ## Compilation
 
 Prérequis : CMake ≥ 3.21, un compilateur C++ 23 (GCC ≥ 13, pour `std::expected`), Qt ≥ 6.8 (modules
-Core, Gui, Widgets, Concurrent, Test, et DBus sous Linux ; 6.8 pour le choix du thème) ; à l'exécution, `ffmpeg` et `ffprobe` (dans le dossier `ffmpeg`
-à côté du programme, sinon dans le `PATH`).
+Core, Gui, Widgets, Concurrent, Test, et DBus sous Linux) et les bibliothèques de développement
+FFmpeg (7 ou plus récent). La commande `ffmpeg` sert uniquement à fabriquer les vidéos de test.
+`-DMEVCINE_FFMPEG_ROOT=...` sélectionne une distribution contenant `include/` et `lib/`.
 
 | Système          | Paquets                                                        |
 |------------------|----------------------------------------------------------------|
-| Fedora 45        | `cmake ninja-build gcc-c++ qt6-qtbase-devel ffmpeg` (RPM Fusion) |
-| Ubuntu 26.04     | `cmake ninja-build g++ qt6-base-dev ffmpeg`                    |
+| Fedora 45        | `cmake ninja-build gcc-c++ qt6-qtbase-devel ffmpeg ffmpeg-devel` (RPM Fusion) |
+| Ubuntu 26.04     | `cmake ninja-build g++ qt6-base-dev ffmpeg libavformat-dev libavcodec-dev libavutil-dev libswscale-dev`                    |
 | Windows (MSYS2)  | `mingw-w64-ucrt-x86_64-{toolchain,cmake,ninja,qt6-base,ffmpeg}` |
 
 ```sh
@@ -104,8 +104,8 @@ ctest --test-dir build --output-on-failure
 
 Sous Windows, les mêmes commandes se lancent dans le terminal UCRT64 de MSYS2 (MinGW-w64) ;
 `platform/mevcine.rc.in` ajoute à l'exécutable son icône et ses informations de version. Pour copier
-le programme sur un autre poste, il faut mettre les DLL de Qt à côté, et ffmpeg et ffprobe dans un
-dossier `ffmpeg` (c'est ce que fait `../packaging/windows.sh`).
+le programme sur un autre poste, il faut placer les DLL de Qt et de FFmpeg à côté de `mevcine.exe`
+(c'est ce que fait `../packaging/windows.sh`).
 
 La CI ([`ci.yml`](../.github/workflows/ci.yml)) compile MeVCine et lance ses tests sous Fedora 45,
 Ubuntu 26.04 et Windows. Les versions distribuables (version portable et installateur pour Windows, AppImage, `.deb`,

@@ -1,5 +1,5 @@
 // Répertoires utiles : données de l'application (notice), documents de
-// l'utilisateur ; programmes de ffmpeg ; extensions des vidéos. Les chemins sont écrits avec des « / »
+// l'utilisateur, extensions des vidéos. Les chemins sont écrits avec des « / »
 // (convention de Qt) ; `QDir::toNativeSeparators` les met à la mode du système pour l'affichage.
 
 #pragma once
@@ -29,10 +29,6 @@ bool ouvre_avec_le_bureau(const QString &chemin, const QString &ancre = {});
 
 /// chemin absolu d'un fichier, pour les préférences et les projets
 QString absolu(const QString &chemin);
-
-/// Le programme de ffmpeg à lancer (« ffmpeg », « ffprobe ») : celui livré avec MeVCine, dans le
-/// dossier `ffmpeg` à côté de l'exécutable, sinon celui du système (cherché dans le PATH).
-QString outil(const QString &nom);
 
 /// Extensions des fichiers vidéo proposés par le dialogue d'ouverture (téléphones, appareils photo,
 /// caméras de sport, caméscopes, webcams). Un fichier d'une autre extension peut quand même être
