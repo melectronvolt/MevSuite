@@ -171,8 +171,9 @@ void ZoneVideo::dessine_sur_video(QPainter &p, const dessin::Vue &vue) const
         for (size_t j = 0; j < positions.size(); ++j) {
             if (reprend_ligne && index == a.index - 1 && j < a.correction.size())
                 continue;
-            if (positions[j])
-                dessine_point(static_cast<int>(j) + 1, *positions[j]);
+            const int objet = static_cast<int>(j) + 1;
+            if (const auto position = pt.position_exploitable(objet, index))
+                dessine_point(objet, *position);
         }
     }
     // La correction reste visible avant sa validation, même sur une ligne où tous les objets étaient perdus.

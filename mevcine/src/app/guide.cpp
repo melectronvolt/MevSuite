@@ -782,6 +782,9 @@ void PageGuide::actualise()
         break;
     }
     case Etape::Export: {
+        const bool exportable = a.pointage.a_des_mesures_exploitables();
+        m_x_copier->setEnabled(exportable);
+        m_x_csv->setEnabled(exportable);
         m_x_titre->setText(trad("Étape 5 : l'export"));
         m_x_consigne1->setText(trad("Copiez vos mesures, puis collez-les (Ctrl+V) dans votre programme Python :"));
         m_x_copier->setText(trad("Copier pour Python"));
@@ -792,7 +795,7 @@ void PageGuide::actualise()
         m_x_csv->setText(trad("Enregistrer en CSV…"));
         m_x_projet->setText(trad("Enregistrer le projet, pour continuer plus tard…"));
         m_x_apercu->setText(trad("Aperçu du texte copié :"));
-        const QString texte = a.texte_python();
+        const QString texte = exportable ? a.texte_python() : QString();
         if (m_x_texte->toPlainText() != texte)
             m_x_texte->setPlainText(texte);
         break;

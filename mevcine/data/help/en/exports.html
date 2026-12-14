@@ -80,8 +80,12 @@
 <p>Suppose object 1 is hidden in the second frame while object 2 remains visible. At 25 frames/s, part of a calibrated CSV file might read as follows.</p>
 <pre><code>t (s),x1 (m),y1 (m),x2 (m),y2 (m)
 0,0,0,0.30,0.12
-0.04,,,0.31,0.12</code></pre>
-<p>The second row keeps its time and the position of object 2. The first position <code>(0, 0)</code> is a measurement at the origin. The hidden object's two empty fields become <code>np.nan</code> in Python. Both exports retain every frame between the first and last measurement, including a frame from which all marks were deleted.</p>
+0.04,,,0.31,0.12
+0.12,0.05,0.02,0.33,0.13</code></pre>
+<p>The second row keeps its time and the position of object 2. The first position <code>(0, 0)</code> is a measurement at the origin. The hidden object's two empty fields become <code>np.nan</code> in Python. A <em>Pending</em> position also leaves two empty fields.</p>
+<p>At 0.08 s neither object has a usable position. The CSV and Python arrays omit this row.
+The next frame keeps its time of 0.12 s. To calculate elapsed time, subtract the times in the table.</p>
+<p>Projects and automatic backups keep pending suggestions. Mark the object again in the project and export again to include the measurement.</p>
 
 <h2 id="python">Copy for Python</h2>
 <p><span class="btn">Copy for Python</span> (step 5, <em>Coordinates</em> tab, <em>File</em> menu, or

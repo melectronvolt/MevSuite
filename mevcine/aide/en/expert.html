@@ -97,17 +97,21 @@ marking, and <span class="btn">Stop marking</span>. Full screen also exists in s
 <p>MeVCine compares each object's recent displacements, taking frame timestamps into account.
 It also compares the feature with the last frame in which it was clearly identified.
 This helps track a rotating object and rule out stationary background features.
-If a match is unusually far away, it searches again near the path. When no plausible feature
-is visible, for example when the magnet passes behind the fork, the position stays blank in
-the table and exports. MeVCine continues searching in subsequent frames.</p>
-<p>In <em>Coordinates</em>, a robot marks an automatic measurement and a triangle flags an uncertain
-or missing position. Before exporting, click <em>Next point to review</em>. The number in brackets
-shows how many positions still need checking.
-Click the object to correct its position. Choose <em>Accept point</em> if the proposed position is correct. If the object has disappeared, <em>Confirm absence</em> keeps the position missing and completes the review. A dash marks a lost object in the table.</p>
+If a match is unusually far away, it searches again near the path. When an object passes behind the fork or moves out of view, MeVCine leaves its position
+blank and keeps looking. The predicted position only guides the search.</p>
+<p>In <em>Coordinates</em>, a robot identifies an automatic measurement. A triangle flags a position
+to review. A dash means the object was lost. <em>Pending</em> indicates an uncertain match, for example
+when two objects cross.</p>
+<p>Double-click the coordinate or click <em>Next point to review</em>. The counter shows how many positions
+remain to be checked. Click the object in the frame even if the suggested position looks right.
+If the object is invisible, choose <em>Absent</em> or <em>Confirm absence</em>.</p>
+<p>Until you mark the position again, MeVCine excludes it from exports, trajectories and plots.
+Velocity and acceleration require all three consecutive positions. If the reference object is pending,
+the entire frame is omitted from the drawing in that frame of reference.</p>
 
 <figure class="capture">
   <a href="images/suivi.png" aria-label="Enlarge · Automatically tracked trajectory and robot icons in the compact table"><img src="images/suivi.png" width="1280" height="800" loading="lazy" alt="Automatically tracked trajectory and robot icons in the compact table"></a>
-  <figcaption>A robot identifies an automatically placed point. If MeVCine requests a review, open the frame, check the image, then accept or correct the suggested position.</figcaption>
+  <figcaption>A robot identifies an automatic measurement. A triangle marks a position for review.</figcaption>
 </figure>
 
 <h2 id="coordonnees">Coordinates tab</h2>

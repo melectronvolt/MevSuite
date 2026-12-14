@@ -2,7 +2,20 @@
 
 Les changements visibles des logiciels de MevSuite, du plus récent au plus ancien.
 
-## [0.6.0] — MeVCine uniquement, en préparation
+## Non publié
+
+### MeVCine
+
+- « Tout recommencer » conserve par défaut l’étalon, sa longueur, son unité, l’origine et le sens des axes.
+  Décochez « Conserver l’étalon et le repère » pour les redéfinir.
+- Le suivi automatique contrôle les déplacements en tenant compte des dates des images. Il signale les
+  positions douteuses et laisse une case vide si le mobile disparaît derrière un obstacle ou sort du champ.
+- Le tableau indique « En suspens » pour les points à refaire. Un double-clic permet de repointer
+  le mobile ou de confirmer son absence. Le projet et les sauvegardes de secours gardent les propositions.
+- Les graphes, trajectoires, vitesses, accélérations et exports écartent les points en suspens.
+  Le CSV et les tableaux Python gardent les dates d’origine et omettent les images sans mesure exploitable.
+
+## [0.6.0] — 2026-12-14, MeVCine uniquement
 
 - MeVCine ouvre les vidéos directement avec les bibliothèques FFmpeg. Les versions autonomes
   ne lancent plus `ffprobe` ni `ffmpeg` pour lire une vidéo.

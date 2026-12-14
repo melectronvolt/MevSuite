@@ -67,8 +67,8 @@ public:
         /// position de chaque objet dans le repère choisi
         std::vector<Position> positions;
     };
-    /// Les images de la première à la dernière mesure, avec les positions de chaque objet dans le repère
-    /// choisi (en mètre, ou en pixel si l'échelle n'est pas définie).
+    /// Images ayant au moins une position exploitable, aux dates de la série complète.
+    /// Les colonnes de chaque objet restent à leur place dans le repère choisi.
     std::vector<LigneExport> lignes_export() const;
 
     /// Place du prochain clic d'une série manuelle interrompue. Ces deux numéros commencent à 1,
@@ -94,9 +94,14 @@ public:
     /// enregistre la position d'un objet (à partir de 1) sur une image (index à partir de 0)
     void memorise_point(int obj, Vecteur position, int index, Saisie provenance = Saisie::Manuelle, bool nouvelle_action = false);
     void memorise_absence(int obj, int index);
-    void confirme_suivi(int obj, int index);
+    void confirme_absence(int obj, int index);
     /// position de l'objet `obj` (à partir de 1) sur l'image d'index `index` (à partir de 0), en pixels
     Position point_de_l_objet(int obj, int index) const;
+    /// Les propositions en suspens restent consultables dans le tableau et le projet.
+    /// Seules les mesures exploitables entrent dans les calculs, tracés et exports.
+    Position position_exploitable(int obj, int index) const;
+    bool image_exploitable(int index) const;
+    bool a_des_mesures_exploitables() const;
     /// les positions de tous les objets sur une image
     const std::vector<Position> &ligne(int index) const;
 

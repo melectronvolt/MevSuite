@@ -390,7 +390,15 @@ Observation Piste::recherche(Image &source, double date) const
     if (image.isNull() || motif.image.isNull() || limites.isEmpty())
         return {};
     const TrameFiable reference{m_trame_fiable, m_dernier ? QRect(*m_dernier, taille()) : QRect(), m_manques == 0};
-    const Observation resultat = cherche_motif(source, date, limites, reference);
+    Observation resultat = cherche_motif(source, date, limites, reference);
+    const int cote = std::min(taille().width(), taille().height());
+    if (resultat.coin && m_recente && m_intervalle == 0) {
+        // Avant de connaître la vitesse, un déplacement de plusieurs motifs
+        // peut être un saut vers un autre mobile.
+        const double rayon = std::max(64, 4 * cote);
+        if (distance(*resultat.coin, m_dernier) > rayon * rayon)
+            resultat.a_verifier = true;
+    }
     if (!m_avant || !m_recente || date <= m_recente->date)
         return resultat;
 
@@ -399,10 +407,17 @@ Observation Piste::recherche(Image &source, double date) const
     const double rapport = (date - m_recente->date) / (m_recente->date - m_avant->date);
     const QPointF pas = QPointF(m_recente->coin - m_avant->coin) * rapport;
     const double longueur = std::hypot(pas.x(), pas.y());
-    const int cote = std::min(taille().width(), taille().height());
     // Laisser de la place aux virages et aux erreurs de centrage des petits motifs.
     const double centrage = std::max(6, cote / 2);
     const double marge = centrage + 0.6 * longueur;
+
+    // Si le centre sort du champ, une ressemblance ailleurs dans l'image ne
+    // suffit plus. Seul un motif encore visible tout près du bord peut convenir.
+    const QPointF centre = QPointF(m_recente->coin) + pas + QPointF(taille().width() / 2.0, taille().height() / 2.0);
+    if (centre.x() < 0 || centre.x() >= image.width() || centre.y() < 0 || centre.y() >= image.height()) {
+        if (!resultat.coin || distance(*resultat.coin, m_recente->coin + pas.toPoint()) > centrage * centrage)
+            return {};
+    }
 
     // Après quatre intervalles, le prolongement de la tangente devient peu fiable.
     // Ne jamais enregistrer la prévision elle-même en l'absence de motif visible.
@@ -416,6 +431,20 @@ Observation Piste::recherche(Image &source, double date) const
             return proche;
         return {};
     };
+
+    // Après une perte ou une série de points incertains, un autre mobile peut
+    // avoir une trajectoire régulière. Ne pas amorcer cette fausse piste par
+    // un saut sans rapport avec la dernière vitesse fiable. Limiter l'extrapolation
+    // après une longue interruption, même si les dates sont très espacées.
+    if (resultat.coin && m_manques && m_intervalle > 0) {
+        const double duree = std::min(date - m_recente->date, 4 * m_intervalle);
+        const double rayon = cote + 2 * std::hypot(m_vitesse.x(), m_vitesse.y()) * duree;
+        if (distance(*resultat.coin, m_recente->coin) > rayon * rayon) {
+            const QPoint prevu = *m_dernier + (m_vitesse * std::min(date - m_date, 4 * m_intervalle)).toPoint();
+            if (distance(*resultat.coin, prevu) > centrage * centrage)
+                resultat = {};
+        }
+    }
 
     if (resultat.coin) {
         const QPointF saut = QPointF(*resultat.coin - m_recente->coin);
@@ -440,7 +469,7 @@ Observation Piste::recherche(Image &source, double date) const
         // Un rebond peut inverser la vitesse. Conserver la proposition pour examen
         // tant que la distance parcourue reste plausible.
         // En début de film, deux images identiques peuvent précéder le premier mouvement.
-        const double limite = longueur == 0 ? std::max(3.0 * cote, 2 * marge) : longueur + 2 * marge;
+        const double limite = longueur == 0 && !m_manques ? std::max(3.0 * cote, 2 * marge) : longueur + 2 * marge;
         if (!resultat.a_verifier && std::hypot(saut.x(), saut.y()) <= limite)
             return {resultat.coin, true};
     }

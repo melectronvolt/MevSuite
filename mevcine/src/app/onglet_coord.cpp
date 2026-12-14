@@ -53,6 +53,9 @@ OngletCoord::OngletCoord(App &app, QWidget *parent)
 
 void OngletCoord::actualise()
 {
+    const bool exportable = m_app.pointage.a_des_mesures_exploitables();
+    m_copier->setEnabled(exportable);
+    m_csv->setEnabled(exportable);
     m_titre_tableau->setText(trad("Tableau des mesures"));
     m_titre_export->setText(trad("Exporter les mesures :"));
     m_copier->setText(trad("Copier pour Python"));

@@ -121,6 +121,8 @@ Pointage exemple_export(int nb_obj)
             p.memorise_point(2, {5, 100.0 - i}, i);
     }
     p.memorise_point(1, {40, 50}, 4);
+    if (nb_obj > 1)
+        p.memorise_point(2, {900, 800}, 4, Pointage::Saisie::AVerifier);
     return p;
 }
 
@@ -612,10 +614,11 @@ private slots:
         const auto tableau = Tableau::construit(p);
         QCOMPARE(tableau.images, (std::vector<int>{80000, 80002, 80004}));
         const auto exportees = p.lignes_export();
-        QCOMPARE(exportees.size(), size_t(5));
-        QVERIFY(proche(exportees[2].t, 0.08));
-        QVERIFY(!exportees[1].positions[13]);
+        QCOMPARE(exportees.size(), size_t(1));
+        QCOMPARE(exportees.front().index, 80002);
+        QVERIFY(proche(exportees.front().t, 0.08));
         p.supprime_points({{80002, 14}});
+        QVERIFY(p.lignes_export().empty());
         QVERIFY(!p.a_des_pointages());
         QCOMPARE(p.nb_images_pointees(), 0);
         QCOMPARE(p.image_initiale(), 80001); // une absence a sa propre date
@@ -625,6 +628,56 @@ private slots:
         QVERIFY(!p.point_de_l_objet(14, 80002));
         p.supprime_points({{80000, 2}, {80004, 2}});
         QVERIFY(!p.image_initiale() && !p.image_finale());
+    }
+
+    void points_en_suspens()
+    {
+        Pointage p;
+        p.alloue_mesures(2, 0.04, 7);
+        p.instants = std::vector<double>{0, 2, 3, 5, 6, 8, 9};
+        p.memorise_point(1, {500, 300}, 0, Pointage::Saisie::AVerifier);
+        QVERIFY(!p.a_des_mesures_exploitables());
+        QVERIFY(p.lignes_export().empty());
+        for (int i = 1; i < 7; ++i) {
+            if (i == 3)
+                p.memorise_point(1, {900, 800}, i, Pointage::Saisie::AVerifier);
+            else
+                p.memorise_point(1, {10.0 * i, 5}, i);
+            p.memorise_point(2, {20.0 * i, 10}, i);
+        }
+        QVERIFY(p.a_des_mesures_exploitables());
+        QCOMPARE(p.point_de_l_objet(1, 3), Vecteur(900, 800));
+        QVERIFY(!p.position_exploitable(1, 3));
+        const auto tableau = Tableau::construit(p);
+        QCOMPARE(tableau.lignes[3][1], u"En suspens"_s);
+        QCOMPARE(tableau.lignes[3][2], u"En suspens"_s);
+        const auto lignes = p.lignes_export();
+        QCOMPARE(lignes.size(), size_t(6));
+        QCOMPARE(lignes.front().index, 1);
+        QVERIFY(proche(lignes.front().t, 0.08));
+        QVERIFY(!lignes[2].positions[0] && lignes[2].positions[1]);
+        QCOMPARE(texte_csv(p).split(u'\n').at(3).trimmed(), u"0.2,,,60,-10"_s);
+        const auto erreur = outils::execute_python(texte_python(p, std::nullopt),
+            u"np.testing.assert_allclose(lst_t, [0.08, 0.12, 0.2, 0.24, 0.32, 0.36])\n"
+            "assert np.isnan(lst_x1[2]) and np.isnan(lst_y1[2]) and lst_x2[2] == 60"_s);
+        QVERIFY2(erreur.isEmpty(), qPrintable(erreur));
+
+        for (const auto &g : grandeurs_disponibles(2)) {
+            QVERIFY(!g.valeur(p, 0));
+            QCOMPARE(g.valeur(p, 3).has_value(), g.objet != 1);
+        }
+        for (int i : {2, 3, 4}) {
+            QVERIFY(!p.cinematique_px(1, i));
+            QVERIFY(p.cinematique_px(2, i));
+        }
+        QCOMPARE(p.fleches_vitesse(1)[0].size(), size_t(1));
+        QVERIFY(!p.dans_referentiel(1, {}).point_de_l_objet(2, 3));
+        QVERIFY(!p.dans_referentiel(2, {}).point_de_l_objet(1, 3));
+        p.memorise_point(1, {30, 5}, 3);
+        QVERIFY(p.cinematique_px(1, 3));
+        p.annule_mesure();
+        QVERIFY(!p.cinematique_px(1, 3));
+        QCOMPARE(p.point_de_l_objet(1, 3), Vecteur(900, 800));
     }
 
     void changement_de_referentiel()
@@ -1738,6 +1791,51 @@ private slots:
         }
     }
 
+    void suivi_sortie_du_champ()
+    {
+        const QImage motif = bruit(12, 12, 42);
+        detect::Piste piste(motif, QPoint(70, 8), 0);
+        const auto suit = [&](int x, double t) {
+            QImage image(128, 32, QImage::Format_RGB888);
+            image.fill(Qt::black);
+            QPainter(&image).drawImage(x, 8, motif);
+            detect::Image trame(image);
+            const auto o = piste.recherche(trame, t);
+            piste.enregistre(o, t, trame);
+            return o.coin;
+        };
+        QCOMPARE(suit(90, 1), QPoint(90, 8));
+        QCOMPARE(suit(110, 2), QPoint(110, 8));
+        // Le mobile sort à droite. Un autre motif vient d'entrer dans le champ.
+        QVERIFY(!suit(80, 3));
+        QVERIFY(!suit(60, 4));
+        QCOMPARE(piste.dernier_coin(), QPoint(110, 8));
+    }
+
+    void suivi_apres_une_longue_perte()
+    {
+        const QImage motif = bruit(12, 12, 42);
+        detect::Piste piste(motif, QPoint(10, 8), 0);
+        const auto suit = [&](int x, double t) {
+            QImage image(240, 32, QImage::Format_RGB888);
+            image.fill(Qt::black);
+            if (x >= 0)
+                QPainter(&image).drawImage(x, 8, motif);
+            detect::Image trame(image);
+            const auto o = piste.recherche(trame, t);
+            piste.enregistre(o, t, trame);
+            return o;
+        };
+        QVERIFY(!suit(12, 1).a_verifier);
+        QVERIFY(!suit(-1, 2).coin);
+        // Une autre étoile se déplace comme la première, loin du dernier point sûr.
+        for (int i = 0; i < 4; ++i) {
+            const auto o = suit(160 + 2 * i, 75 + i);
+            QVERIFY(!o.coin || o.a_verifier);
+        }
+        QCOMPARE(piste.dernier_coin(), QPoint(12, 8));
+    }
+
     void suivi_eclairage_progressif()
     {
         const QImage motif = bruit(12, 12, 42);
@@ -1888,6 +1986,10 @@ private slots:
             return detect::Image(image);
         };
         detect::Piste piste(motif, QPoint(18, 16), 0.0);
+        auto loin = trame({110});
+        const auto saut = piste.recherche(loin, 0.04);
+        QCOMPARE(saut.coin, QPoint(110, 16));
+        QVERIFY(saut.a_verifier);
         auto image = trame({26});
         const auto simple = piste.recherche(image, 0.04);
         QCOMPARE(simple.coin, QPoint(26, 16));

@@ -80,8 +80,12 @@
 <p>Supposons que le mobile 1 soit caché sur la deuxième image et que le mobile 2 reste visible. À 25 images/s, un extrait de CSV étalonné peut se lire ainsi.</p>
 <pre><code>t (s),x1 (m),y1 (m),x2 (m),y2 (m)
 0,0,0,0.30,0.12
-0.04,,,0.31,0.12</code></pre>
-<p>La deuxième ligne conserve sa date et la position du mobile 2. La première position <code>(0, 0)</code> correspond à une mesure à l’origine. Les deux champs vides du mobile caché deviennent <code>np.nan</code> en Python. Le CSV et les tableaux Python gardent chaque image entre le début et la fin de la série, y compris une image dont tous les points ont été effacés.</p>
+0.04,,,0.31,0.12
+0.12,0.05,0.02,0.33,0.13</code></pre>
+<p>La deuxième ligne conserve sa date et la position du mobile 2. La première position <code>(0, 0)</code> correspond à une mesure à l’origine. Les deux champs vides du mobile caché deviennent <code>np.nan</code> en Python. Un point <em>En suspens</em> donne aussi deux champs vides.</p>
+<p>À 0,08 s, aucun mobile n’a de position exploitable. Le CSV et les tableaux Python omettent cette ligne.
+L’image suivante garde sa date de 0,12 s. Pour calculer une durée, soustrayez les dates du tableau.</p>
+<p>Les projets et les sauvegardes de secours conservent les propositions en suspens. Repointez le mobile dans le projet, puis refaites l’export pour inclure la mesure.</p>
 
 <h2 id="python">Copier pour Python</h2>
 <p><span class="btn">Copier pour Python</span> (étape 5, onglet <em>Coordonnées</em>, menu <em>Fichier</em>,

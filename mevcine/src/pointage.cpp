@@ -73,15 +73,18 @@ int Pointage::nb_images_pointees() const
 std::vector<Pointage::LigneExport> Pointage::lignes_export() const
 {
     std::vector<LigneExport> lignes;
-    const int debut = image_initiale().value_or(1) - 1;
-    const int fin = image_finale().value_or(0);
-    lignes.reserve(fin - debut);
-    for (int i = debut; i < fin; ++i) {
-        LigneExport ligne{i, date(i) - date(debut), this->ligne(i)};
-        for (Position &p : ligne.positions)
-            if (p)
-                p = position_dans_repere(*p);
-        lignes.push_back(std::move(ligne));
+    lignes.reserve(m_positions.size());
+    for (const auto &[i, positions] : m_positions) {
+        LigneExport ligne{i, date_relative(i), m_ligne_vide};
+        bool remplie = false;
+        for (int obj = 1; obj <= m_nombre_objets; ++obj) {
+            if (const auto p = position_exploitable(obj, i)) {
+                ligne.positions[obj - 1] = position_dans_repere(*p);
+                remplie = true;
+            }
+        }
+        if (remplie)
+            lignes.push_back(std::move(ligne));
     }
     return lignes;
 }
@@ -148,12 +151,11 @@ void Pointage::memorise_absence(int obj, int index)
     enregistre_position(obj, std::nullopt, index, Saisie::Perdue, false);
 }
 
-void Pointage::confirme_suivi(int obj, int index)
+void Pointage::confirme_absence(int obj, int index)
 {
     const Saisie source = saisie(obj, index);
     if (source == Saisie::Perdue || source == Saisie::AVerifier)
-        enregistre_position(obj, point_de_l_objet(obj, index), index,
-                            source == Saisie::Perdue ? Saisie::AbsenceConfirmee : Saisie::Automatique, true);
+        enregistre_position(obj, std::nullopt, index, Saisie::AbsenceConfirmee, true);
 }
 
 void Pointage::enregistre_position(int obj, Position position, int index, Saisie provenance, bool nouvelle_action)
@@ -175,6 +177,29 @@ Position Pointage::point_de_l_objet(int obj, int index) const
     if (index < 0 || index >= nombre_images() || obj < 1 || obj > m_nombre_objets)
         return std::nullopt;
     return ligne(index)[obj - 1];
+}
+
+Position Pointage::position_exploitable(int obj, int index) const
+{
+    if (saisie(obj, index) == Saisie::AVerifier)
+        return {};
+    return point_de_l_objet(obj, index);
+}
+
+bool Pointage::image_exploitable(int index) const
+{
+    for (int obj = 1; obj <= m_nombre_objets; ++obj)
+        if (position_exploitable(obj, index))
+            return true;
+    return false;
+}
+
+bool Pointage::a_des_mesures_exploitables() const
+{
+    for (const auto &[i, positions] : m_positions)
+        if (image_exploitable(i))
+            return true;
+    return false;
 }
 
 const std::vector<Position> &Pointage::ligne(int index) const
@@ -325,9 +350,9 @@ std::optional<Pointage::Cinematique> Pointage::cinematique_px(int obj, int i) co
 {
     if (i <= 0 || i >= nombre_images() - 1)
         return {};
-    const auto avant = point_de_l_objet(obj, i - 1);
-    const auto centre = point_de_l_objet(obj, i);
-    const auto apres = point_de_l_objet(obj, i + 1);
+    const auto avant = position_exploitable(obj, i - 1);
+    const auto centre = position_exploitable(obj, i);
+    const auto apres = position_exploitable(obj, i + 1);
     if (!avant || !centre || !apres)
         return std::nullopt;
     const double duree_avant = date(i) - date(i - 1);
@@ -418,13 +443,13 @@ Pointage Pointage::dans_referentiel(int obj_ref, Vecteur centre) const
         return mobile;
 
     for (const auto &[index, positions] : m_positions) {
-        const Position &reference = positions[obj_ref - 1];
+        const auto reference = position_exploitable(obj_ref, index);
         if (!reference)
             continue;
-        auto &transformees = mobile.m_positions.emplace_hint(mobile.m_positions.end(), index, positions)->second;
-        for (Position &position : transformees)
-            if (position)
-                position = *position - *reference + centre;
+        auto &transformees = mobile.m_positions.emplace_hint(mobile.m_positions.end(), index, m_ligne_vide)->second;
+        for (int obj = 1; obj <= m_nombre_objets; ++obj)
+            if (const auto position = position_exploitable(obj, index))
+                transformees[obj - 1] = *position - *reference + centre;
     }
     for (const auto &[cellule, source] : m_provenances) {
         const auto [index, objet] = cellule;

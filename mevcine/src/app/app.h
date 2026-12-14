@@ -299,6 +299,7 @@ public:
     // échelle et origine
     void saisit_echelle();
     void fin_echelle(Vecteur p1, Vecteur p2);
+    void actualise_saisie_etalon();
     void valide_longueur_etalon(double longueur);
     void demande_longueur_etalon(const QString &saisie);
     void annule_echelle();

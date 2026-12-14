@@ -167,16 +167,21 @@ l'étape 4 : voir <a href="simplifie.html#plein-ecran">Pointer en plein écran</
 Il compare aussi le détail à la dernière image où il l’a reconnu avec certitude.
 Cela aide à suivre un objet qui tourne et à écarter les détails fixes du fond.
 Si le motif reconnu se trouve anormalement loin, il recherche le détail près de la trajectoire.
-Si aucun détail plausible n’est visible, par exemple quand l’aimant passe derrière la fourche,
-la position reste vide dans le tableau et les exports. MeVCine poursuit la recherche sur les images suivantes.</p>
-<p>Dans <em>Coordonnées</em>, le robot indique un point automatique et le triangle signale une
-position incertaine ou manquante. Avant d’exporter, cliquez sur <em>Point suivant à vérifier</em>.
-Le nombre entre parenthèses indique combien de positions restent à examiner.
-Un clic sur le mobile corrige sa position. Si le point proposé est juste, choisissez <em>Valider le point</em>. Si le mobile a disparu, <em>Confirmer l’absence</em> conserve une donnée manquante et termine sa vérification. Le tableau affiche un tiret pour un mobile perdu.</p>
+Si le mobile passe derrière la fourche ou sort du champ, MeVCine laisse sa position vide et poursuit
+la recherche. La position prévue ne sert qu’à guider cette recherche.</p>
+<p>Dans <em>Coordonnées</em>, le robot indique un point automatique. Le triangle signale une position
+à vérifier. Un tiret indique un mobile perdu. La mention <em>En suspens</em> indique une proposition douteuse,
+par exemple au croisement de deux mobiles.</p>
+<p>Double-cliquez sur la coordonnée ou cliquez sur <em>Point suivant à vérifier</em>. Le compteur indique
+le nombre de positions à revoir. Cliquez sur le mobile dans l’image, même si la proposition semblait juste.
+Si le mobile est invisible, choisissez <em>Absent</em> ou <em>Confirmer l’absence</em>.</p>
+<p>En attendant ce nouveau pointage, MeVCine écarte la proposition des exports, des trajectoires et des graphes.
+Les calculs de vitesse et d’accélération s’interrompent si l’une des trois positions nécessaires manque.
+Si le mobile sert de référence, toute l’image est écartée du tracé dans ce référentiel.</p>
 
 <figure class="capture">
   <a href="images/suivi.png" aria-label="Agrandir · Trajectoire suivie automatiquement et robots dans les lignes du petit tableau"><img src="images/suivi.png" width="1280" height="800" loading="lazy" alt="Trajectoire suivie automatiquement et robots dans les lignes du petit tableau"></a>
-  <figcaption>Le robot indique l’origine automatique d’un point. Si MeVCine demande une vérification, ouvrez la ligne concernée, vérifiez l’image et validez ou corrigez la proposition.</figcaption>
+  <figcaption>Le robot indique une mesure automatique. Le triangle invite à revoir la position du mobile.</figcaption>
 </figure>
 
 <h2 id="coordonnees">Onglet Coordonnées</h2>

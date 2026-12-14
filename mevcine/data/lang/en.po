@@ -1372,8 +1372,8 @@ msgstr "Hover over a coordinate to see its point. Select coordinates and press D
 msgid "Image {} · objet {}"
 msgstr "Frame {} · object {}"
 
-msgid "Point du suivi automatique à vérifier"
-msgstr "Check this automatically tracked point"
+msgid "Point exclu des calculs et des exports. Double-cliquez sur la coordonnée pour le repointer."
+msgstr "This point is excluded from calculations and exports. Double-click the coordinate to mark it again."
 
 msgid "Retrouver la vidéo du projet…"
 msgstr "Locate the project video…"
@@ -1488,20 +1488,20 @@ msgid "Image {} · objet {} perdu. Pointez-le ou confirmez son absence."
 msgstr "Frame {} · object {} lost. Mark it or confirm its absence."
 
 #: src/app/app.cpp:687
-msgid "Image {} · objet {} à vérifier. Validez le point ou cliquez pour le corriger."
-msgstr "Frame {} · check object {}. Accept the point or click to correct it."
+msgid "Image {} · objet {} en suspens. Pointez-le ou confirmez son absence."
+msgstr "Frame {} · object {} pending. Mark its position or confirm its absence."
 
 #: src/app/tableau.cpp:257
 msgid "Confirmer l’absence"
 msgstr "Confirm absence"
 
 #: src/app/tableau.cpp:257
-msgid "Valider le point"
-msgstr "Accept point"
+msgid "En suspens"
+msgstr "Pending"
 
 #: src/app/tableau.cpp:258
-msgid "Confirmer"
-msgstr "Confirm"
+msgid "Absent"
+msgstr "Absent"
 
 #: src/app/tableau.cpp:350
 msgid "Absence confirmée"

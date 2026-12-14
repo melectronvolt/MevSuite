@@ -40,9 +40,8 @@ bool App::visee_assistee_active() const
 void App::actualise_visee()
 {
     const int i = index - 1;
-    const auto precedent = pointage.point_de_l_objet(objet_courant, i - 1);
+    const auto precedent = pointage.position_exploitable(objet_courant, i - 1);
     if (!visee_assistee_active() || !image_affichee() || !precedent ||
-        pointage.saisie(objet_courant, i - 1) == Pointage::Saisie::AVerifier ||
         pointage.point_de_l_objet(objet_courant, i) || Pointage::absence_signalee(pointage.saisie(objet_courant, i)) ||
         index < pointage.image_finale().value_or(index)) {
         m_visee.reset();
@@ -116,7 +115,7 @@ void App::montre_repere_attendu()
     if (refait && objet_repris) {
         const bool perdu = pointage.saisie(objet_repris, index - 1) == Pointage::Saisie::Perdue;
         affiche_statut(perdu ? trad("Image {} · objet {} perdu. Pointez-le ou confirmez son absence.", index, objet_repris)
-                             : trad("Image {} · objet {} à vérifier. Validez le point ou cliquez pour le corriger.", index, objet_repris));
+                             : trad("Image {} · objet {} en suspens. Pointez-le ou confirmez son absence.", index, objet_repris));
     } else if (refait && pointage.nombre_objets() > 1)
         affiche_statut(trad("Image {} · cliquez sur l'objet {} (Échap pour annuler)", index, objet_courant));
     else if (refait)

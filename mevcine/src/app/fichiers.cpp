@@ -419,6 +419,7 @@ void App::charge_projet(const QString &fichier)
     ajuste_nombre_objets();
     pointage.origine = origine;
     pointage.echelle = echelle;
+    actualise_saisie_etalon();
     const auto reprise = seance::restaure_mesures(*projet, pointage);
     config.definit(u"lastvideo"_s, QDir::toNativeSeparators(chemin_video));
     // Les anciens projets ne distinguaient pas le repère initial d'un choix explicite.
@@ -485,7 +486,7 @@ void App::applique_preferences()
 
 void App::exporte_csv()
 {
-    if (!pointage.a_des_pointages()) {
+    if (!pointage.a_des_mesures_exploitables()) {
         message(trad("Aucune mesure"), trad("Pointez d'abord l'objet sur quelques images."));
         return;
     }
@@ -514,7 +515,7 @@ QString App::texte_python() const
 
 void App::copie_python()
 {
-    if (!pointage.a_des_pointages()) {
+    if (!pointage.a_des_mesures_exploitables()) {
         message(trad("Aucune mesure"), trad("Pointez d'abord l'objet sur quelques images."));
         return;
     }

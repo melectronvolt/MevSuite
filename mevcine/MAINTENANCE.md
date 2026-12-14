@@ -44,8 +44,10 @@ le détail. Ainsi, `Pointage::memorise_point` désigne la fonction `memorise_poi
 
 `Pointage::positions_par_image` ne contient que les images où au moins un objet a une position.
 Les absences du suivi sont consignées à part. Les bornes de la série incluent chacun de ces gestes.
-Le tableau affiche les images mesurées. Les exports conservent aussi les images intermédiaires
-entièrement vides pour garder l’alignement des dates et des colonnes de tous les mobiles.
+Le tableau et les projets gardent les propositions en suspens. Pour un calcul, un tracé ou un export,
+utiliser `Pointage::position_exploitable`. Le CSV et les tableaux Python omettent les images où aucun
+objet n’a de mesure exploitable. Les autres gardent leur date relative et les colonnes de chaque objet.
+Une position manquante ou en suspens donne deux champs vides en CSV et deux `np.nan` en Python.
 
 Pour calculer une vitesse, `Pointage::cinematique_px` utilise trois positions successives du même objet.
 Prenons trois abscisses de 0, 10 et 20 pixels, séparées de 0,040 s. La vitesse à l’image centrale

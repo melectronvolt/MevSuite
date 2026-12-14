@@ -565,7 +565,7 @@ OngletGraph::OngletGraph(App &app, QWidget *parent)
             return std::max(1, grandeur.mid(debut).toInt());
         };
         const int objet = numero_objet(nom);
-        const Position pos = m_app.pointage.point_de_l_objet(objet, i);
+        const Position pos = m_app.pointage.position_exploitable(objet, i);
         if (!pos)
             return;
         const QImage image = m_app.apercu_point(i, objet, {480, 320});
@@ -593,7 +593,7 @@ OngletGraph::OngletGraph(App &app, QWidget *parent)
             objets_expliques << obj;
             QStringList lignes{trad("Calcul pour l'objet {} · intervalle de {} s", obj, nombre_local(p.date(i + 1) - p.date(i - 1), 6))};
             for (int j = i - 1; j <= i + 1; ++j) {
-                const Vecteur q = p.position_dans_repere(*p.point_de_l_objet(obj, j));
+                const Vecteur q = p.position_dans_repere(*p.position_exploitable(obj, j));
                 lignes << trad("Image {} · t = {} s · x = {} {} · y = {} {}", j + 1, nombre_local(p.date_relative(j), 6),
                                nombre_local(q.x, 6), p.unite(), nombre_local(q.y, 6), p.unite());
             }

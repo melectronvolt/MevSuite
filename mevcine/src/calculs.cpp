@@ -45,12 +45,12 @@ std::optional<double> Grandeur::valeur(const Pointage &pointage, int index_image
 {
     using enum Type;
     if (type == Temps) {
-        if (pointage.positions_par_image().contains(index_image))
+        if (pointage.image_exploitable(index_image))
             return pointage.date_relative(index_image);
         return {};
     }
     if (type == X || type == Y) {
-        const Position position = pointage.point_de_l_objet(objet, index_image);
+        const Position position = pointage.position_exploitable(objet, index_image);
         if (!position)
             return {};
         const Vecteur coordonnees = pointage.position_dans_repere(*position);
@@ -110,12 +110,15 @@ Tableau Tableau::construit(const Pointage &p, bool numeros_seuls)
             continue;
         }
         QStringList ligne{texte_date(p.date(i) - t0, p.delta_t)};
-        for (const Position &q : p.ligne(i)) {
-            if (q) {
+        for (int obj = 1; obj <= p.nombre_objets(); ++obj) {
+            if (const auto q = p.position_exploitable(obj, i)) {
                 const Vecteur m = p.position_dans_repere(*q);
                 ligne << nombre_local(m.x, 4) << nombre_local(m.y, 4);
             } else {
-                ligne << QString() << QString();
+                const auto saisie = p.saisie(obj, i);
+                const QString marque = saisie == Pointage::Saisie::AVerifier ? trad("En suspens")
+                                       : Pointage::absence_signalee(saisie) ? u"—"_s : QString();
+                ligne << marque << marque;
             }
         }
         t.lignes.push_back(ligne);

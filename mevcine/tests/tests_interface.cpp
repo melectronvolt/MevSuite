@@ -2011,6 +2011,7 @@ private slots:
         a.charge_projet(ancien);
         QCOMPARE(a.pointage.provenances().size(), size_t(1));
         QCOMPARE(a.pointage.saisie(1, 3), Pointage::Saisie::AVerifier);
+        QVERIFY(!a.pointage.position_exploitable(1, 3));
     }
 
     void interruption_du_suivi_avant_la_derniere_image()
@@ -2080,6 +2081,55 @@ private slots:
             for (int obj : {1, 2})
                 QCOMPARE(a.pointage.saisie(obj, i), i == 4 ? Pointage::Saisie::AVerifier : Pointage::Saisie::Automatique);
         }
+        a.rafraichit();
+        QVERIFY(a.sauvegarde_de_secours());
+        const auto secours = prefs::lit_projet(a.fichier_secours());
+        QVERIFY(secours && secours->config.valeur_texte(u"a_verifier"_s) == u"4:1 4:2"_s);
+        QCOMPARE(secours->donnees.size(), size_t(9));
+        const QString projet = temporaire(u"croisement.mevcine"_s);
+        a.ecrit_projet(projet);
+        a.charge_projet(projet);
+        a.rafraichit();
+        onglet(a, u"Coordonnées"_s);
+        auto *table = tableau(a)->table();
+        QCOMPARE(table->rowCount(), 9);
+        for (int j = 1; j <= 4; ++j) {
+            QCOMPARE(table->item(4, j)->text(), u"En suspens"_s);
+            QVERIFY(!table->item(4, j)->icon().isNull());
+        }
+        QVERIFY(bouton(a, u"Point suivant à vérifier (2)"_s));
+        rendu(a, u"72_suspens"_s);
+        const auto avant = a.pointage.lignes_export();
+        QCOMPARE(avant.size(), size_t(8));
+        QCOMPARE(avant[4].index, 5);
+        QCOMPARE(avant[4].t, a.pointage.date_relative(5));
+
+        // Un double-clic dans y1 ne doit pas valider le second objet du croisement.
+        const auto position = table->visualItemRect(table->item(4, 2)).center();
+        QTest::mouseClick(table->viewport(), Qt::LeftButton, {}, position);
+        QTest::mouseDClick(table->viewport(), Qt::LeftButton, {}, position);
+        QTest::mouseRelease(table->viewport(), Qt::LeftButton, {}, position);
+        attend();
+        QCOMPARE(a.index, 5);
+        QCOMPARE(a.objet_repris, 1);
+        clic_image(a, {57, 38});
+        QCOMPARE(a.pointage.saisie(1, 4), Pointage::Saisie::Manuelle);
+        QCOMPARE(a.pointage.saisie(2, 4), Pointage::Saisie::AVerifier);
+        const auto apres = a.pointage.lignes_export();
+        QCOMPARE(apres.size(), size_t(9));
+        QVERIFY(apres[4].positions[0] && !apres[4].positions[1]);
+        a.retire_mesure_avant();
+        QCOMPARE(a.pointage.lignes_export().size(), size_t(8));
+        a.retablit_point();
+        a.rafraichit();
+        QVERIFY(clique(a, u"Point suivant à vérifier (1)"_s));
+        QCOMPARE(a.objet_repris, 2);
+        QVERIFY(clique(a, u"Absent"_s));
+        QVERIFY(!a.pointage.point_de_l_objet(2, 4));
+        QCOMPARE(a.pointage.saisie(2, 4), Pointage::Saisie::AbsenceConfirmee);
+        a.retire_mesure_avant();
+        QCOMPARE(a.pointage.point_de_l_objet(2, 4), Vecteur(58, 38));
+        QVERIFY(!a.pointage.position_exploitable(2, 4));
     }
 
     /// Une détection qui échoue sur un objet ne décale pas les objets suivants et n'empêche pas
@@ -2225,14 +2275,20 @@ private slots:
         a.rafraichit();
         QCOMPARE(a.pointage.saisie(1, 2), Pointage::Saisie::Perdue);
         QVERIFY(!a.pointage.point_de_l_objet(1, 2));
-        QVERIFY(!a.pointage.lignes_export().at(2).positions.at(0));
+        const auto lignes = a.pointage.lignes_export();
+        QCOMPARE(lignes.size(), size_t(4));
+        QCOMPARE(lignes[2].index, 3);
+        QCOMPARE(lignes[2].t, a.pointage.date_relative(3));
         QCOMPARE(a.pointage.point_de_l_objet(1, 3), Vecteur(50, 38));
         QCOMPARE(a.pointage.point_de_l_objet(1, 4), Vecteur(58, 38));
         QVERIFY(clique(a, u"Point suivant à vérifier (1)"_s));
         QCOMPARE(a.index, 3);
         clic_image(a, {42, 38});
         QCOMPARE(a.pointage.saisie(1, 2), Pointage::Saisie::Manuelle);
-        QCOMPARE(a.pointage.point_de_l_objet(1, 2), Vecteur(42, 38));
+        // La conversion écran → vidéo peut perdre quelques décimales selon le thème Qt.
+        const auto corrige = a.pointage.position_exploitable(1, 2);
+        QVERIFY(corrige && (*corrige - Vecteur(42, 38)).module() < 1e-9);
+        QCOMPARE(a.pointage.lignes_export().size(), size_t(5));
         QVERIFY(!bouton(a, u"Point suivant à vérifier (1)"_s));
     }
 
@@ -2314,7 +2370,7 @@ private slots:
         a.rafraichit();
         QVERIFY(clique(a, u"À vérifier"_s));
         QCOMPARE(a.index, 4);
-        QVERIFY(clique(a, u"Confirmer"_s));
+        QVERIFY(clique(a, u"Absent"_s));
         QCOMPARE(a.pointage.saisie(1,3), Pointage::Saisie::AbsenceConfirmee);
         QVERIFY(!a.pointage.point_de_l_objet(1,3));
         a.retire_mesure_avant();
@@ -2666,6 +2722,12 @@ private slots:
             clic_image(a, {100, 150});
             a.arrete_pointage();
             a.rafraichit();
+            a.lance_pointage();
+            QCOMPARE(a.pointage.echelle, etalon);
+            QCOMPARE(a.pointage.nb_images_pointees(), 1);
+            a.arrete_pointage();
+            a.guide.saisie_etalon = u"?"_s;
+            a.rafraichit();
             // Un projet déjà enregistré doit aussi laisser le choix.
             if (a.simplifie()) {
                 a.ecrit_projet(temporaire(u"avant-reprise.mevcine"_s));
@@ -2731,6 +2793,7 @@ private slots:
         auto app = fenetre(outils::mire(16), Mode::Simplifie);
         App &a = *app;
         const Echelle etalon{{30, 25}, {110, 25}, 0.8};
+        a.change_unite_etalon(Unite::Centimetre);
         a.guide.origine_choisie = a.guide.axes_choisis = true;
         a.pointage.echelle = etalon;
         a.va_a_l_etape(Etape::Pointage);
@@ -2747,6 +2810,12 @@ private slots:
         QVERIFY(!a.pointage.image_initiale());
         QCOMPARE(a.guide.etape, Etape::Pointage);
         QVERIFY(a.pointage_ok());
+        QCOMPARE(a.guide.saisie_etalon, u"80"_s);
+        a.change_mode(Mode::Expert);
+        a.change_mode(Mode::Simplifie);
+        QCOMPARE(a.unite_etalon, Unite::Centimetre);
+        QCOMPARE(a.pointage.echelle, etalon);
+        QCOMPARE(a.guide.saisie_etalon, u"80"_s);
 
         QVERIFY(a.ouvre_video(outils::mire(28), 0));
         a.rafraichit();
@@ -2763,6 +2832,7 @@ private slots:
         p.alloue_mesures(1, 0.04, 3);
         p.instants = std::vector<double>{0, 1, 3};
         p.memorise_point(1, {100, 50}, 0);
+        p.memorise_point(1, {790, 590}, 1, Pointage::Saisie::AVerifier);
         p.memorise_point(1, {700, 150}, 2);
         const auto r = Ralenti::nouveau(p, 1, QSize(800, 600));
         QVERIFY(r.has_value());

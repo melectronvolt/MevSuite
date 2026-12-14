@@ -68,7 +68,7 @@ std::optional<Ralenti> Ralenti::nouveau(const Pointage &p, int obj, QSize dimens
     if (obj < 1 || obj > p.nombre_objets())
         return {};
     for (const auto &[i, positions] : p.positions_par_image()) {
-        if (const Position &q = positions[obj - 1]) {
+        if (const auto q = p.position_exploitable(obj, i)) {
             if (!r.images.empty()) {
                 auto &precedente = r.images.back();
                 precedente.duree = p.date(i) - p.date(precedente.index);
@@ -151,7 +151,7 @@ void DessinTrajectoire::paintEvent(QPaintEvent *)
     painter.fillRect(vue.rect, feuille);
     if (mode == ModeTrajectoire::Chronophotographie) {
         if (a.traj.referentiel) {
-            const auto reference = a.pointage.point_de_l_objet(a.traj.referentiel, image_fond - 1);
+            const auto reference = a.pointage.position_exploitable(a.traj.referentiel, image_fond - 1);
             if (!reference) {
                 painter.setPen(encre);
                 painter.drawText(vue.rect, Qt::AlignCenter, trad("Objet de référence absent de cette image"));
@@ -211,9 +211,10 @@ void DessinTrajectoire::paintEvent(QPaintEvent *)
     const bool plusieurs = p.nombre_objets() > 1;
     for (const auto &[i, ligne] : p.positions_par_image()) {
         for (size_t j = 0; j < ligne.size(); ++j) {
-            if (!ligne[j])
+            const auto position = p.position_exploitable(static_cast<int>(j) + 1, i);
+            if (!position)
                 continue;
-            const QPointF pos = vue.ecran(*ligne[j]);
+            const QPointF pos = vue.ecran(*position);
             if (mode == ModeTrajectoire::Chronogramme) {
                 dessin::croix(painter, pos, 4.0, encre);
                 const double decal = pos.x() - vue.rect.left() - 25.0 < 0.0 ? 5.0 : -25.0;

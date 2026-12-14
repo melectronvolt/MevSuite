@@ -60,7 +60,10 @@ les fichiers responsables de chaque opération et les essais à lancer.
   position prévue peut aussi confirmer un détail qui tourne ou change d’éclairage.
   Si un saut paraît aberrant, MeVCine recherche à nouveau le motif près de la trajectoire.
   Sans correspondance plausible, la position reste manquante, y compris dans les exports.
-  Le tableau signale les positions incertaines ou manquantes à vérifier avant l’exploitation.
+  Double-cliquez sur une coordonnée « En suspens » pour repointer le mobile ou confirmer son absence.
+  Le projet garde la proposition. Les calculs, les tracés et les exports l’écartent jusqu’au nouveau pointage.
+  Le CSV et les tableaux Python conservent les dates des images où au moins un objet est exploitable.
+  Les autres objets de la même image gardent leurs colonnes vides en CSV et portent `np.nan` en Python.
   À la dernière image, le suivi arrête le pointage et présente les coordonnées. STOP rend la main
   avant la fin. Une image illisible permet de réessayer puis de continuer le pointage manuel.
 - **Visée assistée**. Le guide utilise les pointages manuels et les corrections de chaque objet.

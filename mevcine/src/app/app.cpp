@@ -537,13 +537,9 @@ void App::reinitialise_mesures(bool conserver_repere)
         pointage.sens_y = 1;
         guide = Guide();
     } else {
-        // Repartir des réglages validés, même si une nouvelle longueur était en cours de saisie.
-        guide.erreur_etalon.reset();
-        guide.focus_saisie = false;
-        const Echelle &e = pointage.echelle;
-        guide.saisie_etalon = e.est_definie() ? nombre_local(e.longueur_reelle_etalon / en_metre(unite_etalon), 6) : QString();
+        actualise_saisie_etalon();
         const bool avec_mesures = pointage.image_initiale().has_value();
-        guide.reprend(e.est_definie(), guide.origine_choisie || avec_mesures, guide.axes_choisis || avec_mesures);
+        guide.reprend(pointage.echelle.est_definie(), guide.origine_choisie || avec_mesures, guide.axes_choisis || avec_mesures);
     }
     pistes.clear();
     cadres_des_motifs.clear();
@@ -719,6 +715,15 @@ void App::demande_longueur_etalon(const QString &saisie)
     QTimer::singleShot(0, this, &App::affiche_dialogues);
 }
 
+// Restaurer la longueur validée, même si une autre valeur était en cours de saisie.
+void App::actualise_saisie_etalon()
+{
+    guide.erreur_etalon.reset();
+    guide.focus_saisie = false;
+    const Echelle &e = pointage.echelle;
+    guide.saisie_etalon = e.est_definie() ? nombre_local(e.longueur_reelle_etalon / en_metre(unite_etalon), 6) : QString();
+}
+
 void App::valide_longueur_etalon(double longueur)
 {
     if (etalon_en_attente) {
@@ -730,6 +735,7 @@ void App::valide_longueur_etalon(double longueur)
     } else {
         return;
     }
+    actualise_saisie_etalon();
     affiche_statut(trad("Échelle définie"), icones::Statut::Reussite);
 }
 
@@ -1396,7 +1402,7 @@ void App::touche_image(int pas)
 void App::maj_menus()
 {
     const bool disponible = video && (etat == Etat::Preparation || etat == Etat::Pointage);
-    const bool a_des_donnees = pointage.a_des_pointages();
+    const bool a_des_donnees = pointage.a_des_mesures_exploitables();
     m_menu_fichier->setTitle(trad("Fichier"));
     m_presentation.traduit(i18n::langue() == Langue::Anglais);
     m_ouvrir->setText(trad("Ouvrir une vidéo…"));

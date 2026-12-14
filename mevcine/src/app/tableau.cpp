@@ -41,6 +41,17 @@ TableauMesures::TableauMesures(App &app, QWidget *parent, Presentation presentat
     m_table->setMouseTracking(true);
     m_table->viewport()->installEventFilter(this);
     m_table->installEventFilter(this);
+    connect(m_table, &QTableWidget::cellDoubleClicked, this, [this](int ligne, int colonne) {
+        if (m_app.refait || colonne < 1 || colonne >= m_affiche.en_tetes.size())
+            return;
+        const int image = m_affiche.images.at(ligne), objet = (colonne + 1) / 2;
+        const auto saisie = m_app.pointage.saisie(objet, image);
+        if (saisie == Pointage::Saisie::AVerifier || saisie == Pointage::Saisie::Perdue) {
+            efface_apercu();
+            m_app.reprend_mesure(image + 1, objet);
+            m_app.rafraichit();
+        }
+    });
     connect(m_table, &QTableWidget::currentCellChanged, this, [this](int row, int col) {
         if (m_apercu_clavier && m_table->hasFocus())
             survole_cellule(m_table->model()->index(row, col));
@@ -81,7 +92,7 @@ TableauMesures::TableauMesures(App &app, QWidget *parent, Presentation presentat
     });
     connect(m_confirmer, &QPushButton::clicked, this, [this] {
         if (m_app.refait && m_app.objet_repris && m_app.image_affichee()) {
-            m_app.pointage.confirme_suivi(m_app.objet_repris, m_app.index - 1);
+            m_app.pointage.confirme_absence(m_app.objet_repris, m_app.index - 1);
             m_app.annule_refait();
             m_app.rafraichit();
         }
@@ -290,9 +301,8 @@ void TableauMesures::actualise()
     const bool verification = a.refait && a.objet_repris && a.image_affichee();
     m_confirmer->setVisible(verification);
     if (verification) {
-        const bool perdu = a.pointage.saisie(a.objet_repris, a.index - 1) == Pointage::Saisie::Perdue;
-        const QString action = perdu ? trad("Confirmer l’absence") : trad("Valider le point");
-        m_confirmer->setText(compact ? trad("Confirmer") : action);
+        const QString action = trad("Confirmer l’absence");
+        m_confirmer->setText(compact ? trad("Absent") : action);
         m_confirmer->setAccessibleName(action);
         m_confirmer->setToolTip(action);
     }
@@ -382,14 +392,10 @@ void TableauMesures::actualise()
                     item->setIcon(marque);
                     redimensionne = true;
                 }
-                if (j > 0) {
-                    const QString &valeur = Pointage::absence_signalee(saisie) ? u"—"_s : tableau.lignes[i][j];
-                    if (item->text() != valeur)
-                        item->setText(valeur);
-                }
                 item->setToolTip(saisie == Pointage::Saisie::AbsenceConfirmee ? trad("Absence confirmée")
                                  : saisie == Pointage::Saisie::Perdue ? trad("Mobile perdu · position manquante")
-                                 : saisie == Pointage::Saisie::AVerifier ? trad("Point du suivi automatique à vérifier")
+                                 : compact && saisie == Pointage::Saisie::AVerifier ? trad("En suspens")
+                                 : saisie == Pointage::Saisie::AVerifier ? trad("Point exclu des calculs et des exports. Double-cliquez sur la coordonnée pour le repointer.")
                                  : saisie == Pointage::Saisie::AssisteeCorrigee ? trad("Visée corrigée par l’élève · référence")
                                  : assistee ? trad("Visée assistée validée")
                                  : saisie == Pointage::Saisie::Automatique ? trad("Suivi automatique") : QString());
