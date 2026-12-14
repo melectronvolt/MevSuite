@@ -81,6 +81,7 @@ public:
 
     using Cellule = std::pair<int, int>; // index d’image (base 0), numéro d’objet (base 1)
     enum class Saisie { Manuelle, Assistee, AssisteeCorrigee, Automatique, AbsenceConfirmee, AVerifier, Perdue };
+    static bool a_verifier(Saisie s) { return s == Saisie::AVerifier || s == Saisie::Perdue; }
     static bool absence_signalee(Saisie s) { return s == Saisie::Perdue || s == Saisie::AbsenceConfirmee; }
     static bool est_assistee(Saisie s) { return s == Saisie::Assistee || s == Saisie::AssisteeCorrigee; }
     static bool est_reference(Saisie s) { return s == Saisie::Manuelle || s == Saisie::AssisteeCorrigee; }

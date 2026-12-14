@@ -33,6 +33,8 @@ les fichiers responsables de chaque opération et les essais à lancer.
   dans le repère choisi. Avec un étalon, les longueurs sont en mètres. Avant étalonnage, les colonnes sont en pixels.
   Les images sans position utilisent une ligne vide partagée. Un mobile perdu ou une absence confirmée garde
   son numéro d’image, son numéro d’objet et sa date.
+  Double-cliquez sur une coordonnée x ou y pour retrouver l’image et pointer à nouveau cet objet.
+  Les autres objets gardent leur position. Échap annule la correction.
 - **Tout recommencer** efface les points et revient à la première image. Par défaut, l’étalon,
   l’origine et le sens des axes restent en place. Décochez « Conserver l’étalon et le repère »
   pour les redéfinir.

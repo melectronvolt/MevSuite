@@ -153,8 +153,7 @@ void Pointage::memorise_absence(int obj, int index)
 
 void Pointage::confirme_absence(int obj, int index)
 {
-    const Saisie source = saisie(obj, index);
-    if (source == Saisie::Perdue || source == Saisie::AVerifier)
+    if (a_verifier(saisie(obj, index)))
         enregistre_position(obj, std::nullopt, index, Saisie::AbsenceConfirmee, true);
 }
 

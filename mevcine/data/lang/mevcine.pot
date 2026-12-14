@@ -1355,11 +1355,11 @@ msgid "Les mesures s'afficheront ici, au fur et à mesure du pointage."
 msgstr ""
 
 #: src/app/tableau.cpp:320
-msgid "Survolez un numéro pour voir les points de cette image."
+msgid "Survolez un numéro pour voir les points de cette image. Double-cliquez pour les refaire."
 msgstr ""
 
 #: src/app/tableau.cpp:321
-msgid "Survolez une coordonnée pour voir le point. Sélectionnez des coordonnées puis appuyez sur Suppr pour les effacer."
+msgid "Survolez une coordonnée pour voir le point. Double-cliquez pour le repointer. Sélectionnez des coordonnées puis appuyez sur Suppr pour les effacer."
 msgstr ""
 
 #: src/app/tableau.cpp:336

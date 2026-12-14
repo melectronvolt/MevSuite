@@ -112,7 +112,7 @@ ZoneVideo *App::zone_pointage() const
 
 void App::montre_repere_attendu()
 {
-    if (refait && objet_repris) {
+    if (verification_en_cours()) {
         const bool perdu = pointage.saisie(objet_repris, index - 1) == Pointage::Saisie::Perdue;
         affiche_statut(perdu ? trad("Image {} · objet {} perdu. Pointez-le ou confirmez son absence.", index, objet_repris)
                              : trad("Image {} · objet {} en suspens. Pointez-le ou confirmez son absence.", index, objet_repris));
@@ -275,13 +275,18 @@ void App::annule_refait()
     prepare_clic_suivant();
 }
 
+bool App::verification_en_cours() const
+{
+    return refait && objet_repris && Pointage::a_verifier(pointage.saisie(objet_repris, index - 1));
+}
+
 void App::verifie_point_suivant()
 {
     if (etat != Etat::Pointage || refait || choix_origine)
         return;
     const auto &points = pointage.provenances();
     const auto debut = derniere_verification ? points.upper_bound(*derniere_verification) : points.begin();
-    const auto a_revoir = [](const auto &p) { return p.second == Pointage::Saisie::AVerifier || p.second == Pointage::Saisie::Perdue; };
+    const auto a_revoir = [](const auto &p) { return Pointage::a_verifier(p.second); };
     auto it = std::find_if(debut, points.end(), a_revoir);
     if (it == points.end())
         it = std::find_if(points.begin(), points.end(), a_revoir);

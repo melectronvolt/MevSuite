@@ -72,8 +72,8 @@ order of the work: <strong>Marking</strong>, <strong>Coordinates</strong>, <stro
 slider; ↶ ↷ undo or redo the last point; <span class="btn">Full screen</span> (<kbd>F11</kbd>), while marking. The
 status bar, at the bottom, says what to do (“Click on the object”, “Click on object 2”…).</p>
 <p>The small table to the right of the video lists the marked frame numbers. Hover over a number to circle the
-objects marked in that frame. Points from the other frames stay visible. Click the target ⌖ in Redo to mark the frame again or
-the bin to delete all its points. Press <kbd>Ctrl</kbd>+<kbd>Z</kbd> to restore them together.</p>
+objects marked in that frame. Points from the other frames stay visible. Double-click the number or click the target ⌖
+in Redo to mark all objects again. The bin deletes all points in the frame. Press <kbd>Ctrl</kbd>+<kbd>Z</kbd> to restore them together.</p>
 <h3 id="plein-ecran">Marking in full screen</h3>
 <p><span class="btn">Full screen</span> gives the whole screen to the image. The magnifier and the coordinates stay
 visible in a frame at the top of the image: it moves to the other side when the mouse comes near, so that it never
@@ -116,9 +116,10 @@ the entire frame is omitted from the drawing in that frame of reference.</p>
 
 <h2 id="coordonnees">Coordinates tab</h2>
 <p>The table takes the whole tab: the time <code>t</code> (zero at the first marked frame) and the positions of each
-object, in metres after calibration or pixels before calibration (<code>x1</code>, <code>y1</code>, <code>x2</code>… with several objects). The <strong>⌖</strong>
-button of a row redoes that measurement: the <em>Marking</em> tab opens on the frame, the point is circled; click on
-the object, and you come back to the table.</p>
+object, in metres after calibration or pixels before calibration (<code>x1</code>, <code>y1</code>, <code>x2</code>… with several objects).</p>
+<p>Double-click a coordinate to open the frame in <em>Marking</em>. For example, double-clicking
+<code>x2</code> or <code>y2</code> circles the point for object 2. Click its new position to return to the table.
+The other measurements stay unchanged. Press <kbd>Esc</kbd> to cancel the correction. Use <strong>⌖</strong> to redo the entire row.</p>
 <p>Hover over a coordinate to circle its object in the preview, or over the time to circle all objects in the
 frame. The bin deletes the whole row. To remove one object, select its coordinate and press <kbd>Delete</kbd>.</p>
 <p>Above it, on one line, <em>Export the measurements:</em> <span class="btn">Copy for Python</span>, <span class="btn">Save as CSV…</span>, <span class="btn">Save the project…</span>; the mouse

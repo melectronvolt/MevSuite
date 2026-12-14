@@ -489,6 +489,15 @@ class TestsInterface : public QObject {
         return app.onglet == Onglet::Pointage ? app.m_onglet_pointage->tableau() : app.m_onglet_coord->tableau();
     }
 
+    void double_clic(QTableWidget *table, int ligne, int colonne)
+    {
+        const auto position = table->visualItemRect(table->item(ligne, colonne)).center();
+        QTest::mouseClick(table->viewport(), Qt::LeftButton, {}, position);
+        QTest::mouseDClick(table->viewport(), Qt::LeftButton, {}, position);
+        QTest::mouseRelease(table->viewport(), Qt::LeftButton, {}, position);
+        attend();
+    }
+
     /// Recherche une croix ou son cercle de survol dans le rendu autour du point vidéo.
     bool couleur_au_point(ZoneVideo *zone, Vecteur point, QColor couleur)
     {
@@ -2105,11 +2114,7 @@ private slots:
         QCOMPARE(avant[4].t, a.pointage.date_relative(5));
 
         // Un double-clic dans y1 ne doit pas valider le second objet du croisement.
-        const auto position = table->visualItemRect(table->item(4, 2)).center();
-        QTest::mouseClick(table->viewport(), Qt::LeftButton, {}, position);
-        QTest::mouseDClick(table->viewport(), Qt::LeftButton, {}, position);
-        QTest::mouseRelease(table->viewport(), Qt::LeftButton, {}, position);
-        attend();
+        double_clic(table, 4, 2);
         QCOMPARE(a.index, 5);
         QCOMPARE(a.objet_repris, 1);
         clic_image(a, {57, 38});
@@ -2424,6 +2429,81 @@ private slots:
                        "assert np.allclose(x2,lst_x2) and np.allclose(y2,lst_y2)"_s.arg(u"'"_s + QDir::fromNativeSeparators(csv) + u"'"_s));
     }
 
+    void corriger_un_point_par_double_clic_data()
+    {
+        QTest::addColumn<Mode>("mode");
+        QTest::addColumn<Onglet>("onglet");
+        QTest::addColumn<int>("colonne");
+        QTest::addColumn<Pointage::Saisie>("saisie");
+        QTest::newRow("guide-x") << Mode::Simplifie << Onglet::Pointage << 1 << Pointage::Saisie::Manuelle;
+        QTest::newRow("guide-y") << Mode::Simplifie << Onglet::Pointage << 2 << Pointage::Saisie::Assistee;
+        QTest::newRow("numero") << Mode::Expert << Onglet::Pointage << 0 << Pointage::Saisie::Manuelle;
+        QTest::newRow("x2") << Mode::Expert << Onglet::Coordonnees << 3 << Pointage::Saisie::Automatique;
+        QTest::newRow("y2") << Mode::Expert << Onglet::Coordonnees << 4 << Pointage::Saisie::Manuelle;
+    }
+
+    void corriger_un_point_par_double_clic()
+    {
+        QFETCH(Mode, mode);
+        QFETCH(Onglet, onglet);
+        QFETCH(int, colonne);
+        QFETCH(Pointage::Saisie, saisie);
+        auto app = fenetre(outils::mire(16), mode);
+        App &a = *app;
+        const int objet = onglet == Onglet::Coordonnees ? 2 : 1;
+        a.nombre_objets_demandes = objet;
+        a.ajuste_nombre_objets();
+        a.guide.etape = Etape::Pointage;
+        a.etat = Etat::Pointage;
+        a.onglet = onglet;
+        a.pointage_arrete = onglet == Onglet::Coordonnees;
+        // La première ligne correspond à l’image 3, pas à l’image 1.
+        if (objet == 2)
+            a.pointage.memorise_point(1, {60, 200}, 2);
+        a.pointage.memorise_point(objet, {60, 50}, 2, saisie);
+        a.pointage.memorise_point(1, {120, 50}, 4);
+        a.change_image(6);
+        a.rafraichit();
+        attend();
+        auto *t = tableau(a)->table();
+        if (colonne != 0) {
+            double_clic(t, 0, 0); // la date ne désigne aucun objet
+            QVERIFY(!a.refait);
+            QCOMPARE(a.index, 6);
+        }
+        double_clic(t, 0, colonne);
+        QCOMPARE(a.index, 3);
+        QCOMPARE(a.onglet, Onglet::Pointage);
+        QCOMPARE(a.objet_courant, objet);
+        QVERIFY(a.pointage_ok());
+        QVERIFY(couleur_au_point(zone(a), {60, 50}, dessin::ORANGE));
+        QVERIFY(!a.statut.contains(u"en suspens"_s));
+        QVERIFY(!bouton(a, u"Absent"_s) && !bouton(a, u"Confirmer l’absence"_s));
+        QTest::keyClick(&a, Qt::Key_Escape);
+        QCOMPARE(a.index, 6);
+        QCOMPARE(a.onglet, onglet);
+        QCOMPARE(a.pointage.point_de_l_objet(objet, 2), Vecteur(60, 50));
+        QCOMPARE(a.pointage.saisie(objet, 2), saisie);
+
+        double_clic(t, 0, colonne);
+        clic_image(a, {75, 58});
+        QVERIFY(!a.refait);
+        QCOMPARE(a.index, 6);
+        QCOMPARE(a.onglet, onglet);
+        QCOMPARE(a.pointage_arrete, onglet == Onglet::Coordonnees);
+        const auto nouvelle = a.pointage.position_exploitable(objet, 2);
+        QVERIFY(nouvelle && (*nouvelle - Vecteur(75, 58)).module() < 1);
+        QCOMPARE(a.pointage.saisie(objet, 2), Pointage::Saisie::Manuelle);
+        if (objet == 2)
+            QCOMPARE(a.pointage.point_de_l_objet(1, 2), Vecteur(60, 200));
+        QCOMPARE(a.pointage.point_de_l_objet(1, 4), Vecteur(120, 50));
+        QTest::keyClick(&a, Qt::Key_Z, Qt::ControlModifier);
+        QCOMPARE(a.pointage.point_de_l_objet(objet, 2), Vecteur(60, 50));
+        QCOMPARE(a.pointage.saisie(objet, 2), saisie);
+        QTest::keyClick(&a, Qt::Key_Y, Qt::ControlModifier);
+        QCOMPARE(a.pointage.position_exploitable(objet, 2), nouvelle);
+    }
+
     void tableau_de_pointage_data()
     {
         QTest::addColumn<bool>("expert");
@@ -2487,6 +2567,15 @@ private slots:
         if (!expert) {
             QTest::keyClick(t, Qt::Key_Right);
             QTRY_COMPARE(z->accessibleDescription(), u"Aperçu · image 3 · objet 1"_s);
+        } else {
+            double_clic(t, 0, 0);
+            QCOMPARE(a.index, 3);
+            QVERIFY(z->accessibleDescription().isEmpty());
+            clic_image(a, {75, 58});
+            QCOMPARE(a.objet_courant, 2);
+            QTest::keyClick(&a, Qt::Key_Escape);
+            QCOMPARE(a.pointage.point_de_l_objet(1, 2), Vecteur(60, 50));
+            QCOMPARE(a.pointage.point_de_l_objet(2, 2), Vecteur(60, 220));
         }
         QCOMPARE(a.index, 6);
 

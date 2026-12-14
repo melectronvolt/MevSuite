@@ -42,15 +42,15 @@ TableauMesures::TableauMesures(App &app, QWidget *parent, Presentation presentat
     m_table->viewport()->installEventFilter(this);
     m_table->installEventFilter(this);
     connect(m_table, &QTableWidget::cellDoubleClicked, this, [this](int ligne, int colonne) {
-        if (m_app.refait || colonne < 1 || colonne >= m_affiche.en_tetes.size())
+        const bool numero = m_presentation == Presentation::Numeros;
+        if (m_app.refait || colonne < (numero ? 0 : 1) || colonne >= m_affiche.en_tetes.size())
             return;
-        const int image = m_affiche.images.at(ligne), objet = (colonne + 1) / 2;
-        const auto saisie = m_app.pointage.saisie(objet, image);
-        if (saisie == Pointage::Saisie::AVerifier || saisie == Pointage::Saisie::Perdue) {
-            efface_apercu();
-            m_app.reprend_mesure(image + 1, objet);
-            m_app.rafraichit();
-        }
+        const int image = m_affiche.images.at(ligne) + 1;
+        // Avec plusieurs objets, le numéro (colonne 0) reprend toute la ligne, x et y un seul objet.
+        const int objet = m_app.pointage.nombre_objets() == 1 ? 1 : (colonne + 1) / 2;
+        efface_apercu();
+        m_app.reprend_mesure(image, objet);
+        m_app.rafraichit();
     });
     connect(m_table, &QTableWidget::currentCellChanged, this, [this](int row, int col) {
         if (m_apercu_clavier && m_table->hasFocus())
@@ -91,7 +91,7 @@ TableauMesures::TableauMesures(App &app, QWidget *parent, Presentation presentat
         m_app.rafraichit();
     });
     connect(m_confirmer, &QPushButton::clicked, this, [this] {
-        if (m_app.refait && m_app.objet_repris && m_app.image_affichee()) {
+        if (m_app.verification_en_cours() && m_app.image_affichee()) {
             m_app.pointage.confirme_absence(m_app.objet_repris, m_app.index - 1);
             m_app.annule_refait();
             m_app.rafraichit();
@@ -298,7 +298,7 @@ void TableauMesures::actualise()
     m_verifier->setAccessibleDescription(bilan);
     m_verifier->setToolTip(bilan);
     m_verifier->setVisible(incertains + manquants > 0 && a.etat == Etat::Pointage && !a.refait && !a.choix_origine);
-    const bool verification = a.refait && a.objet_repris && a.image_affichee();
+    const bool verification = a.verification_en_cours() && a.image_affichee();
     m_confirmer->setVisible(verification);
     if (verification) {
         const QString action = trad("Confirmer l’absence");
@@ -317,9 +317,9 @@ void TableauMesures::actualise()
     // l'image dont on refait la mesure
     const std::optional<int> en_cours = a.refait ? std::optional(a.index - 1) : std::nullopt;
     m_supprimer->setEnabled(refaire_permis && !a.refait);
-    m_table->setToolTip(compact ? trad("Survolez un numéro pour voir les points de cette image.")
-                                : trad("Survolez une coordonnée pour voir le point. Sélectionnez des coordonnées "
-                                       "puis appuyez sur Suppr pour les effacer."));
+    m_table->setToolTip(compact ? trad("Survolez un numéro pour voir les points de cette image. Double-cliquez pour les refaire.")
+                                : trad("Survolez une coordonnée pour voir le point. Double-cliquez pour le repointer. "
+                                       "Sélectionnez des coordonnées puis appuyez sur Suppr pour les effacer."));
     const Langue langue = i18n::langue();
     const bool reconstruit = tableau != m_affiche || m_langue != langue;
     bool redimensionne = reconstruit || m_largeurs_a_revoir;
@@ -384,7 +384,7 @@ void TableauMesures::actualise()
                         saisie = std::max(saisie, a.pointage.saisie(obj, tableau.images[i]));
                 }
                 const bool assistee = Pointage::est_assistee(saisie);
-                const bool a_revoir = saisie == Pointage::Saisie::AVerifier || saisie == Pointage::Saisie::Perdue;
+                const bool a_revoir = Pointage::a_verifier(saisie);
                 const QIcon marque = a_revoir ? icones::statut(icones::Statut::Attention)
                                    : assistee ? icones::commande(icones::Commande::ViseeAssistee)
                                    : saisie != Pointage::Saisie::Manuelle ? icones::robot() : QIcon();

@@ -273,6 +273,7 @@ public:
     void reprend_mesure(int index, int objet = 0);
     /// renonce à refaire une mesure
     void annule_refait();
+    bool verification_en_cours() const;
     void verifie_point_suivant();
     /// Bouton « Démarrer » : commence le pointage ou la sélection des motifs selon la case « suivi auto » ; après un arrêt du
     /// pointage, le reprend
