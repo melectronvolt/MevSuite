@@ -1705,6 +1705,177 @@ private slots:
         QCOMPARE(detect::localise_motif(objet, img, QPoint(60, 30)), QPoint(70, 33));
     }
 
+    void suivi_controle_des_sauts()
+    {
+        // Même déplacement apparent à des échelles spatiales et temporelles différentes.
+        // Pendant l'occultation, le seul motif visible est une copie exacte très éloignée.
+        for (const int cote : {5, 16, 48}) {
+            const QImage motif = bruit(cote, cote, 42);
+            const double dt = cote == 5 ? 3600.0 : 0.04;
+            detect::Piste piste(motif, QPoint(20, 12), 0);
+            const auto suit = [&](int x, double t) {
+                QImage image(480, 90, QImage::Format_RGB888);
+                image.fill(Qt::black);
+                for (int y = 0; y < cote; ++y)
+                    std::memcpy(image.scanLine(12 + y) + 3 * x, motif.constScanLine(y), 3 * cote);
+                detect::Image trame(image);
+                const auto o = piste.recherche(trame, t * dt);
+                piste.enregistre(o, t * dt, trame);
+                return o;
+            };
+            const int pas = cote;
+            QCOMPARE(suit(20 + pas, 1).coin, QPoint(20 + pas, 12));
+            const auto rapide = suit(20 + 3 * pas, 3);
+            QCOMPARE(rapide.coin, QPoint(20 + 3 * pas, 12));
+            QVERIFY(!rapide.a_verifier);
+            QVERIFY(!suit(415, 4).coin);
+            QCOMPARE(piste.dernier_coin(), rapide.coin);
+            QCOMPARE(suit(20 + 5 * pas, 5).coin, QPoint(20 + 5 * pas, 12));
+            // Un brusque changement de direction à vitesse comparable reste vérifiable.
+            const auto retour = suit(20 + 4 * pas, 6);
+            QCOMPARE(retour.coin, QPoint(20 + 4 * pas, 12));
+            QVERIFY(retour.a_verifier);
+        }
+    }
+
+    void suivi_eclairage_progressif()
+    {
+        const QImage motif = bruit(12, 12, 42);
+        const auto trame = [&](double lumiere, std::initializer_list<int> abscisses) {
+            QImage image(120, 42, QImage::Format_RGB888);
+            image.fill(Qt::black);
+            QPainter p(&image);
+            p.setOpacity(lumiere);
+            for (int x : abscisses)
+                p.drawImage(x, 12, motif);
+            p.end();
+            return detect::Image(image);
+        };
+        detect::Piste piste(motif, QPoint(8, 12), 0);
+        auto premiere = trame(0.85, {24});
+        const auto depart = piste.recherche(premiere, 1);
+        QCOMPARE(depart.coin, QPoint(24, 12));
+        QVERIFY(!depart.a_verifier);
+        piste.enregistre(depart, 1, premiere);
+
+        // Le détail s'assombrit. La dernière image fiable confirme le motif
+        // à l'endroit attendu, même si sa luminosité a changé depuis le départ.
+        auto suite = trame(0.7, {40});
+        const auto suivi = piste.recherche(suite, 2);
+        QCOMPARE(suivi.coin, QPoint(40, 12));
+        QVERIFY(!suivi.a_verifier);
+
+        // Ni une variation brutale, ni deux candidats à égale distance de
+        // la prévision, ni un détail trop loin de celle-ci ne sont confirmés.
+        auto sombre = trame(0.5, {40});
+        auto doublet = trame(0.7, {34, 46});
+        auto decale = trame(0.7, {52});
+        for (auto *image : {&sombre, &doublet, &decale}) {
+            const auto o = piste.recherche(*image, 2);
+            QVERIFY(o.coin);
+            QVERIFY(o.a_verifier);
+        }
+
+        // Après une disparition, le cadre de l'image précédente n'est plus une référence.
+        auto vide = trame(0, {});
+        piste.enregistre({}, 2, vide);
+        auto retour = trame(0.7, {56});
+        const auto retrouve = piste.recherche(retour, 3);
+        QCOMPARE(retrouve.coin, QPoint(56, 12));
+        QVERIFY(retrouve.a_verifier);
+    }
+
+    void suivi_point_lumineux_sur_fond_etoile()
+    {
+        QImage motif(7, 7, QImage::Format_RGB888);
+        motif.fill(Qt::black);
+        for (int y = 1; y <= 5; ++y)
+            for (int x = 1; x <= 5; ++x)
+                motif.setPixelColor(x, y, (x == 3 || y == 3) ? Qt::white : Qt::gray);
+        detect::Piste piste(motif, QPoint(8, 12), 0);
+        const auto suit = [&](int x, double heure) {
+            QImage champ(180, 34, QImage::Format_RGB888);
+            champ.fill(Qt::black);
+            QPainter p(&champ);
+            p.drawImage(150, 12, motif); // même aspect, mais très loin du trajet
+            p.setOpacity(0.6);
+            p.drawImage(44, 12, motif); // étoile fixe moins lumineuse sur le trajet
+            if (x >= 0) {
+                p.setOpacity(1);
+                p.drawImage(x, 12, motif);
+            }
+            p.end();
+            detect::Image trame(champ);
+            const auto o = piste.recherche(trame, heure * 3600);
+            piste.enregistre(o, heure * 3600, trame);
+            return o.coin;
+        };
+        QCOMPARE(suit(8, 1), QPoint(8, 12)); // première image répétée
+        QCOMPARE(suit(20, 2), QPoint(20, 12));
+        QCOMPARE(suit(32, 3), QPoint(32, 12));
+        QVERIFY(!suit(-1, 4));
+        QCOMPARE(suit(56, 5), QPoint(56, 12));
+    }
+
+    void suivi_etoile_fixe_et_occultation()
+    {
+        const QImage motif = bruit(7, 7, 42);
+        // Une étoile fixe est identique au mobile. Elle reste visible même
+        // lorsque le mobile disparaît avant que sa vitesse soit connue.
+        for (const int etoile : {48, 150}) {
+            detect::Piste piste(motif, QPoint(8, 12), 0);
+            const auto suit = [&](int x, double heure) {
+                QImage champ(180, 34, QImage::Format_RGB888);
+                champ.fill(Qt::black);
+                QPainter p(&champ);
+                p.drawImage(etoile, 12, motif);
+                if (x >= 0)
+                    p.drawImage(x, 12, motif);
+                p.end();
+                detect::Image trame(champ);
+                const double date = heure * 3600;
+                const auto o = piste.recherche(trame, date);
+                piste.enregistre(o, date, trame);
+                return o.coin;
+            };
+            QCOMPARE(suit(8, 0), QPoint(8, 12));
+            QVERIFY(!suit(-1, 1));
+            QCOMPARE(piste.dernier_coin(), QPoint(8, 12));
+            QCOMPARE(suit(32, 2), QPoint(32, 12));
+            QVERIFY(!suit(-1, 3)); // la première étoile est proche du point attendu
+            QCOMPARE(suit(56, 4), QPoint(56, 12));
+            QCOMPARE(suit(68, 5), QPoint(68, 12));
+        }
+    }
+
+    void suivi_fond_eclaire_apres_occultation()
+    {
+        // Le fond est brièvement masqué puis réapparaît un peu plus clair.
+        // Il ressemble alors suffisamment au motif pour tromper la recherche
+        // sur une seule image. Le mobile revient une image plus tard.
+        const QImage motif = bruit(12, 12, 42);
+        detect::Piste piste(motif, QPoint(8, 12), 0);
+        const auto suit = [&](int t, int x, double eclairage) {
+            QImage champ(140, 42, QImage::Format_RGB888);
+            champ.fill(Qt::black);
+            QPainter p(&champ);
+            if (x >= 0)
+                p.drawImage(x, 12, motif);
+            p.setOpacity(eclairage);
+            p.drawImage(40, 12, motif);
+            p.end();
+            detect::Image trame(champ);
+            const auto o = piste.recherche(trame, t);
+            piste.enregistre(o, t, trame);
+            return o.coin;
+        };
+        QCOMPARE(suit(0, 8, 0.75), QPoint(8, 12));
+        QVERIFY(!suit(1, -1, 0));
+        QVERIFY(!suit(2, -1, 0.85));
+        QCOMPARE(piste.dernier_coin(), QPoint(8, 12));
+        QCOMPARE(suit(3, 56, 0.85), QPoint(56, 12));
+    }
+
     void suivi_ambiguite_et_prediction()
     {
         const QImage motif = bruit(12, 14, 42);
@@ -1721,19 +1892,19 @@ private slots:
         const auto simple = piste.recherche(image, 0.04);
         QCOMPARE(simple.coin, QPoint(26, 16));
         QVERIFY(!simple.a_verifier);
-        piste.enregistre(simple, 0.04);
+        piste.enregistre(simple, 0.04, image);
         // Un intervalle double prévoit un déplacement double. Les deux mobiles sont sur la même ligne.
         image = trame({25, 42});
         const auto choix = piste.recherche(image, 0.12);
         QCOMPARE(choix.coin, QPoint(42, 16));
         QVERIFY(!choix.a_verifier);
-        piste.enregistre(choix, 0.12);
+        piste.enregistre(choix, 0.12, image);
         auto perdue = trame({});
         const auto absence = piste.recherche(perdue, 0.16);
         QVERIFY(!absence.coin);
-        piste.enregistre(absence, 0.16);
+        piste.enregistre(absence, 0.16, perdue);
         // Une mesure incertaine ou une occultation ne déplace pas la piste vers l'autre objet.
-        piste.enregistre({QPoint(25,16), true}, 0.20);
+        piste.enregistre({QPoint(25,16), true}, 0.20, image);
         QCOMPARE(piste.dernier_coin(), QPoint(42,16));
         image = trame({30, 66});
         QCOMPARE(piste.recherche(image,0.24).coin, QPoint(66,16));

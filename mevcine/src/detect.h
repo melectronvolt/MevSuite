@@ -25,19 +25,29 @@ private:
 struct Observation {
     std::optional<QPoint> coin;
     bool a_verifier = false;
+    bool croisement = false;
 };
 
 struct Motif;
+struct TrameFiable;
 class Piste {
 public:
     Piste(const QImage &motif, std::optional<QPoint> coin, double date);
     QSize taille() const;
     std::optional<QPoint> dernier_coin() const { return m_dernier; }
     Observation recherche(Image &image, double date) const;
-    /// Appelé après comparaison avec les autres mobiles. Seule une observation sûre guide la suite.
-    void enregistre(Observation observation, double date);
+    /// Appelé après comparaison avec les autres mobiles. Seule une observation sûre actualise la vitesse.
+    void enregistre(Observation observation, double date, const Image &trame);
 
 private:
+    Observation cherche_motif(Image &image, double date, QRect limites, const TrameFiable &reference) const;
+    struct Mesure {
+        QPoint coin;
+        double date;
+    };
+    // Contrôle de continuité distinct de la prédiction fondée sur les seules positions fiables.
+    std::optional<Mesure> m_avant, m_recente;
+    QImage m_trame_fiable;
     std::shared_ptr<const Motif> m_motif;
     std::optional<QPoint> m_dernier;
     QPointF m_vitesse;

@@ -29,6 +29,7 @@ struct Apres {
     };
     Type type;
     QString chemin = {};
+    bool conserver_repere = true; // « Tout recommencer » conserve aussi l'étalon par défaut.
 
     bool operator==(const Apres &) const = default;
 };

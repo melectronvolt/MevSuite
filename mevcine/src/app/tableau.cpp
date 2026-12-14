@@ -273,13 +273,20 @@ void TableauMesures::actualise()
     const int n = static_cast<int>(tableau.lignes.size());
     const int donnees = static_cast<int>(tableau.en_tetes.size());
     const auto &sources = a.pointage.provenances();
-    const bool a_verifier = std::any_of(sources.begin(), sources.end(), [](const auto &p) {
-        return p.second == Pointage::Saisie::AVerifier || p.second == Pointage::Saisie::Perdue;
-    });
-    m_verifier->setText(compact ? trad("À vérifier") : trad("Point suivant à vérifier"));
-    m_verifier->setAccessibleName(trad("Point suivant à vérifier"));
-    m_verifier->setToolTip(trad("Examiner le prochain point incertain ou perdu"));
-    m_verifier->setVisible(a_verifier && a.etat == Etat::Pointage && !a.refait && !a.choix_origine);
+    int incertains = 0, manquants = 0;
+    for (const auto &[cellule, saisie] : sources) {
+        if (saisie == Pointage::Saisie::AVerifier)
+            ++incertains;
+        else if (saisie == Pointage::Saisie::Perdue)
+            ++manquants;
+    }
+    const QString bilan = trad("Positions incertaines ({}) · Positions manquantes ({})", incertains, manquants);
+    const QString verifier = trad("Point suivant à vérifier ({})", incertains + manquants);
+    m_verifier->setText(compact ? trad("À vérifier") : verifier);
+    m_verifier->setAccessibleName(verifier);
+    m_verifier->setAccessibleDescription(bilan);
+    m_verifier->setToolTip(bilan);
+    m_verifier->setVisible(incertains + manquants > 0 && a.etat == Etat::Pointage && !a.refait && !a.choix_origine);
     const bool verification = a.refait && a.objet_repris && a.image_affichee();
     m_confirmer->setVisible(verification);
     if (verification) {
@@ -367,7 +374,9 @@ void TableauMesures::actualise()
                         saisie = std::max(saisie, a.pointage.saisie(obj, tableau.images[i]));
                 }
                 const bool assistee = Pointage::est_assistee(saisie);
-                const QIcon marque = assistee ? icones::commande(icones::Commande::ViseeAssistee)
+                const bool a_revoir = saisie == Pointage::Saisie::AVerifier || saisie == Pointage::Saisie::Perdue;
+                const QIcon marque = a_revoir ? icones::statut(icones::Statut::Attention)
+                                   : assistee ? icones::commande(icones::Commande::ViseeAssistee)
                                    : saisie != Pointage::Saisie::Manuelle ? icones::robot() : QIcon();
                 if (marque.cacheKey() != item->icon().cacheKey()) {
                     item->setIcon(marque);

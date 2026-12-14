@@ -76,13 +76,17 @@ struct Guide {
         return etape == Etape::Pointage || (refait && etape >= Etape::Pointage);
     }
 
-    /// Reprise d'un travail (projet rouvert, passage du mode Expert au mode Simplifié) : le repère
-    /// est déjà choisi
-    void reprend(bool echelle_definie)
+    /// Revenir à la première étape qu'il reste à faire avant de pointer.
+    void reprend(bool echelle_definie, bool origine = true, bool axes = true)
     {
-        origine_choisie = true;
-        axes_choisis = true;
-        etape = echelle_definie ? Etape::Pointage : Etape::Echelle;
+        origine_choisie = origine;
+        axes_choisis = axes;
+        if (!origine_choisie)
+            etape = Etape::Origine;
+        else if (!axes_choisis)
+            etape = Etape::Axes;
+        else
+            etape = echelle_definie ? Etape::Pointage : Etape::Echelle;
     }
 };
 

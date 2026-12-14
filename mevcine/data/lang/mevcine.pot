@@ -129,55 +129,59 @@ msgstr ""
 msgid "ou glissez une vidéo (ou un projet) sur la fenêtre"
 msgstr ""
 
-#: src/app/app.cpp:101
+#: src/app/app.cpp:102
 msgid "Déposez la vidéo ici"
 msgstr ""
 
-#: src/app/app.cpp:240
+#: src/app/app.cpp:241
 msgid "Erreur de lecture de la configuration"
 msgstr ""
 
-#: src/app/app.cpp:241
+#: src/app/app.cpp:242
 msgid "Le fichier de configuration est illisible : MeVCine repart d'une configuration neuve."
 msgstr ""
 
-#: src/app/app.cpp:278
+#: src/app/app.cpp:279
 msgid "Ouvrez une vidéo"
 msgstr ""
 
-#: src/app/app.cpp:279
+#: src/app/app.cpp:281
+msgid "Échelle définie. Vous pouvez démarrer le pointage."
+msgstr ""
+
+#: src/app/app.cpp:282
 msgid "Définissez l'échelle, ou démarrez le pointage"
 msgstr ""
 
-#: src/app/app.cpp:281
+#: src/app/app.cpp:284
 msgid "Préparation du suivi automatique : tracez un cadre autour de chaque objet à suivre ({} en tout)"
 msgstr ""
 
-#: src/app/app.cpp:283
+#: src/app/app.cpp:286
 msgid "Suivi automatique en cours : le bouton STOP l'interrompt"
 msgstr ""
 
-#: src/app/app.cpp:286
+#: src/app/app.cpp:289
 msgid "Pointage"
 msgstr ""
 
-#: src/app/app.cpp:296
+#: src/app/app.cpp:299
 msgid "Étape {} sur {} : {}"
 msgstr ""
 
-#: src/app/app.cpp:303
+#: src/app/app.cpp:306
 msgid "Cliquez sur l'autre extrémité de l'étalon (clic droit ou Échap : annuler)"
 msgstr ""
 
-#: src/app/app.cpp:304
+#: src/app/app.cpp:307
 msgid "Cliquez sur une extrémité de l'étalon, puis sur l'autre, ou faites un tirer-glisser (clic droit ou Échap : annuler)"
 msgstr ""
 
-#: src/app/app.cpp:456
+#: src/app/app.cpp:459
 msgid "Vidéo illisible"
 msgstr ""
 
-#: src/app/app.cpp:456
+#: src/app/app.cpp:459
 msgid ""
 "MeVCine n'arrive pas à lire la vidéo :\n"
 "{}\n"
@@ -185,254 +189,258 @@ msgid ""
 "{}"
 msgstr ""
 
-#: src/app/app.cpp:462
+#: src/app/app.cpp:465
 msgid "Projet illisible"
 msgstr ""
 
-#: src/app/app.cpp:462
+#: src/app/app.cpp:465
 msgid "Le projet contient une mesure à l'image {} et la vidéo ne contient que {} images."
 msgstr ""
 
-#: src/app/app.cpp:483
+#: src/app/app.cpp:486
 msgid "Vidéo au ralenti"
 msgstr ""
 
-#: src/app/app.cpp:484
+#: src/app/app.cpp:487
 msgid ""
 "Cette vidéo au ralenti a été filmée à {} images par seconde, et se lit à {} images par seconde.\n"
 "\n"
 "Les dates sont calculées avec la cadence de prise de vue : {} images par seconde. On peut la corriger dans le champ « Images par seconde » (partie « Vidéo au ralenti ? » en mode simplifié)."
 msgstr ""
 
-#: src/app/app.cpp:489
+#: src/app/app.cpp:492
 msgid "Vidéo en accéléré"
 msgstr ""
 
-#: src/app/app.cpp:490
+#: src/app/app.cpp:493
 msgid ""
 "Cette vidéo en accéléré a été filmée à {} images par seconde, et se lit à {} images par seconde.\n"
 "\n"
 "Les dates sont calculées avec la cadence de prise de vue : {} images par seconde. On peut la corriger dans le champ « Images par seconde » (partie « Vidéo au ralenti ? » en mode simplifié)."
 msgstr ""
 
-#: src/app/app.cpp:566
+#: src/app/app.cpp:584
 msgid "Image {} illisible : {}"
 msgstr ""
 
-#: src/app/app.cpp:657
+#: src/app/app.cpp:675
 msgid "Le nombre d'images par seconde doit être un nombre positif"
 msgstr ""
 
-#: src/app/app.cpp:686
+#: src/app/app.cpp:704
 msgid "Indiquez la longueur réelle de l'étalon et son unité, puis validez"
 msgstr ""
 
-#: src/app/app.cpp:715
+#: src/app/app.cpp:733
 msgid "Échelle définie"
 msgstr ""
 
-#: src/app/app.cpp:724
+#: src/app/app.cpp:742
 msgid "Échelle inchangée"
 msgstr ""
 
-#: src/app/app.cpp:746
+#: src/app/app.cpp:764
 msgid "Origine déplacée : les mesures sont recalculées"
 msgstr ""
 
-#: src/app/app.cpp:754
+#: src/app/app.cpp:772
 msgid "indéfinie"
 msgstr ""
 
-#: src/app/app.cpp:760
+#: src/app/app.cpp:778
 msgid "1 pixel sur cet étalon représente {} % de sa longueur."
 msgstr ""
 
-#: src/app/app.cpp:778
+#: src/app/app.cpp:796
 msgid "Origine du repère"
 msgstr ""
 
-#: src/app/app.cpp:783
+#: src/app/app.cpp:801
 msgid "Mesure à refaire"
 msgstr ""
 
-#: src/app/app.cpp:785
+#: src/app/app.cpp:803
 msgid "Pointage de l'objet {}"
 msgstr ""
 
-#: src/app/app.cpp:787
+#: src/app/app.cpp:805
 msgid "Zone à suivre n° {}"
 msgstr ""
 
-#: src/app/app.cpp:788
+#: src/app/app.cpp:806
 msgid "Étalon"
 msgstr ""
 
-#: src/app/app.cpp:789
+#: src/app/app.cpp:807
 msgid "Loupe"
 msgstr ""
 
-#: src/app/app.cpp:952
+#: src/app/app.cpp:970
 msgid "Aide"
 msgstr ""
 
-#: src/app/app.cpp:952
+#: src/app/app.cpp:970
 msgid "La notice est introuvable : le dossier {} manque à côté du programme."
 msgstr ""
 
-#: src/app/app.cpp:1320
+#: src/app/app.cpp:1338
 msgid "{} im/s"
 msgstr ""
 
-#: src/app/app.cpp:1323
+#: src/app/app.cpp:1341
 msgid "Image {} sur {}"
 msgstr ""
 
-#: src/app/app.cpp:1325
+#: src/app/app.cpp:1343
 msgid "Mode simplifié"
 msgstr ""
 
-#: src/app/app.cpp:1325
+#: src/app/app.cpp:1343
 msgid "Mode expert"
 msgstr ""
 
-#: src/app/app.cpp:1326
+#: src/app/app.cpp:1344
 msgid "Pour changer de mode : menu Mode."
 msgstr ""
 
-#: src/app/app.cpp:1382
+#: src/app/app.cpp:1400
 msgid "Fichier"
 msgstr ""
 
-#: src/app/app.cpp:1385
+#: src/app/app.cpp:1403
 msgid "Ouvrir un projet…"
 msgstr ""
 
-#: src/app/app.cpp:1386
+#: src/app/app.cpp:1404
 msgid "Récupérer le travail précédent…"
 msgstr ""
 
-#: src/app/app.cpp:1387
+#: src/app/app.cpp:1405
 msgid "Reprend une séance à partir de sa dernière sauvegarde automatique."
 msgstr ""
 
-#: src/app/app.cpp:1388
+#: src/app/app.cpp:1406
 msgid "Enregistrer le projet…"
 msgstr ""
 
-#: src/app/app.cpp:1389
+#: src/app/app.cpp:1407
 msgid "Enregistre le chemin de la vidéo, le repère, l'échelle et les mesures, pour continuer plus tard"
 msgstr ""
 
-#: src/app/app.cpp:1391
+#: src/app/app.cpp:1409
 msgid "Copier pour Python"
 msgstr ""
 
-#: src/app/app.cpp:1392
+#: src/app/app.cpp:1410
 msgid "Copie lst_t, lst_x, lst_y (tableaux numpy), à coller dans un programme Python"
 msgstr ""
 
-#: src/app/app.cpp:1394
+#: src/app/app.cpp:1412
 msgid "Enregistrer en CSV…"
 msgstr ""
 
-#: src/app/app.cpp:1396
+#: src/app/app.cpp:1414
 msgid "Quitter"
 msgstr ""
 
-#: src/app/app.cpp:1398
+#: src/app/app.cpp:1416
 msgid "Édition"
 msgstr ""
 
-#: src/app/app.cpp:1399
+#: src/app/app.cpp:1417
 msgid "Annuler la suppression"
 msgstr ""
 
-#: src/app/app.cpp:1399
+#: src/app/app.cpp:1417
 msgid "Annuler le dernier point"
 msgstr ""
 
-#: src/app/app.cpp:1401
+#: src/app/app.cpp:1419
 msgid "Rétablir le point"
 msgstr ""
 
-#: src/app/app.cpp:1403
+#: src/app/app.cpp:1421
 msgid "Tout recommencer"
 msgstr ""
 
-#: src/app/app.cpp:1404
-msgid "Efface les mesures, l'échelle et le repère"
+#: src/app/app.cpp:1422
+msgid "Recommencer le pointage en gardant ou non l’étalon et le repère"
 msgstr ""
 
-#: src/app/app.cpp:1407
+#: src/app/app.cpp:1425
 msgid "Mode"
 msgstr ""
 
-#: src/app/app.cpp:1408
+#: src/app/app.cpp:1426
 msgid "Mode simplifié (pas à pas)"
 msgstr ""
 
-#: src/app/app.cpp:1409
+#: src/app/app.cpp:1427
 msgid "Mode expert (toutes les fonctions)"
 msgstr ""
 
-#: src/app/app.cpp:1414
+#: src/app/app.cpp:1432
 msgid "Notice d'utilisation…"
 msgstr ""
 
-#: src/app/app.cpp:1415
+#: src/app/app.cpp:1433
 msgid "À propos de MeVCine…"
 msgstr ""
 
-#: src/app/app.cpp:1416
+#: src/app/app.cpp:1434
 msgid "À propos de Qt…"
 msgstr ""
 
-#: src/app/app.cpp:1418
+#: src/app/app.cpp:1436
 msgid "Ouvrir une vidéo (Ctrl+O)"
 msgstr ""
 
-#: src/app/app.cpp:1419
+#: src/app/app.cpp:1437
 msgid "Suivre les cinq étapes du mode simplifié."
 msgstr ""
 
-#: src/app/app.cpp:1420
+#: src/app/app.cpp:1438
 msgid "Mode expert : toutes les fonctions. Les mesures sont gardées."
 msgstr ""
 
-#: src/app/app.cpp:1423
+#: src/app/app.cpp:1441
 msgid "Ouvrir la notice d'utilisation dans le navigateur, à la page de ce que vous faites (F1)"
 msgstr ""
 
-#: src/app/app.cpp:1426
+#: src/app/app.cpp:1444
 msgid "Thème sombre. Cliquer pour passer au thème clair."
 msgstr ""
 
-#: src/app/app.cpp:1427
+#: src/app/app.cpp:1445
 msgid "Thème clair. Cliquer pour passer au thème sombre."
 msgstr ""
 
-#: src/app/app.cpp:1430
+#: src/app/app.cpp:1448
 msgid "Langue : français. Cliquer pour passer en anglais (English)."
 msgstr ""
 
-#: src/app/app.cpp:1470
+#: src/app/app.cpp:1488
 msgid "Coordonnées"
 msgstr ""
 
-#: src/app/app.cpp:1470
+#: src/app/app.cpp:1488
 msgid "Trajectoires"
 msgstr ""
 
-#: src/app/app.cpp:1470
+#: src/app/app.cpp:1488
 msgid "Grapheur"
 msgstr ""
 
-#: src/app/app.cpp:1526
+#: src/app/app.cpp:1544
 msgid "OK"
 msgstr ""
 
-#: src/app/app.cpp:1533
+#: src/app/app.cpp:1551
 msgid "Annuler"
+msgstr ""
+
+#: src/app/app.cpp:1559
+msgid "Conserver l’étalon et le repère"
 msgstr ""
 
 #: src/app/demarrage.cpp:22
@@ -467,91 +475,91 @@ msgstr ""
 msgid "Ouvrir une vidéo"
 msgstr ""
 
-#: src/app/fichiers.cpp:123
+#: src/app/fichiers.cpp:125
 msgid "Pour reprendre ce travail, annulez puis enregistrez le projet MeVCine."
 msgstr ""
 
-#: src/app/fichiers.cpp:128
+#: src/app/fichiers.cpp:130
 msgid "Quitter MeVCine ?"
 msgstr ""
 
-#: src/app/fichiers.cpp:129
+#: src/app/fichiers.cpp:131
 msgid "Le projet contient des réglages ou des mesures non enregistrés."
 msgstr ""
 
-#: src/app/fichiers.cpp:130
+#: src/app/fichiers.cpp:132
 msgid "Quitter sans enregistrer"
 msgstr ""
 
-#: src/app/fichiers.cpp:133
+#: src/app/fichiers.cpp:135
 msgid "Tout recommencer ?"
 msgstr ""
 
-#: src/app/fichiers.cpp:134
-msgid "Les mesures, l'échelle et le repère seront effacés."
-msgstr ""
-
-#: src/app/fichiers.cpp:135
-msgid "Tout effacer"
-msgstr ""
-
-#: src/app/fichiers.cpp:138
-msgid "Abandonner les mesures ?"
+#: src/app/fichiers.cpp:136
+msgid "MeVCine effacera les points et reviendra à la première image de la vidéo."
 msgstr ""
 
 #: src/app/fichiers.cpp:139
+msgid "Recommencer"
+msgstr ""
+
+#: src/app/fichiers.cpp:142
+msgid "Abandonner les mesures ?"
+msgstr ""
+
+#: src/app/fichiers.cpp:143
 msgid "Ouvrir un autre fichier remplacera le projet en cours et ses modifications."
 msgstr ""
 
-#: src/app/fichiers.cpp:141
+#: src/app/fichiers.cpp:145
 msgid "Continuer sans enregistrer"
 msgstr ""
 
-#: src/app/fichiers.cpp:178
+#: src/app/fichiers.cpp:182
 msgid "Sauvegarde automatique impossible"
 msgstr ""
 
-#: src/app/fichiers.cpp:179
+#: src/app/fichiers.cpp:183
 msgid "La sauvegarde automatique est impossible ({}) : enregistrez le projet (menu Fichier)."
 msgstr ""
 
-#: src/app/fichiers.cpp:206
+#: src/app/fichiers.cpp:210
 msgid "Sauvegardes de secours"
 msgstr ""
 
-#: src/app/fichiers.cpp:207
+#: src/app/fichiers.cpp:211
 msgid "Choisir la séance à récupérer"
 msgstr ""
 
-#: src/app/fichiers.cpp:228
+#: src/app/fichiers.cpp:232
 msgid "Ouvrir un projet MeVCine"
 msgstr ""
 
-#: src/app/fichiers.cpp:229
+#: src/app/fichiers.cpp:233
 msgid "Projet MeVCine"
 msgstr ""
 
-#: src/app/fichiers.cpp:236
+#: src/app/fichiers.cpp:240
 msgid "mesures"
 msgstr ""
 
-#: src/app/fichiers.cpp:251
+#: src/app/fichiers.cpp:255
 msgid "Enregistrer le projet MeVCine"
 msgstr ""
 
-#: src/app/fichiers.cpp:307
+#: src/app/fichiers.cpp:311
 msgid "Erreur lors de l'enregistrement"
 msgstr ""
 
-#: src/app/fichiers.cpp:307
+#: src/app/fichiers.cpp:311
 msgid "Choisissez un nom différent de celui d'une sauvegarde automatique."
 msgstr ""
 
-#: src/app/fichiers.cpp:317
+#: src/app/fichiers.cpp:321
 msgid "Projet enregistré : {}"
 msgstr ""
 
-#: src/app/fichiers.cpp:320
+#: src/app/fichiers.cpp:324
 msgid ""
 "Le projet n'a pas pu être enregistré :\n"
 "{}\n"
@@ -559,79 +567,79 @@ msgid ""
 "{}"
 msgstr ""
 
-#: src/app/fichiers.cpp:344
+#: src/app/fichiers.cpp:348
 msgid "La longueur de l'étalon ({} m) n'est pas valide."
 msgstr ""
 
-#: src/app/fichiers.cpp:350
+#: src/app/fichiers.cpp:354
 msgid "La numérotation des images du projet est invalide."
 msgstr ""
 
-#: src/app/fichiers.cpp:356
+#: src/app/fichiers.cpp:360
 msgid "La rotation de la vidéo doit être un multiple de 90 degrés."
 msgstr ""
 
-#: src/app/fichiers.cpp:373
+#: src/app/fichiers.cpp:377
 msgid "Retrouver la vidéo du projet…"
 msgstr ""
 
-#: src/app/fichiers.cpp:377
+#: src/app/fichiers.cpp:381
 msgid "Vidéo introuvable"
 msgstr ""
 
-#: src/app/fichiers.cpp:377
+#: src/app/fichiers.cpp:381
 msgid "La vidéo choisie ne correspond pas à celle du projet."
 msgstr ""
 
-#: src/app/fichiers.cpp:380
+#: src/app/fichiers.cpp:384
 msgid "Vérifier la vidéo"
 msgstr ""
 
-#: src/app/fichiers.cpp:381
+#: src/app/fichiers.cpp:385
 msgid "Ce projet ancien ne contient pas de signature. Utiliser la vidéo {} ?"
 msgstr ""
 
-#: src/app/fichiers.cpp:447
+#: src/app/fichiers.cpp:446
 msgid "Travail récupéré. Enregistrez le projet pour le conserver."
 msgstr ""
 
-#: src/app/fichiers.cpp:459
+#: src/app/fichiers.cpp:458
 msgid "Fichier non reconnu"
 msgstr ""
 
-#: src/app/fichiers.cpp:460
+#: src/app/fichiers.cpp:459
 msgid "Ce fichier n'a pas été écrit par MeVCine : il ne peut pas être pris en compte."
 msgstr ""
 
-#: src/app/fichiers.cpp:474
+#: src/app/fichiers.cpp:473
 msgid "Fichier introuvable"
 msgstr ""
 
-#: src/app/fichiers.cpp:474
+#: src/app/fichiers.cpp:473
 msgid "Le fichier {} n'existe pas."
 msgstr ""
 
-#: src/app/fichiers.cpp:490
+#: src/app/fichiers.cpp:489
 msgid "Aucune mesure"
 msgstr ""
 
-#: src/app/fichiers.cpp:490
+#: src/app/fichiers.cpp:489
 msgid "Pointez d'abord l'objet sur quelques images."
 msgstr ""
 
-#: src/app/fichiers.cpp:494
+#: src/app/fichiers.cpp:493
 msgid "Enregistrer les mesures en CSV"
 msgstr ""
 
-#: src/app/fichiers.cpp:495
+#: src/app/fichiers.cpp:494
 msgid "Fichier CSV"
 msgstr ""
 
-#: src/app/fichiers.cpp:504
+#: src/app/fichiers.cpp:503
 msgid "Mesures enregistrées : {}"
 msgstr ""
 
-#: src/app/fichiers.cpp:507
+#: src/app/fichiers.cpp:506
 msgid ""
 "Le fichier CSV n'a pas pu être enregistré :\n"
 "{}\n"
@@ -639,27 +647,27 @@ msgid ""
 "{}"
 msgstr ""
 
-#: src/app/fichiers.cpp:525
+#: src/app/fichiers.cpp:524
 msgid "Mesures copiées dans le presse-papiers : collez-les (Ctrl+V) dans votre programme Python"
 msgstr ""
 
-#: src/app/fichiers.cpp:543
+#: src/app/fichiers.cpp:542
 msgid "Mesures dans le presse-papiers"
 msgstr ""
 
-#: src/app/fichiers.cpp:545
+#: src/app/fichiers.cpp:544
 msgid "CSV exporté"
 msgstr ""
 
-#: src/app/fichiers.cpp:547
+#: src/app/fichiers.cpp:546
 msgid "Projet enregistré"
 msgstr ""
 
-#: src/app/fichiers.cpp:568
+#: src/app/fichiers.cpp:567
 msgid "image vide"
 msgstr ""
 
-#: src/app/fichiers.cpp:572
+#: src/app/fichiers.cpp:571
 msgid ""
 "L'image n'a pas pu être enregistrée :\n"
 "{}\n"
@@ -1095,71 +1103,82 @@ msgstr ""
 msgid "Cliquez sur l'image pour placer l'origine (Échap : annuler)"
 msgstr ""
 
-#: src/app/onglet_pointage.cpp:1001
+#: src/app/onglet_pointage.cpp:952
+msgid "Encadrez le détail à suivre"
+msgstr ""
+
+#: src/app/onglet_pointage.cpp:953
+msgid ""
+"Sur la première image utile, maintenez le bouton gauche enfoncé et faites glisser la souris pour encadrer le détail. Centrez le cadre sur le point à mesurer et laissez peu de fond autour.\n"
+"\n"
+"Par exemple, encadrez l’aimant sur la roue ou un cratère sur la Lune. Le suivi démarre dès que vous relâchez le bouton après le dernier cadre."
+msgstr ""
+
+#: src/app/onglet_pointage.cpp:1010
 msgid "Objets suivis"
 msgstr ""
 
-#: src/app/onglet_pointage.cpp:1002
+#: src/app/onglet_pointage.cpp:1011
 msgid "Objets à suivre :"
 msgstr ""
 
-#: src/app/onglet_pointage.cpp:1003
+#: src/app/onglet_pointage.cpp:1012
 msgid "Nombre d'objets à suivre"
 msgstr ""
 
-#: src/app/onglet_pointage.cpp:1011
+#: src/app/onglet_pointage.cpp:1020
 msgid "Suivi automatique"
 msgstr ""
 
-#: src/app/onglet_pointage.cpp:1012
+#: src/app/onglet_pointage.cpp:1021
 msgid "Le programme retrouve les objets sur chaque image : tracez d'abord un cadre autour de chacun"
 msgstr ""
 
-#: src/app/onglet_pointage.cpp:1017
+#: src/app/onglet_pointage.cpp:1026
 msgid "Reprendre le pointage"
 msgstr ""
 
-#: src/app/onglet_pointage.cpp:1018
+#: src/app/onglet_pointage.cpp:1027
 msgid "Continuer le pointage, avec les mesures déjà faites"
 msgstr ""
 
-#: src/app/onglet_pointage.cpp:1020
+#: src/app/onglet_pointage.cpp:1029
 msgid "Démarrer le pointage"
 msgstr ""
 
-#: src/app/onglet_pointage.cpp:1021
+#: src/app/onglet_pointage.cpp:1030
 msgid "Commencer le suivi des objets (manuel ou automatique)"
 msgstr ""
 
-#: src/app/onglet_pointage.cpp:1024
+#: src/app/onglet_pointage.cpp:1033
 msgid "Arrêter le pointage"
 msgstr ""
 
-#: src/app/onglet_pointage.cpp:1025
+#: src/app/onglet_pointage.cpp:1034
 msgid "Finir le pointage : un clic sur l'image ne pointe plus, et les coordonnées s'affichent"
 msgstr ""
 
-#: src/app/onglet_pointage.cpp:1036
+#: src/app/onglet_pointage.cpp:1045
 msgid "Vidéo"
 msgstr ""
 
-#: src/app/onglet_pointage.cpp:1041
+#: src/app/onglet_pointage.cpp:1050
 msgid "{} × {} px · {} images · {} s"
 msgstr ""
 
-#: src/app/onglet_pointage.cpp:1043
+#: src/app/onglet_pointage.cpp:1052
 msgid "{} × {} px · {} image · {} s"
 msgstr ""
 
-#: src/app/onglet_pointage.cpp:1046
+#: src/app/onglet_pointage.cpp:1055
 msgid "Le nombre d'images par seconde est détecté automatiquement. Pour une vidéo au ralenti, indiquez la cadence de prise de vue (par exemple 240)."
 msgstr ""
 
-#: src/app/onglet_pointage.cpp:1058
+#: src/app/onglet_pointage.cpp:1067
 msgid "Cadence variable"
 msgstr ""
 
-#: src/app/onglet_pointage.cpp:1059
+#: src/app/onglet_pointage.cpp:1068
 msgid "Les images de cette vidéo ne sont pas régulièrement espacées dans le temps (téléphone, images perdues) : les dates réelles des images sont utilisées. Le nombre d'images par seconde est la cadence habituelle de la caméra."
 msgstr ""
 
@@ -1311,87 +1330,87 @@ msgstr ""
 msgid "Mesure refaite"
 msgstr ""
 
-#: src/app/tableau.cpp:279
+#: src/app/tableau.cpp:283
+msgid "Positions incertaines ({}) · Positions manquantes ({})"
+msgstr ""
+
+#: src/app/tableau.cpp:284
+msgid "Point suivant à vérifier ({})"
+msgstr ""
+
+#: src/app/tableau.cpp:285
 msgid "À vérifier"
 msgstr ""
 
-#: src/app/tableau.cpp:279
-msgid "Point suivant à vérifier"
-msgstr ""
-
-#: src/app/tableau.cpp:281
-msgid "Examiner le prochain point incertain ou perdu"
-msgstr ""
-
-#: src/app/tableau.cpp:287
+#: src/app/tableau.cpp:294
 msgid "Confirmer l’absence"
 msgstr ""
 
-#: src/app/tableau.cpp:287
+#: src/app/tableau.cpp:294
 msgid "Valider le point"
 msgstr ""
 
-#: src/app/tableau.cpp:288
+#: src/app/tableau.cpp:295
 msgid "Confirmer"
 msgstr ""
 
-#: src/app/tableau.cpp:296
+#: src/app/tableau.cpp:303
 msgid "Les mesures s'afficheront ici, au fur et à mesure du pointage."
 msgstr ""
 
-#: src/app/tableau.cpp:303
+#: src/app/tableau.cpp:310
 msgid "Survolez un numéro pour voir les points de cette image."
 msgstr ""
 
-#: src/app/tableau.cpp:304
+#: src/app/tableau.cpp:311
 msgid "Survolez une coordonnée pour voir le point. Sélectionnez des coordonnées puis appuyez sur Suppr pour les effacer."
 msgstr ""
 
-#: src/app/tableau.cpp:319
+#: src/app/tableau.cpp:326
 msgid "Rec"
 msgstr ""
 
-#: src/app/tableau.cpp:319
+#: src/app/tableau.cpp:326
 msgid "Sup."
 msgstr ""
 
-#: src/app/tableau.cpp:321
+#: src/app/tableau.cpp:328
 msgid "Recommencer la mesure"
 msgstr ""
 
-#: src/app/tableau.cpp:322
+#: src/app/tableau.cpp:329
 msgid "Supprimer"
 msgstr ""
 
-#: src/app/tableau.cpp:343
+#: src/app/tableau.cpp:350
 msgid "Refaire la mesure de l'image {}"
 msgstr ""
 
-#: src/app/tableau.cpp:345
+#: src/app/tableau.cpp:352
 msgid "Supprimer les {} objets de l'image {}"
 msgstr ""
 
-#: src/app/tableau.cpp:346
+#: src/app/tableau.cpp:353
 msgid "Supprimer la mesure de l'image {}"
 msgstr ""
 
-#: src/app/tableau.cpp:381
+#: src/app/tableau.cpp:390
 msgid "Absence confirmée"
 msgstr ""
 
-#: src/app/tableau.cpp:382
+#: src/app/tableau.cpp:391
 msgid "Mobile perdu · position manquante"
 msgstr ""
 
-#: src/app/tableau.cpp:383
+#: src/app/tableau.cpp:392
 msgid "Point du suivi automatique à vérifier"
 msgstr ""
 
-#: src/app/tableau.cpp:384
+#: src/app/tableau.cpp:393
 msgid "Visée corrigée par l’élève · référence"
 msgstr ""
 
-#: src/app/tableau.cpp:385
+#: src/app/tableau.cpp:394
 msgid "Visée assistée validée"
 msgstr ""
 

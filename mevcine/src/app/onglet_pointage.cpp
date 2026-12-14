@@ -946,7 +946,16 @@ ControlesPointage::ControlesPointage(App &app, QWidget *parent)
         m_app.rafraichit();
     });
     l->addWidget(m_auto);
-    m_demarrer = bouton(icones::Commande::Demarrer, [this] { m_app.lance_pointage(); });
+    m_demarrer = bouton(icones::Commande::Demarrer, [this] {
+        m_app.lance_pointage();
+        if (m_app.etat == Etat::SelectionMotifs)
+            m_app.message(trad("Encadrez le détail à suivre"),
+                          trad("Sur la première image utile, maintenez le bouton gauche enfoncé et faites glisser la "
+                               "souris pour encadrer le détail. Centrez le cadre sur le point à mesurer et laissez "
+                               "peu de fond autour.\n\n"
+                               "Par exemple, encadrez l’aimant sur la roue ou un cratère sur la Lune. "
+                               "Le suivi démarre dès que vous relâchez le bouton après le dernier cadre."));
+    });
     m_arreter = bouton(icones::Commande::Arreter, [this] { m_app.arrete_pointage(); });
     for (QPushButton *b : {m_demarrer, m_arreter})
         dessin::demi_gras(b);
@@ -1061,7 +1070,7 @@ void ControlesPointage::actualise()
                                "Le nombre d'images par seconde est la cadence habituelle de la caméra."));
 
     m_recommencer->setText(trad("Tout recommencer"));
-    m_recommencer->setToolTip(trad("Efface les mesures, l'échelle et le repère"));
+    m_recommencer->setToolTip(trad("Recommencer le pointage en gardant ou non l’étalon et le repère"));
     m_recommencer->setEnabled(etat == Etat::Preparation || etat == Etat::Pointage);
 }
 

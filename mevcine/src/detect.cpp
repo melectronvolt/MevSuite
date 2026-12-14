@@ -11,6 +11,13 @@
 #include <vector>
 
 namespace detect {
+
+struct TrameFiable {
+    const QImage &image;
+    QRect cadre;
+    bool consecutive; // aucun manque ni point incertain depuis cette image
+};
+
 namespace {
 
 struct Sonde {
@@ -244,8 +251,28 @@ bool detail_entoure(const QImage &motif, QPoint centre)
     return directions >= 3;
 }
 
+bool meme_detail(const QImage &reference, QRect cadre, const QImage &image, QPoint coin)
+{
+    const Patron detail(reference.copy(cadre));
+    const auto accord = verifie(detail, image, coin);
+    return accord && !accord->a_verifier;
+}
+
+// Un détail fixe peut ressembler au mobile, même si son éclairage varie un peu.
+// Comparer les deux images au même endroit, hors du centre du dernier motif.
+bool appartient_au_decor(const TrameFiable &reference, const Patron &motif, const QImage &image, const Accord &candidat)
+{
+    const QRect cadre(candidat.coin, motif.image.size());
+    if (reference.image.size() != image.size() || reference.cadre.contains(cadre.center()))
+        return false;
+    const auto avant = verifie(motif, reference.image, candidat.coin);
+    if (!avant)
+        return false;
+    return candidat.a_verifier || !avant->a_verifier || meme_detail(reference.image, cadre, image, candidat.coin);
+}
+
 Observation explore(const Patron &fin, const QImage &image, const Patron &petit, const QImage &reduite, int f, QRect zone,
-                    std::optional<QPoint> prevision, bool vitesse_connue)
+                    std::optional<QPoint> prevision, bool vitesse_connue, const TrameFiable *reference = nullptr)
 {
     if (zone.isEmpty())
         return {};
@@ -288,7 +315,8 @@ Observation explore(const Patron &fin, const QImage &image, const Patron &petit,
             if (pas == 1)
                 break;
         }
-        accords.push_back(*meilleur);
+        if (!reference || !appartient_au_decor(*reference, fin, image, *meilleur))
+            accords.push_back(*meilleur);
     }
     if (accords.empty())
         return {};
@@ -306,7 +334,20 @@ Observation explore(const Patron &fin, const QImage &image, const Patron &petit,
         return !vitesse_connue || std::sqrt(distance(a.coin, prevision)) <=
                                       std::sqrt(distance(meilleur.coin, prevision)) + std::max(4, cote / 2);
     });
-    return {meilleur.coin, meilleur.a_verifier || ambigu};
+    if (ambigu)
+        return {meilleur.coin, true};
+    // Un détail qui tourne ou change d'éclairage peut peu à peu s'écarter
+    // du motif initial. La dernière image fiable peut confirmer le même détail
+    // près de la prévision, uniquement sur deux images consécutives.
+    if (meilleur.a_verifier && vitesse_connue && prevision && reference && reference->consecutive &&
+        reference->image.rect().contains(reference->cadre)) {
+        const double pas = std::sqrt(distance(reference->cadre.topLeft(), prevision));
+        const double tolerance = std::min<double>(cote, 2 + 0.3 * pas);
+        if (distance(meilleur.coin, prevision) <= tolerance * tolerance &&
+            meme_detail(reference->image, reference->cadre, image, meilleur.coin))
+            return {meilleur.coin, false};
+    }
+    return {meilleur.coin, meilleur.a_verifier};
 }
 
 } // namespace
@@ -335,6 +376,8 @@ const QImage &Image::niveau(int f)
 Piste::Piste(const QImage &motif, std::optional<QPoint> coin, double date)
     : m_motif(std::make_shared<Motif>(motif)), m_dernier(coin), m_date(date)
 {
+    if (coin)
+        m_recente = Mesure{*coin, date};
 }
 
 QSize Piste::taille() const { return m_motif->niveaux[0].image.size(); }
@@ -346,6 +389,70 @@ Observation Piste::recherche(Image &source, double date) const
     const QRect limites = positions(image, motif);
     if (image.isNull() || motif.image.isNull() || limites.isEmpty())
         return {};
+    const TrameFiable reference{m_trame_fiable, m_dernier ? QRect(*m_dernier, taille()) : QRect(), m_manques == 0};
+    const Observation resultat = cherche_motif(source, date, limites, reference);
+    if (!m_avant || !m_recente || date <= m_recente->date)
+        return resultat;
+
+    // Comparer les déplacements à durée égale, même si les images sont irrégulières.
+    // Les points à vérifier servent au contrôle, sans modifier la prédiction fiable.
+    const double rapport = (date - m_recente->date) / (m_recente->date - m_avant->date);
+    const QPointF pas = QPointF(m_recente->coin - m_avant->coin) * rapport;
+    const double longueur = std::hypot(pas.x(), pas.y());
+    const int cote = std::min(taille().width(), taille().height());
+    // Laisser de la place aux virages et aux erreurs de centrage des petits motifs.
+    const double centrage = std::max(6, cote / 2);
+    const double marge = centrage + 0.6 * longueur;
+
+    // Après quatre intervalles, le prolongement de la tangente devient peu fiable.
+    // Ne jamais enregistrer la prévision elle-même en l'absence de motif visible.
+    const auto pres_du_trajet = [&](double rayon) -> Observation {
+        if (rapport > 4)
+            return {};
+        const QPoint attendu = m_recente->coin + pas.toPoint();
+        const QRect zone = voisinage(attendu, static_cast<int>(std::ceil(rayon))).intersected(limites);
+        const Observation proche = explore(motif, image, motif, image, 1, zone, attendu, false, &reference);
+        if (proche.coin && distance(*proche.coin, attendu) <= rayon * rayon)
+            return proche;
+        return {};
+    };
+
+    if (resultat.coin) {
+        const QPointF saut = QPointF(*resultat.coin - m_recente->coin);
+        const double erreur = std::hypot(saut.x() - pas.x(), saut.y() - pas.y());
+        if (erreur <= marge) {
+            // Après une occultation, la vitesse calculée sur les seules mesures
+            // fiables peut dater. Préférer un accord net près du trajet récent.
+            if (resultat.a_verifier && erreur > marge / 2) {
+                const Observation proche = pres_du_trajet(marge / 2);
+                if (proche.coin && !proche.a_verifier)
+                    return {proche.coin, true};
+            }
+            return resultat;
+        }
+        // Une mesure douteuse intercalée ne doit pas faire rejeter le vrai mobile
+        // lorsqu'il réapparaît à la position prévue par les deux points fiables.
+        if (m_manques && !resultat.a_verifier && m_intervalle > 0 && date - m_date <= 4 * m_intervalle) {
+            const QPoint prevu = *m_dernier + (m_vitesse * (date - m_date)).toPoint();
+            if (distance(*resultat.coin, prevu) <= centrage * centrage)
+                return resultat;
+        }
+        // Un rebond peut inverser la vitesse. Conserver la proposition pour examen
+        // tant que la distance parcourue reste plausible.
+        // En début de film, deux images identiques peuvent précéder le premier mouvement.
+        const double limite = longueur == 0 ? std::max(3.0 * cote, 2 * marge) : longueur + 2 * marge;
+        if (!resultat.a_verifier && std::hypot(saut.x(), saut.y()) <= limite)
+            return {resultat.coin, true};
+    }
+
+    const Observation proche = pres_du_trajet(marge);
+    return {proche.coin, proche.coin.has_value()};
+}
+
+Observation Piste::cherche_motif(Image &source, double date, QRect limites, const TrameFiable &reference) const
+{
+    const QImage &image = source.niveau(1);
+    const Patron &motif = m_motif->niveaux[0];
     std::optional<QPoint> prevision = m_dernier;
     if (prevision && m_intervalle > 0 && date > m_date)
         *prevision += (m_vitesse * std::min(date - m_date, 4 * m_intervalle)).toPoint();
@@ -353,7 +460,7 @@ Observation Piste::recherche(Image &source, double date) const
     if (prevision) {
         const int base = std::clamp(std::min(taille().width(), taille().height()) / 2, 16, 60);
         const QRect zone = voisinage(*prevision, base * (1 + std::min(m_manques, 2))).intersected(limites);
-        locale = explore(motif, image, motif, image, 1, zone, prevision, m_intervalle > 0 && m_manques < 3);
+        locale = explore(motif, image, motif, image, 1, zone, prevision, m_intervalle > 0 && m_manques < 3, &reference);
         if (zone == limites)
             return locale;
         if (locale.coin && !locale.a_verifier && zone.contains(voisinage(*locale.coin, 2).intersected(limites)))
@@ -361,13 +468,21 @@ Observation Piste::recherche(Image &source, double date) const
     }
     const int f = facteur(image, motif.image);
     const Observation globale = explore(motif, image, m_motif->niveaux[f / 2], source.niveau(f), f, limites, prevision,
-                                        m_intervalle > 0 && m_manques < 3);
+                                        m_intervalle > 0 && m_manques < 3, &reference);
     return globale.coin ? globale : locale;
 }
 
-void Piste::enregistre(Observation o, double date)
+void Piste::enregistre(Observation o, double date, const Image &trame)
 {
+    if (o.coin && (!m_recente || date > m_recente->date)) {
+        m_avant = m_recente;
+        m_recente = Mesure{*o.coin, date};
+    }
     if (!o.coin || o.a_verifier) {
+        // Après un croisement, chaque mobile peut occuper l'ancienne place de
+        // l'autre. Garder la vitesse, mais ne pas confondre l'autre avec le fond.
+        if (o.croisement)
+            m_trame_fiable = {};
         m_manques = std::min(m_manques + 1, 3);
         return;
     }
@@ -375,6 +490,7 @@ void Piste::enregistre(Observation o, double date)
         m_intervalle = date - m_date;
         m_vitesse = (QPointF(*o.coin) - *m_dernier) / m_intervalle;
     }
+    m_trame_fiable = trame.m_niveaux[0]; // QImage partage les pixels entre les pistes
     m_dernier = o.coin;
     m_date = date;
     m_manques = 0;

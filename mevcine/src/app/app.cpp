@@ -15,6 +15,7 @@
 #include <QAction>
 #include <QActionGroup>
 #include <QApplication>
+#include <QCheckBox>
 #include <QClipboard>
 #include <QCloseEvent>
 #include <QDir>
@@ -276,7 +277,9 @@ QString App::message_etat() const
 {
     switch (etat) {
     case Etat::SansVideo: return trad("Ouvrez une vidéo");
-    case Etat::Preparation: return trad("Définissez l'échelle, ou démarrez le pointage");
+    case Etat::Preparation:
+        return pointage.echelle.est_definie() ? trad("Échelle définie. Vous pouvez démarrer le pointage.")
+                                              : trad("Définissez l'échelle, ou démarrez le pointage");
     case Etat::SelectionMotifs:
         return trad("Préparation du suivi automatique : tracez un cadre autour de chaque objet à suivre ({} en tout)",
                     pointage.nombre_objets());
@@ -519,23 +522,34 @@ void App::ajuste_nombre_objets()
     }
 }
 
-void App::reinitialise_mesures()
+void App::reinitialise_mesures(bool conserver_repere)
 {
     dbg_p(2, u"rentre dans 'reinitialise_mesures'"_s);
     for (auto *ralenti : findChildren<FenetreRalenti *>())
         ralenti->close();
-    pointage.echelle = Echelle();
     etalon_en_attente.reset();
     index = 1;
-    remet_origine();
+    choix_origine = false;
+    if (!conserver_repere) {
+        pointage.echelle = Echelle();
+        remet_origine();
+        pointage.sens_x = 1;
+        pointage.sens_y = 1;
+        guide = Guide();
+    } else {
+        // Repartir des réglages validés, même si une nouvelle longueur était en cours de saisie.
+        guide.erreur_etalon.reset();
+        guide.focus_saisie = false;
+        const Echelle &e = pointage.echelle;
+        guide.saisie_etalon = e.est_definie() ? nombre_local(e.longueur_reelle_etalon / en_metre(unite_etalon), 6) : QString();
+        const bool avec_mesures = pointage.image_initiale().has_value();
+        guide.reprend(e.est_definie(), guide.origine_choisie || avec_mesures, guide.axes_choisis || avec_mesures);
+    }
     pistes.clear();
     cadres_des_motifs.clear();
     prochaine_image_du_suivi.reset();
     refait.reset();
     ajuste_nombre_objets();
-    pointage.sens_x = 1;
-    pointage.sens_y = 1;
-    guide = Guide();
     correction.clear();
     objet_repris = 0;
     derniere_verification.reset();
@@ -548,7 +562,11 @@ void App::reinitialise_mesures()
     m_secours.stop();
     empreinte_sauvee.clear();
     passe_a_etat(Etat::Preparation);
-    empreinte_initiale = empreinte_mesures();
+    // Les réglages conservés restent à sauvegarder dans la nouvelle séance.
+    if (!conserver_repere)
+        empreinte_initiale = empreinte_mesures();
+    else if (simplifie() && guide.etape == Etape::Pointage)
+        lance_pointage();
 }
 
 std::optional<QImage> App::image_courante()
@@ -1401,7 +1419,7 @@ void App::maj_menus()
     m_refaire->setText(trad("Rétablir le point"));
     m_refaire->setEnabled(retablissement_possible());
     m_recommencer->setText(trad("Tout recommencer"));
-    m_recommencer->setToolTip(trad("Efface les mesures, l'échelle et le repère"));
+    m_recommencer->setToolTip(trad("Recommencer le pointage en gardant ou non l’étalon et le repère"));
     m_recommencer->setEnabled(disponible);
 
     m_menu_mode->setTitle(trad("Mode"));
@@ -1537,12 +1555,20 @@ void App::affiche_dialogues()
                                 : d.apres && d.apres->type == Apres::Type::Quitter ? icones::Commande::Quitter
                                 : icones::Commande::Suivant;
             confirmer->setIcon(icones::commande(commande));
+            if (d.apres && d.apres->type == Apres::Type::ToutRecommencer) {
+                auto *garder = new QCheckBox(trad("Conserver l’étalon et le repère"), boite);
+                garder->setIcon(icones::commande(icones::Commande::Etalon));
+                garder->setChecked(d.apres->conserver_repere);
+                boite->setCheckBox(garder);
+            }
             dessin::demi_gras(confirmer);
             boite->setDefaultButton(annuler);
             boite->setEscapeButton(annuler);
         }
         connect(boite, &QMessageBox::finished, this, [this, boite] {
             const auto role = boite->buttonRole(boite->clickedButton());
+            if (boite->checkBox() && !dialogues.empty() && dialogues.front().apres)
+                dialogues.front().apres->conserver_repere = boite->checkBox()->isChecked();
             ferme_dialogue(role == QMessageBox::AcceptRole || role == QMessageBox::DestructiveRole);
         });
         m_boite = boite;

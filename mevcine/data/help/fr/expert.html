@@ -131,8 +131,9 @@ démarré.</p>
   utilisées, et les <em>Images par seconde</em> ne donnent que la cadence habituelle de la caméra. Voir
   <a href="video.html#cadence">Cadence variable</a>.</dd>
   <dt><span class="btn">Tout recommencer</span></dt>
-  <dd>Efface les mesures, l'échelle et le repère ; la vidéo reste ouverte. MeVCine demande confirmation s'il y a
-  des mesures.</dd>
+  <dd>Efface les points et revient à la première image de la vidéo. L’étalon, l’origine et le sens des axes
+  restent en place. Pour les redéfinir, décochez <em>Conserver l’étalon et le repère</em> avant de cliquer
+  sur <span class="btn">Recommencer</span>.</dd>
 </dl>
 <p>Sous l'image : ⟲ ⟳ tournent la vidéo d'un quart de tour (avant l'échelle et le pointage) ; le numéro de l'image
 et la glissière ; ↶ ↷ annulent ou rétablissent le dernier point ; <span class="btn">Plein écran</span>
@@ -154,18 +155,23 @@ l'étape 4 : voir <a href="simplifie.html#plein-ecran">Pointer en plein écran</
 <ol class="steps">
   <li>Indiquez le nombre d'objets, cochez <em>Suivi automatique</em>, placez-vous sur la première image utile,
   puis <span class="btn">Démarrer le pointage</span>.</li>
-  <li><strong>Tracez un cadre</strong> (glisser) autour de chaque objet, sur l'image affichée.
-  Le cadre doit contenir l'objet, bien contrasté, avec peu de fond.</li>
+  <li>Après avoir lu la consigne, cliquez sur <em>OK</em>. <strong>Maintenez le bouton gauche
+  enfoncé et faites glisser la souris</strong> pour encadrer un détail contrasté, avec peu de fond.
+  Le centre du cadre donne la position mesurée. Pour une roue, encadrez l’aimant. Sur une image
+  de la Lune, choisissez par exemple un cratère. Tracez un cadre par objet.</li>
   <li>MeVCine cherche chaque objet d'image en image et pose les points. Après la dernière image,
   le pointage s'arrête et l'onglet <em>Coordonnées</em> s'ouvre. Pour continuer à la main avant la fin,
   cliquez sur <span class="btn">STOP</span>.</li>
 </ol>
-<p>Vérifiez ensuite les points : un point mal placé se refait avec ⌖ (onglet <em>Coordonnées</em>). Le suivi
-marche bien pour un objet net, de couleur franche, sur un fond uni ; il se perd si l'objet tourne, change de
-taille ou passe devant un fond semblable.</p>
-
-<p>MeVCine cherche d’abord autour de la position prévue à partir des dernières images fiables et de leurs dates. Si la recherche locale échoue, il examine le reste de l’image. Il compare la couleur et les détails du motif. Quand deux mobiles se superposent, vérifiez les points signalés avant d’utiliser ces mesures. Une position incertaine ne déplace pas la référence de la recherche suivante.</p>
-<p>Le robot indique un point automatique. <em>Point suivant à vérifier</em> ouvre l’image d’un mobile incertain ou perdu.
+<p>MeVCine compare les déplacements récents de chaque objet en tenant compte des dates des images.
+Il compare aussi le détail à la dernière image où il l’a reconnu avec certitude.
+Cela aide à suivre un objet qui tourne et à écarter les détails fixes du fond.
+Si le motif reconnu se trouve anormalement loin, il recherche le détail près de la trajectoire.
+Si aucun détail plausible n’est visible, par exemple quand l’aimant passe derrière la fourche,
+la position reste vide dans le tableau et les exports. MeVCine poursuit la recherche sur les images suivantes.</p>
+<p>Dans <em>Coordonnées</em>, le robot indique un point automatique et le triangle signale une
+position incertaine ou manquante. Avant d’exporter, cliquez sur <em>Point suivant à vérifier</em>.
+Le nombre entre parenthèses indique combien de positions restent à examiner.
 Un clic sur le mobile corrige sa position. Si le point proposé est juste, choisissez <em>Valider le point</em>. Si le mobile a disparu, <em>Confirmer l’absence</em> conserve une donnée manquante et termine sa vérification. Le tableau affiche un tiret pour un mobile perdu.</p>
 
 <figure class="capture">

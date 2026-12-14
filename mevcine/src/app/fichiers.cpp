@@ -115,7 +115,9 @@ void App::note_travail_sauve()
 
 void App::confirme_si_mesures(const Apres &apres)
 {
-    if (travail_en_securite()) {
+    // Un projet enregistré peut lui aussi contenir un étalon à conserver.
+    const bool en_securite = travail_en_securite();
+    if (en_securite && (apres.type != Apres::Type::ToutRecommencer || empreinte_sauvee.isEmpty())) {
         execute(apres);
         return;
     }
@@ -131,8 +133,10 @@ void App::confirme_si_mesures(const Apres &apres)
         break;
     case Apres::Type::ToutRecommencer:
         d.titre = trad("Tout recommencer ?");
-        d.texte = trad("Les mesures, l'échelle et le repère seront effacés.") + u"\n\n"_s + garder;
-        d.bouton = trad("Tout effacer");
+        d.texte = trad("MeVCine effacera les points et reviendra à la première image de la vidéo.");
+        if (!en_securite)
+            d.texte += u"\n\n"_s + garder;
+        d.bouton = trad("Recommencer");
         break;
     default:
         d.titre = trad("Abandonner les mesures ?");
@@ -147,7 +151,7 @@ void App::confirme_si_mesures(const Apres &apres)
 void App::execute(const Apres &apres)
 {
     switch (apres.type) {
-    case Apres::Type::ToutRecommencer: tout_recommencer(); break;
+    case Apres::Type::ToutRecommencer: tout_recommencer(apres.conserver_repere); break;
     case Apres::Type::OuvrirVideo: choisit_video(apres.chemin); break;
     case Apres::Type::OuvrirProjet: charge_projet_ui(); break;
     case Apres::Type::OuvrirFichier: ouvre_argument(apres.chemin); break;
@@ -417,15 +421,10 @@ void App::charge_projet(const QString &fichier)
     pointage.echelle = echelle;
     const auto reprise = seance::restaure_mesures(*projet, pointage);
     config.definit(u"lastvideo"_s, QDir::toNativeSeparators(chemin_video));
-    guide.reprend(pointage.echelle.est_definie());
     // Les anciens projets ne distinguaient pas le repère initial d'un choix explicite.
-    guide.origine_choisie = c.valeur_entiere(u"origine_choisie"_s).value_or(1);
+    guide.reprend(echelle.est_definie(), c.valeur_entiere(u"origine_choisie"_s).value_or(1),
+                  c.valeur_entiere(u"axes_choisis"_s).value_or(1));
     guide.visee_assistee = c.valeur_entiere(u"visee_assistee"_s).value_or(0);
-    guide.axes_choisis = c.valeur_entiere(u"axes_choisis"_s).value_or(1);
-    if (!guide.origine_choisie)
-        guide.etape = Etape::Origine;
-    else if (!guide.axes_choisis)
-        guide.etape = Etape::Axes;
     guide.deja_utilise = true;
     const bool pret_a_pointer = simplifie() && guide.etape == Etape::Pointage;
     passe_a_etat(pointage.image_initiale() || pret_a_pointer ? Etat::Pointage : Etat::Preparation);
@@ -548,12 +547,12 @@ QString App::etat_des_sorties() const
     return etats.join(u" · "_s);
 }
 
-void App::tout_recommencer()
+void App::tout_recommencer(bool conserver_repere)
 {
     if (!video || !(etat == Etat::Preparation || etat == Etat::Pointage))
         return;
     termine_seance();
-    reinitialise_mesures();
+    reinitialise_mesures(conserver_repere);
 }
 
 void App::enregistre_image(const QPixmap &capture, const QString &titre_dialogue, const QString &filtre, const QString &extension)

@@ -28,6 +28,7 @@
 
 #include <QAbstractButton>
 #include <QApplication>
+#include <QCheckBox>
 #include <QClipboard>
 #include <QComboBox>
 #include <QFileDialog>
@@ -1928,8 +1929,15 @@ private slots:
         App &a = *app;
         QVERIFY(clique(a, u"Suivi automatique"_s));
         QVERIFY(a.suivi_auto);
+        QVERIFY(a.dialogues.empty());
         QVERIFY(clique(a, u"Démarrer le pointage"_s));
         QCOMPARE(a.etat, Etat::SelectionMotifs);
+        const auto *consigne = qobject_cast<QMessageBox *>(a.dialogue_affiche());
+        QVERIFY(consigne);
+        QCOMPARE(consigne->text(), u"Encadrez le détail à suivre"_s);
+        QVERIFY(consigne->informativeText().contains(u"bouton gauche"_s));
+        QVERIFY(a.pistes.empty());
+        QVERIFY(clique(a, u"OK"_s));
         QVERIFY(a.dialogues.empty());
         // Le carré se trouve dans le rectangle sélectionné à la troisième image.
         a.change_image(3);
@@ -1966,6 +1974,7 @@ private slots:
         const auto premier = a.pointage.point_de_l_objet(1, 2);
         QVERIFY(premier);
         QVERIFY(clique(a, u"Reprendre le pointage"_s));
+        QVERIFY(a.dialogues.empty());
         a.change_image(3);
         a.rafraichit();
         clic_image(a, *premier);
@@ -2195,6 +2204,36 @@ private slots:
         clic_image(a, {120, 100});
         QVERIFY(a.pointage.point_de_l_objet(1, 1));
         QVERIFY(!a.pointage.point_de_l_objet(1, 0));
+    }
+
+    void suivi_faux_motif_pendant_une_occultation()
+    {
+        // Au lieu de l'objet qui avance de 8 px par image, un motif identique
+        // apparaît à l'autre bout du champ sur la troisième image.
+        const auto film = outils::video_test(u"occultation-leurre.mkv"_s, {u"-f"_s, u"lavfi"_s,
+            u"-i"_s, u"color=black:s=240x90:r=10:d=0.5[bg];color=white:s=12x12:r=10[fg];"
+                      "[bg][fg]overlay=x='if(eq(n,3),200,20+8*(n-1))':y=32:shortest=1"_s,
+            u"-c:v"_s, u"ffv1"_s});
+        QVERIFY(film);
+        auto app = fenetre(*film, Mode::Expert);
+        App &a = *app;
+        a.suivi_auto = true;
+        a.lance_pointage();
+        a.fin_selection_motif({18, 30}, {34, 46});
+        while (a.etat == Etat::SuiviAutomatique)
+            a.etape_detection();
+        a.rafraichit();
+        QCOMPARE(a.pointage.saisie(1, 2), Pointage::Saisie::Perdue);
+        QVERIFY(!a.pointage.point_de_l_objet(1, 2));
+        QVERIFY(!a.pointage.lignes_export().at(2).positions.at(0));
+        QCOMPARE(a.pointage.point_de_l_objet(1, 3), Vecteur(50, 38));
+        QCOMPARE(a.pointage.point_de_l_objet(1, 4), Vecteur(58, 38));
+        QVERIFY(clique(a, u"Point suivant à vérifier (1)"_s));
+        QCOMPARE(a.index, 3);
+        clic_image(a, {42, 38});
+        QCOMPARE(a.pointage.saisie(1, 2), Pointage::Saisie::Manuelle);
+        QCOMPARE(a.pointage.point_de_l_objet(1, 2), Vecteur(42, 38));
+        QVERIFY(!bouton(a, u"Point suivant à vérifier (1)"_s));
     }
 
     void deux_objets_occultation_et_reprise()
@@ -2596,7 +2635,8 @@ private slots:
         QVERIFY(clique(a, u"Tout recommencer"_s));
         QVERIFY(affiche(a, u"Tout recommencer ?"_s));
         QVERIFY(a.pointage.a_des_pointages());
-        QVERIFY(clique(a, u"Tout effacer"_s));
+        QVERIFY(clique(a, u"Conserver l’étalon et le repère"_s));
+        QVERIFY(clique(a, u"Recommencer"_s));
         QCOMPARE(a.etat, Etat::Preparation);
         QVERIFY(!a.pointage.a_des_pointages());
         QCOMPARE(a.pointage.sens_y, 1);
@@ -2604,6 +2644,116 @@ private slots:
         a.rafraichit();
         QCOMPARE(a.mode, Mode::Simplifie);
         QCOMPARE(a.pointage.nombre_objets(), 2);
+    }
+
+    void recommencer_conserve_etalonnage()
+    {
+        for (const Mode mode : {Mode::Expert, Mode::Simplifie}) {
+            auto app = fenetre(outils::mire(16), mode);
+            App &a = *app;
+            const Echelle etalon{{15, 20}, {115, 20}, 0.5};
+            const Vecteur origine(120, 110);
+            a.pointage.echelle = etalon;
+            a.change_unite_etalon(Unite::Centimetre);
+            a.pointage.origine = origine;
+            a.pointage.sens_x = a.pointage.sens_y = -1;
+            a.guide.origine_choisie = a.guide.axes_choisis = true;
+            if (a.simplifie())
+                a.va_a_l_etape(Etape::Pointage);
+            else
+                a.lance_pointage();
+            a.rafraichit();
+            clic_image(a, {100, 150});
+            a.arrete_pointage();
+            a.rafraichit();
+            // Un projet déjà enregistré doit aussi laisser le choix.
+            if (a.simplifie()) {
+                a.ecrit_projet(temporaire(u"avant-reprise.mevcine"_s));
+                QVERIFY(a.projet_a_jour());
+            } else {
+                onglet(a, u"Pointage"_s);
+            }
+            const auto recommencer = [&] {
+                return a.simplifie() ? menu(a, u"Tout recommencer"_s) : clique(a, u"Tout recommencer"_s);
+            };
+            const auto avant = a.texte_python();
+            const int image = a.index;
+            QVERIFY(recommencer());
+            QVERIFY(clique(a, u"Conserver l’étalon et le repère"_s));
+            QVERIFY(clique(a, u"Annuler"_s));
+            QCOMPARE(a.index, image);
+            QCOMPARE(a.pointage.echelle, etalon);
+            QCOMPARE(a.texte_python(), avant);
+
+            QVERIFY(recommencer());
+            const auto *boite = qobject_cast<QMessageBox *>(a.dialogue_affiche());
+            QVERIFY(boite && boite->checkBox() && boite->checkBox()->isChecked());
+            if (!a.simplifie())
+                rendu(a, u"71_recommencer"_s);
+            QVERIFY(clique(a, u"Recommencer"_s));
+            QCOMPARE(a.index, 1);
+            QVERIFY(!a.pointage.image_initiale());
+            QVERIFY(a.pointage.provenances().empty());
+            QVERIFY(!a.annulation_possible() && !a.retablissement_possible());
+            QCOMPARE(a.pointage.echelle, etalon);
+            QVERIFY(couleur_au_point(zone(a), {65, 20}, dessin::VERT));
+            QCOMPARE(a.unite_etalon, Unite::Centimetre);
+            QCOMPARE(a.pointage.origine, origine);
+            QCOMPARE(a.pointage.sens_x, -1);
+            QCOMPARE(a.pointage.sens_y, -1);
+            QVERIFY(!a.travail_en_securite());
+            QVERIFY(QFileInfo::exists(a.fichier_secours()));
+            if (a.simplifie()) {
+                QCOMPARE(a.guide.etape, Etape::Pointage);
+                QCOMPARE(a.guide.saisie_etalon, u"50"_s);
+            } else {
+                QCOMPARE(a.etat, Etat::Preparation);
+                QVERIFY(clique(a, u"Démarrer le pointage"_s));
+            }
+            QCOMPARE(a.etat, Etat::Pointage);
+            a.clic_pointage({100, 150});
+            const auto lignes = a.pointage.lignes_export();
+            QCOMPARE(lignes.size(), 1u);
+            QCOMPARE(lignes.front().positions.front(), Vecteur(0.1, 0.2));
+
+            QVERIFY(menu(a, u"Tout recommencer"_s));
+            QVERIFY(clique(a, u"Conserver l’étalon et le repère"_s));
+            QVERIFY(clique(a, u"Recommencer"_s));
+            QVERIFY(!a.pointage.echelle.est_definie());
+            QCOMPARE(a.pointage.sens_x, 1);
+            QCOMPARE(a.guide.etape, Etape::Origine);
+            QVERIFY(a.rotation_permise());
+        }
+    }
+
+    void etalon_sans_mesures_et_changement_de_video()
+    {
+        auto app = fenetre(outils::mire(16), Mode::Simplifie);
+        App &a = *app;
+        const Echelle etalon{{30, 25}, {110, 25}, 0.8};
+        a.guide.origine_choisie = a.guide.axes_choisis = true;
+        a.pointage.echelle = etalon;
+        a.va_a_l_etape(Etape::Pointage);
+        a.clic_pointage({115, 150});
+        a.rafraichit();
+        QVERIFY(menu(a, u"Tout recommencer"_s));
+        QVERIFY(clique(a, u"Recommencer"_s));
+        const auto projet = temporaire(u"etalonnage-seul.mevcine"_s);
+        a.ecrit_projet(projet);
+        QVERIFY(a.projet_a_jour());
+        a.charge_projet(projet);
+        a.rafraichit();
+        QCOMPARE(a.pointage.echelle, etalon);
+        QVERIFY(!a.pointage.image_initiale());
+        QCOMPARE(a.guide.etape, Etape::Pointage);
+        QVERIFY(a.pointage_ok());
+
+        QVERIFY(a.ouvre_video(outils::mire(28), 0));
+        a.rafraichit();
+        QCOMPARE(a.nombre_images_video, 28);
+        QVERIFY(!a.pointage.echelle.est_definie());
+        QCOMPARE(a.guide.etape, Etape::Origine);
+        QVERIFY(!a.guide.origine_choisie && !a.guide.axes_choisis);
     }
 
     /// Le référentiel mobile conserve les intervalles réels entre les images disponibles.
@@ -3370,6 +3520,8 @@ private slots:
             auto suivi = fenetre(film, Mode::Expert, langue);
             QVERIFY(clique(*suivi, trad("Suivi automatique")));
             QVERIFY(clique(*suivi, trad("Démarrer le pointage")));
+            QVERIFY(affiche(*suivi, trad("Encadrez le détail à suivre")));
+            QVERIFY(clique(*suivi, trad("OK")));
             suivi->change_image(9);
             suivi->rafraichit();
             const Vecteur c = centre_bille(9);

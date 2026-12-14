@@ -342,7 +342,7 @@ public:
     bool csv_a_jour() const;
     bool projet_a_jour() const;
     QString etat_des_sorties() const;
-    void tout_recommencer();
+    void tout_recommencer(bool conserver_repere);
     /// le texte d'un fichier de projet avec les données courantes
     QString texte_projet() const;
     /// nom de base des fichiers proposés (celui de la vidéo)
@@ -422,7 +422,7 @@ private:
     void origine_placee();
     void maj_qt_traductions();
     void applique_preferences();
-    void reinitialise_mesures();
+    void reinitialise_mesures(bool conserver_repere = false);
     void remet_origine();
     void ecrit_dimensions_conf();
     void passe_objet_suivant();

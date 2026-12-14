@@ -33,6 +33,9 @@ les fichiers responsables de chaque opération et les essais à lancer.
   dans le repère choisi. Avec un étalon, les longueurs sont en mètres. Avant étalonnage, les colonnes sont en pixels.
   Les images sans position utilisent une ligne vide partagée. Un mobile perdu ou une absence confirmée garde
   son numéro d’image, son numéro d’objet et sa date.
+- **Tout recommencer** efface les points et revient à la première image. Par défaut, l’étalon,
+  l’origine et le sens des axes restent en place. Décochez « Conserver l’étalon et le repère »
+  pour les redéfinir.
 - **Thème** : `../commun/theme_bureau.cpp` suit le thème du bureau (sous Linux, lu auprès du portail
   `org.freedesktop.appearance` par D-Bus, car Qt ne le voit pas toujours) jusqu'au premier choix,
   retenu ensuite (`theme = light` ou `dark` dans `mevcine.ini`, `auto` pour suivre le bureau) ; le thème sombre a sa propre palette, celle de toute
@@ -48,9 +51,16 @@ les fichiers responsables de chaque opération et les essais à lancer.
   première image. Le lecteur décode ensuite à la demande et conserve les images consultées dans un
   cache de 512 Mio. Les dates réelles servent dès que la cadence varie. Qt Concurrent parallélise la
   conversion HDR et le suivi automatique.
-- **Suivi automatique** : chaque objet conserve son motif initial et ses deux dernières positions fiables.
-  La recherche locale suit le mouvement aux dates des images. Pour la recherche étendue, les objets
-  partagent les réductions de la trame. Les correspondances ambiguës ou absentes sont signalées dans le tableau.
+- **Suivi automatique**. Un cadre par objet définit le détail à suivre et le point à mesurer.
+  Les deux dernières positions fiables guident la recherche. Un contrôle distinct compare les
+  déplacements récents en pixels aux dates réelles des images, indépendamment de l’étalonnage.
+  MeVCine garde la dernière image où le mobile a été reconnu avec certitude.
+  Elle sert à écarter les détails fixes qui ressemblent au mobile, comme une étoile
+  en arrière-plan. Sur deux images consécutives, une ressemblance nette près de la
+  position prévue peut aussi confirmer un détail qui tourne ou change d’éclairage.
+  Si un saut paraît aberrant, MeVCine recherche à nouveau le motif près de la trajectoire.
+  Sans correspondance plausible, la position reste manquante, y compris dans les exports.
+  Le tableau signale les positions incertaines ou manquantes à vérifier avant l’exploitation.
   À la dernière image, le suivi arrête le pointage et présente les coordonnées. STOP rend la main
   avant la fin. Une image illisible permet de réessayer puis de continuer le pointage manuel.
 - **Visée assistée**. Le guide utilise les pointages manuels et les corrections de chaque objet.

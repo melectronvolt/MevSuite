@@ -64,8 +64,9 @@ order of the work: <strong>Marking</strong>, <strong>Coordinates</strong>, <stro
   second</em> only give the usual frame rate of the camera. See <a href="video.html#cadence">Variable frame
   rate</a>.</dd>
   <dt><span class="btn">Start over</span></dt>
-  <dd>Erases the measurements, the scale and the axes; the video stays open. MeVCine asks for confirmation if there
-  are measurements.</dd>
+  <dd>Clears the marks and returns to the first frame of the video. The scale, origin and axes stay in place.
+  To reset them as well, clear <em>Keep the scale, origin and axes</em> before clicking
+  <span class="btn">Start over</span>.</dd>
 </dl>
 <p>Under the frame: ⟲ ⟳ rotate the video by a quarter turn (before the scale and marking); the frame number and the
 slider; ↶ ↷ undo or redo the last point; <span class="btn">Full screen</span> (<kbd>F11</kbd>), while marking. The
@@ -85,18 +86,23 @@ marking, and <span class="btn">Stop marking</span>. Full screen also exists in s
 <ol class="steps">
   <li>Enter the number of objects, tick <em>Automatic tracking</em>, go to the first useful frame, then
   <span class="btn">Start marking</span>.</li>
-  <li><strong>Draw a box</strong> (drag) around each object, on the frame shown. The box should
-  contain the object, well contrasted, with little background.</li>
+  <li>Read the instructions and click <em>OK</em>. <strong>Hold down the left mouse button and
+  drag</strong> to draw a box around a distinct feature. Include as little background as possible.
+  The centre of the box is the measured position. For a wheel, outline the magnet. For the Moon,
+  try a crater. Draw one box per object.</li>
   <li>MeVCine tracks each object from frame to frame and marks its position. After the last frame,
   marking ends and the <em>Coordinates</em> tab opens. To switch to manual marking before the end,
   click <span class="btn">STOP</span>.</li>
 </ol>
-<p>Then check the points: a misplaced point is redone with ⌖ (<em>Coordinates</em> tab). Tracking works well for a
-sharp object, with a clear colour, on a plain background; it gets lost if the object rotates, changes size or
-passes in front of a similar background.</p>
-
-<p>MeVCine first searches around the position predicted from the last reliable frames and their timestamps. If the local search fails, it searches the rest of the frame. It compares the colour and details of the selected feature. When two objects overlap, review the flagged points before using those measurements. An uncertain position does not update the motion estimate for the next frame.</p>
-<p>The robot marks automatic measurements. <em>Next point to review</em> opens the frame of an uncertain or lost object.
+<p>MeVCine compares each object's recent displacements, taking frame timestamps into account.
+It also compares the feature with the last frame in which it was clearly identified.
+This helps track a rotating object and rule out stationary background features.
+If a match is unusually far away, it searches again near the path. When no plausible feature
+is visible, for example when the magnet passes behind the fork, the position stays blank in
+the table and exports. MeVCine continues searching in subsequent frames.</p>
+<p>In <em>Coordinates</em>, a robot marks an automatic measurement and a triangle flags an uncertain
+or missing position. Before exporting, click <em>Next point to review</em>. The number in brackets
+shows how many positions still need checking.
 Click the object to correct its position. Choose <em>Accept point</em> if the proposed position is correct. If the object has disappeared, <em>Confirm absence</em> keeps the position missing and completes the review. A dash marks a lost object in the table.</p>
 
 <figure class="capture">

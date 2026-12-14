@@ -152,6 +152,10 @@ msgstr "The configuration file cannot be read: MeVCine starts again with a new c
 msgid "Ouvrez une vidéo"
 msgstr "Open a video"
 
+#: src/app/app.cpp
+msgid "Échelle définie. Vous pouvez démarrer le pointage."
+msgstr "Scale set. You can start marking."
+
 #: src/app/app.cpp:273
 msgid "Définissez l'échelle, ou démarrez le pointage"
 msgstr "Set the scale, or start marking"
@@ -325,12 +329,16 @@ msgid "Tout recommencer ?"
 msgstr "Start over?"
 
 #: src/app/fichiers.cpp:121
-msgid "Les mesures, l'échelle et le repère seront effacés."
-msgstr "The measurements, the scale and the axes will be erased."
+msgid "MeVCine effacera les points et reviendra à la première image de la vidéo."
+msgstr "MeVCine will clear the marks and return to the first frame of the video."
 
 #: src/app/fichiers.cpp:122
-msgid "Tout effacer"
-msgstr "Erase everything"
+msgid "Recommencer"
+msgstr "Start over"
+
+#: src/app/app.cpp
+msgid "Conserver l’étalon et le repère"
+msgstr "Keep the scale, origin and axes"
 
 #: src/app/fichiers.cpp:125
 msgid "Abandonner les mesures ?"
@@ -569,8 +577,8 @@ msgid "Tout recommencer"
 msgstr "Start over"
 
 #: src/app/app.cpp:1763
-msgid "Efface les mesures, l'échelle et le repère"
-msgstr "Erases the measurements, the scale and the axes"
+msgid "Recommencer le pointage en gardant ou non l’étalon et le repère"
+msgstr "Start marking again and choose whether to keep the scale, origin and axes"
 
 #: src/app/app.cpp:1766
 msgid "Mode"
@@ -1056,6 +1064,14 @@ msgstr "Number of objects to track"
 msgid "Le programme retrouve les objets sur chaque image : tracez d'abord un cadre autour de chacun"
 msgstr "The program finds the objects on each frame: first draw a box around each of them"
 
+#: src/app/onglet_pointage.cpp
+msgid "Encadrez le détail à suivre"
+msgstr "Draw a box around the feature to track"
+
+#: src/app/onglet_pointage.cpp
+msgid "Sur la première image utile, maintenez le bouton gauche enfoncé et faites glisser la souris pour encadrer le détail. Centrez le cadre sur le point à mesurer et laissez peu de fond autour.\n\nPar exemple, encadrez l’aimant sur la roue ou un cratère sur la Lune. Le suivi démarre dès que vous relâchez le bouton après le dernier cadre."
+msgstr "On the first frame you want to use, hold down the left mouse button and drag to draw a box around the feature. Centre the box on the point to measure and include as little background as possible.\n\nFor example, outline the magnet on a wheel or a crater on the Moon. Tracking starts when you release the mouse button after drawing the last box."
+
 #: src/app/onglet_pointage.cpp:784
 msgid "Continuer le pointage, avec les mesures déjà faites"
 msgstr "Go on marking, keeping the measurements already made"
@@ -1452,12 +1468,12 @@ msgid "À vérifier"
 msgstr "Review"
 
 #: src/app/tableau.cpp:240
-msgid "Point suivant à vérifier"
-msgstr "Next point to review"
+msgid "Point suivant à vérifier ({})"
+msgstr "Next point to review ({})"
 
 #: src/app/tableau.cpp:242
-msgid "Examiner le prochain point incertain ou perdu"
-msgstr "Inspect the next uncertain or missing point"
+msgid "Positions incertaines ({}) · Positions manquantes ({})"
+msgstr "Uncertain positions ({}) · Missing positions ({})"
 
 #: src/app/tableau.cpp:298
 msgid "Supprimer les {} objets de l'image {}"

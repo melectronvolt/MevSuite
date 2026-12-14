@@ -72,8 +72,8 @@ void App::etape_detection()
                                                       autre_motif.width(), autre_motif.height()});
                 auto &autre_mesure = mesures[autre];
                 if (autre_mesure.observation.coin && (autre_mesure.centre - centre).module() < plus_petit_cote / 2.0) {
-                    observation.a_verifier = true;
-                    autre_mesure.observation.a_verifier = true;
+                    observation.a_verifier = observation.croisement = true;
+                    autre_mesure.observation.a_verifier = autre_mesure.observation.croisement = true;
                 }
             }
         }
@@ -82,7 +82,7 @@ void App::etape_detection()
     for (size_t rang = 0; rang < pistes.size(); ++rang) {
         const auto &[observation, centre] = mesures[rang];
         const int objet = static_cast<int>(rang) + 1;
-        pistes[rang].enregistre(observation, date);
+        pistes[rang].enregistre(observation, date, trame);
         if (observation.coin) {
             const auto saisie = observation.a_verifier ? Pointage::Saisie::AVerifier : Pointage::Saisie::Automatique;
             pointage.memorise_point(objet, centre, numero_image - 1, saisie);
@@ -106,6 +106,7 @@ void App::arrete_suivi()
         return;
     m_detection.stop();
     prochaine_image_du_suivi.reset();
+    pistes.clear(); // libère aussi les images de référence des pistes
     passe_a_etat(Etat::Pointage);
     image_courante(); // STOP peut arriver avant l’affichage de l’image suivante.
 }
