@@ -1363,8 +1363,8 @@ msgstr "Delete"
 msgid "Supprimer la mesure de l'image {}"
 msgstr "Delete the measurement for frame {}"
 
-msgid "Survolez un numéro pour voir les points de cette image. Double-cliquez pour les refaire."
-msgstr "Hover over a frame number to see its points. Double-click to mark them again."
+msgid "Cliquez pour afficher l’image. Double-cliquez pour refaire la ligne comme avec Rec."
+msgstr "Click to display the frame. Double-click to mark the whole row again, just like Redo."
 
 msgid "Survolez une coordonnée pour voir le point. Double-cliquez pour le repointer. Sélectionnez des coordonnées puis appuyez sur Suppr pour les effacer."
 msgstr "Hover over a coordinate to see its point. Double-click to mark it again. Select coordinates and press Delete to remove them."

@@ -1330,87 +1330,87 @@ msgstr ""
 msgid "Mesure refaite"
 msgstr ""
 
-#: src/app/tableau.cpp:294
+#: src/app/tableau.cpp:310
 msgid "Positions incertaines ({}) · Positions manquantes ({})"
 msgstr ""
 
-#: src/app/tableau.cpp:295
+#: src/app/tableau.cpp:311
 msgid "Point suivant à vérifier ({})"
 msgstr ""
 
-#: src/app/tableau.cpp:296
+#: src/app/tableau.cpp:312
 msgid "À vérifier"
 msgstr ""
 
-#: src/app/tableau.cpp:304
+#: src/app/tableau.cpp:320
 msgid "Confirmer l’absence"
 msgstr ""
 
-#: src/app/tableau.cpp:305
+#: src/app/tableau.cpp:321
 msgid "Absent"
 msgstr ""
 
-#: src/app/tableau.cpp:313
+#: src/app/tableau.cpp:329
 msgid "Les mesures s'afficheront ici, au fur et à mesure du pointage."
 msgstr ""
 
-#: src/app/tableau.cpp:320
-msgid "Survolez un numéro pour voir les points de cette image. Double-cliquez pour les refaire."
-msgstr ""
-
-#: src/app/tableau.cpp:321
+#: src/app/tableau.cpp:336
 msgid "Survolez une coordonnée pour voir le point. Double-cliquez pour le repointer. Sélectionnez des coordonnées puis appuyez sur Suppr pour les effacer."
 msgstr ""
 
-#: src/app/tableau.cpp:336
+#: src/app/tableau.cpp:338
+msgid "Cliquez pour afficher l’image. Double-cliquez pour refaire la ligne comme avec Rec."
+msgstr ""
+
+#: src/app/tableau.cpp:352
 msgid "Rec"
 msgstr ""
 
-#: src/app/tableau.cpp:336
+#: src/app/tableau.cpp:352
 msgid "Sup."
 msgstr ""
 
-#: src/app/tableau.cpp:338
+#: src/app/tableau.cpp:354
 msgid "Recommencer la mesure"
 msgstr ""
 
-#: src/app/tableau.cpp:339
+#: src/app/tableau.cpp:355
 msgid "Supprimer"
 msgstr ""
 
-#: src/app/tableau.cpp:360
+#: src/app/tableau.cpp:376
 msgid "Refaire la mesure de l'image {}"
 msgstr ""
 
-#: src/app/tableau.cpp:362
+#: src/app/tableau.cpp:378
 msgid "Supprimer les {} objets de l'image {}"
 msgstr ""
 
-#: src/app/tableau.cpp:363
+#: src/app/tableau.cpp:379
 msgid "Supprimer la mesure de l'image {}"
 msgstr ""
 
-#: src/app/tableau.cpp:395
+#: src/app/tableau.cpp:411
 msgid "Absence confirmée"
 msgstr ""
 
-#: src/app/tableau.cpp:396
+#: src/app/tableau.cpp:412
 msgid "Mobile perdu · position manquante"
 msgstr ""
 
-#: src/app/tableau.cpp:397
+#: src/app/tableau.cpp:413
 msgid "En suspens"
 msgstr ""
 
-#: src/app/tableau.cpp:398
+#: src/app/tableau.cpp:414
 msgid "Point exclu des calculs et des exports. Double-cliquez sur la coordonnée pour le repointer."
 msgstr ""
 
-#: src/app/tableau.cpp:399
+#: src/app/tableau.cpp:415
 msgid "Visée corrigée par l’élève · référence"
 msgstr ""
 
-#: src/app/tableau.cpp:400
+#: src/app/tableau.cpp:416
 msgid "Visée assistée validée"
 msgstr ""
 

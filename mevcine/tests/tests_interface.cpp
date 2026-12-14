@@ -492,9 +492,9 @@ class TestsInterface : public QObject {
     void double_clic(QTableWidget *table, int ligne, int colonne)
     {
         const auto position = table->visualItemRect(table->item(ligne, colonne)).center();
-        QTest::mouseClick(table->viewport(), Qt::LeftButton, {}, position);
-        QTest::mouseDClick(table->viewport(), Qt::LeftButton, {}, position);
-        QTest::mouseRelease(table->viewport(), Qt::LeftButton, {}, position);
+        // Depuis la fenêtre, Qt distribue lui-même les deux appuis et les deux relâchements.
+        auto *fenetre = table->window();
+        QTest::mouseDClick(fenetre->windowHandle(), Qt::LeftButton, {}, table->viewport()->mapTo(fenetre, position));
         attend();
     }
 
@@ -2435,6 +2435,7 @@ private slots:
         QTest::addColumn<Onglet>("onglet");
         QTest::addColumn<int>("colonne");
         QTest::addColumn<Pointage::Saisie>("saisie");
+        QTest::newRow("guide-date") << Mode::Simplifie << Onglet::Pointage << 0 << Pointage::Saisie::Manuelle;
         QTest::newRow("guide-x") << Mode::Simplifie << Onglet::Pointage << 1 << Pointage::Saisie::Manuelle;
         QTest::newRow("guide-y") << Mode::Simplifie << Onglet::Pointage << 2 << Pointage::Saisie::Assistee;
         QTest::newRow("numero") << Mode::Expert << Onglet::Pointage << 0 << Pointage::Saisie::Manuelle;
@@ -2466,13 +2467,15 @@ private slots:
         a.rafraichit();
         attend();
         auto *t = tableau(a)->table();
-        if (colonne != 0) {
+        if (onglet == Onglet::Coordonnees) {
             double_clic(t, 0, 0); // la date ne désigne aucun objet
             QVERIFY(!a.refait);
             QCOMPARE(a.index, 6);
         }
         double_clic(t, 0, colonne);
         QCOMPARE(a.index, 3);
+        QCOMPARE(a.refait, 6);
+        QCOMPARE(a.objet_repris, onglet == Onglet::Coordonnees ? objet : 0);
         QCOMPARE(a.onglet, Onglet::Pointage);
         QCOMPARE(a.objet_courant, objet);
         QVERIFY(a.pointage_ok());
@@ -2502,6 +2505,65 @@ private slots:
         QCOMPARE(a.pointage.saisie(objet, 2), saisie);
         QTest::keyClick(&a, Qt::Key_Y, Qt::ControlModifier);
         QCOMPARE(a.pointage.position_exploitable(objet, 2), nouvelle);
+    }
+
+    void clic_dans_le_tableau_de_pointage_data()
+    {
+        QTest::addColumn<Mode>("mode");
+        QTest::addColumn<int>("colonne");
+        QTest::newRow("numero") << Mode::Expert << 0;
+        QTest::newRow("date") << Mode::Simplifie << 0;
+        QTest::newRow("coordonnee") << Mode::Simplifie << 1;
+    }
+
+    void clic_dans_le_tableau_de_pointage()
+    {
+        QFETCH(Mode, mode);
+        QFETCH(int, colonne);
+        auto app = fenetre(outils::mire(16), mode);
+        App &a = *app;
+        a.guide.etape = Etape::Pointage;
+        a.etat = Etat::Pointage;
+        a.pointage_arrete = mode == Mode::Expert;
+        a.pointage.memorise_point(1, {72, 115}, 2, Pointage::Saisie::Automatique);
+        a.pointage.memorise_point(1, {104, 115}, 6);
+        a.change_image(10);
+        a.rafraichit();
+        attend();
+        auto *t = tableau(a)->table();
+        auto *z = zone(a);
+        const auto centre = [&](int ligne) { return t->visualItemRect(t->item(ligne, colonne)).center(); };
+        // Le fond est gris, la mire blanche se déplace de 8 pixels par image.
+        const auto blanc = [&](double x) {
+            const auto p = z->vue().ecran({x, 123}).toPoint();
+            return z->grab(QRect(p, QSize(1, 1))).toImage().pixelColor(0, 0).lightness() > 220;
+        };
+        QVERIFY(!blanc(64));
+        QTest::mouseMove(t->viewport(), centre(1));
+        QTRY_VERIFY(!z->accessibleDescription().isEmpty());
+        QTest::mouseClick(a.windowHandle(), Qt::LeftButton, {}, t->viewport()->mapTo(&a, centre(0)));
+        QCOMPARE(a.index, 3);
+        QVERIFY(!a.refait && a.image_affichee());
+        QVERIFY(z->accessibleDescription().isEmpty());
+        QTest::mouseMove(z, QPoint(4, 4));
+        QTest::qWait(120); // le délai d’aperçu ne doit pas masquer l’image choisie
+        QVERIFY(blanc(64) && !blanc(96));
+        QCOMPARE(a.pointage.saisie(1, 2), Pointage::Saisie::Automatique);
+
+        double_clic(t, 1, colonne);
+        QCOMPARE(a.index, 7);
+        QCOMPARE(a.refait, 3);
+        QVERIFY(!blanc(64) && blanc(96));
+        // Comme Rec, un nouveau double-clic peut changer la ligne à reprendre.
+        double_clic(t, 0, colonne);
+        QCOMPARE(a.index, 3);
+        QCOMPARE(a.refait, 3);
+        QVERIFY(blanc(64) && !blanc(96));
+        QTest::keyClick(&a, Qt::Key_Escape);
+        QVERIFY(!a.refait);
+        QCOMPARE(a.index, 3);
+        QCOMPARE(a.pointage.point_de_l_objet(1, 2), Vecteur(72, 115));
+        QCOMPARE(a.pointage.point_de_l_objet(1, 6), Vecteur(104, 115));
     }
 
     void tableau_de_pointage_data()

@@ -241,12 +241,12 @@ QImage App::apercu_point(int i, int objet, QSize taille)
     return vue;
 }
 
-void App::reprend_mesure(int i, int objet)
+void App::reprend_mesure(int i, int objet, std::optional<int> image_retour)
 {
     if (etat != Etat::Pointage || choix_origine || i < 1 || i > nombre_images_video || objet < 0 || objet > pointage.nombre_objets())
         return;
     if (!refait) {
-        refait = index;
+        refait = image_retour.value_or(index);
         onglet_avant_reprise = onglet;
     }
     correction.clear();

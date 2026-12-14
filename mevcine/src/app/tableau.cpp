@@ -41,15 +41,28 @@ TableauMesures::TableauMesures(App &app, QWidget *parent, Presentation presentat
     m_table->setMouseTracking(true);
     m_table->viewport()->installEventFilter(this);
     m_table->installEventFilter(this);
-    connect(m_table, &QTableWidget::cellDoubleClicked, this, [this](int ligne, int colonne) {
-        const bool numero = m_presentation == Presentation::Numeros;
-        if (m_app.refait || colonne < (numero ? 0 : 1) || colonne >= m_affiche.en_tetes.size())
+    connect(m_table, &QTableWidget::cellClicked, this, [this](int ligne, int colonne) {
+        if (m_presentation == Presentation::Coordonnees || colonne >= m_affiche.en_tetes.size() ||
+            !m_app.controle_image_actif() || m_app.choix_origine)
             return;
-        const int image = m_affiche.images.at(ligne) + 1;
-        // Avec plusieurs objets, le numéro (colonne 0) reprend toute la ligne, x et y un seul objet.
-        const int objet = m_app.pointage.nombre_objets() == 1 ? 1 : (colonne + 1) / 2;
+        // Qt envoie le premier clic avant le double-clic. Rec doit revenir à l’image de départ.
+        m_image_avant_clic = m_app.index;
         efface_apercu();
-        m_app.reprend_mesure(image, objet);
+        m_app.change_image(m_affiche.images.at(ligne) + 1);
+        m_app.rafraichit();
+    });
+    connect(m_table, &QTableWidget::cellDoubleClicked, this, [this](int ligne, int colonne) {
+        if (colonne >= m_affiche.en_tetes.size())
+            return;
+        if (m_presentation != Presentation::Coordonnees) {
+            reprend_ligne(ligne, m_image_avant_clic);
+            return;
+        }
+        // Dans l’onglet Coordonnées, x et y désignent un seul objet.
+        if (colonne == 0)
+            return;
+        efface_apercu();
+        m_app.reprend_mesure(m_affiche.images.at(ligne) + 1, (colonne + 1) / 2);
         m_app.rafraichit();
     });
     connect(m_table, &QTableWidget::currentCellChanged, this, [this](int row, int col) {
@@ -243,6 +256,13 @@ void TableauMesures::montre_apercu()
     }
 }
 
+void TableauMesures::reprend_ligne(int ligne, std::optional<int> image_retour)
+{
+    efface_apercu();
+    m_app.reprend_mesure(m_affiche.images.at(ligne) + 1, 0, image_retour);
+    m_app.rafraichit();
+}
+
 QToolButton *TableauMesures::bouton_action(int ligne, int colonne, bool refaire)
 {
     if (auto *bouton = qobject_cast<QToolButton *>(m_table->cellWidget(ligne, colonne)))
@@ -258,11 +278,7 @@ QToolButton *TableauMesures::bouton_action(int ligne, int colonne, bool refaire)
     bouton->installEventFilter(this);
     if (refaire) {
         bouton->setIcon(icones::onglet(icones::Onglet::Pointage));
-        connect(bouton, &QToolButton::clicked, this, [this, ligne] {
-            efface_apercu();
-            m_app.reprend_mesure(m_affiche.images.at(ligne) + 1);
-            m_app.rafraichit();
-        });
+        connect(bouton, &QToolButton::clicked, this, [this, ligne] { reprend_ligne(ligne); });
     } else {
         bouton->setIcon(icones::commande(icones::Commande::Supprimer));
         connect(bouton, &QToolButton::clicked, this, [this, ligne] {
@@ -317,9 +333,9 @@ void TableauMesures::actualise()
     // l'image dont on refait la mesure
     const std::optional<int> en_cours = a.refait ? std::optional(a.index - 1) : std::nullopt;
     m_supprimer->setEnabled(refaire_permis && !a.refait);
-    m_table->setToolTip(compact ? trad("Survolez un numéro pour voir les points de cette image. Double-cliquez pour les refaire.")
-                                : trad("Survolez une coordonnée pour voir le point. Double-cliquez pour le repointer. "
-                                       "Sélectionnez des coordonnées puis appuyez sur Suppr pour les effacer."));
+    m_table->setToolTip(etire ? trad("Survolez une coordonnée pour voir le point. Double-cliquez pour le repointer. "
+                                     "Sélectionnez des coordonnées puis appuyez sur Suppr pour les effacer.")
+                              : trad("Cliquez pour afficher l’image. Double-cliquez pour refaire la ligne comme avec Rec."));
     const Langue langue = i18n::langue();
     const bool reconstruit = tableau != m_affiche || m_langue != langue;
     bool redimensionne = reconstruit || m_largeurs_a_revoir;

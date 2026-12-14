@@ -270,7 +270,7 @@ public:
     void retire_mesure_avant();
     void retablit_point();
     /// refait la mesure d'une image (numéro à partir de 1), à la demande du tableau des mesures
-    void reprend_mesure(int index, int objet = 0);
+    void reprend_mesure(int index, int objet = 0, std::optional<int> image_retour = {});
     /// renonce à refaire une mesure
     void annule_refait();
     bool verification_en_cours() const;

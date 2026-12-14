@@ -34,6 +34,7 @@ private:
     void montre_apercu();
     void etire_colonnes();
     void survole_cellule(const QModelIndex &index);
+    void reprend_ligne(int ligne, std::optional<int> image_retour = {});
     QToolButton *bouton_action(int ligne, int colonne, bool refaire);
     void supprime_selection();
     void supprime(const std::vector<Pointage::Cellule> &cellules);
@@ -42,6 +43,7 @@ private:
     QPointer<ZoneVideo> m_zone;
     QShortcut *m_supprimer;
     QModelIndex m_cellule;
+    std::optional<int> m_image_avant_clic;
     App &m_app;
     QLabel *m_vide;
     QPushButton *m_verifier, *m_confirmer, *m_annuler;
