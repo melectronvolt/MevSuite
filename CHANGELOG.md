@@ -2,6 +2,17 @@
 
 Les changements visibles des logiciels de MevSuite, du plus récent au plus ancien.
 
+## [0.6.2] — 2026-12-14
+
+### MeVCine
+
+- Double-cliquez sur une coordonnée x ou y pour retrouver l’image et corriger la position du mobile.
+  La position précédente est entourée en orange. Cliquez sur la nouvelle position pour revenir au tableau.
+  Les autres objets gardent leurs mesures, même après l’arrêt du pointage.
+- Dans le petit tableau du mode expert, un double-clic sur le numéro d’image permet de refaire toute la ligne.
+- Échap abandonne la correction. Ctrl+Z restaure la mesure précédente et sa provenance.
+  La confirmation d’absence reste réservée aux positions en suspens ou perdues.
+
 ## [0.6.1] — 2026-12-14
 
 ### MeVCine
