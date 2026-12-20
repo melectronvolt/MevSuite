@@ -69,29 +69,53 @@
 
 <p>On the left, at the top, the <strong>magnifier</strong> and the coordinates of the point under the cursor;
 below, the <strong>instruction</strong> of the step; at the very bottom, <span class="btn">Previous</span> and
-<span class="btn">Next</span>. In the middle, the video frame, and under it the choice of the frame. On the
-right, from step 4 on, the <strong>table of measurements</strong>. The whole window is described on the
+<span class="btn">Next</span>. In the middle, the video frame, and under it playback and the choice of the frame. On the
+right, from step 5 on, the <strong>table of measurements</strong>. The whole window is described on the
 <a href="index.html#fenetre">Overview</a> page.</p>
 <p>The top bar highlights the current step. The <span class="btn">Next</span> button becomes available once
-you complete the action. You can revisit steps 1 to 3 after marking. If you change the axes or scale,
+you complete the action. You can revisit steps 2 to 4 after marking. If you change the axes or scale,
 MeVCine keeps your marks and recalculates their coordinates.</p>
 
-<h2 id="origine">Step 1: the origin of the axes</h2>
+<h2 id="video">Step 1: the video</h2>
+<p>Is the video lying on its side? Start by turning it upright: the <span class="btn">To the left</span> and
+<span class="btn">To the right</span> buttons rotate it by a quarter turn (only before the scale and the
+marking).</p>
+<p>Before measuring, <strong>watch the whole video</strong>: the <span class="btn">▶</span> button under the
+frame plays it (<kbd>Space</kbd> too, after a click on the picture), at normal speed or in slow motion
+(× ½, × ¼). The slider stops on a precise frame. This step is optional: <span class="btn">Next</span> is always
+available.</p>
+<ol>
+  <li><strong>The start and the end of the motion.</strong> Stop on the first useful frame and click
+  <span class="btn">Start here</span>, then on the last one and click <span class="btn">End here</span>.
+  Playback then loops over these frames, and a green band shows them under the slider.
+  <span class="btn">Whole video</span> takes every frame again.</li>
+  <li><strong>The useful area of the picture.</strong> With the button held down, draw a box around the area
+  where the object moves, including the length reference. Drag the box to move it, or pull its edges and corners. Play the video again: the
+  object must never leave the box. <span class="btn">Clear the box</span> removes it.</li>
+</ol>
+<p>With <span class="btn">Next</span>, MeVCine shows only the chosen area, <strong>enlarged</strong> for more
+precise marking. The slider only goes through the chosen frames, and marking stops at the last one. To change
+the box, come back to step 1.</p>
+<p class="tip">Trimming changes neither coordinates nor times: positions are still measured in the whole
+picture, and time counts from the first marked frame. You can come back to step 1 at any time, and a saved
+project keeps the trimming.</p>
+
+<figure class="capture">
+  <a href="images/video.png" aria-label="Enlarge · Video step, with playback and the trimming settings"><img src="images/video.png" width="1280" height="800" loading="lazy" alt="Video step, with playback and the trimming settings"></a>
+  <figcaption>Under the picture, the play button and its speed. On the left, the start, the end and the box around the useful area.</figcaption>
+</figure>
+
+<h2 id="origine">Step 2: the origin of the axes</h2>
 <p><strong>Click on the frame</strong> where you want the origin O: often the starting position of the object, or
 a point easy to find (the end of a ruler, the ground…). The origin appears in green. To move it, click elsewhere,
 or <strong>drag it</strong>: with the button held down, the mouse carries it along.</p>
-<p>Is the video lying on its side? The <span class="btn">To the left</span> and
-<span class="btn">To the right</span> buttons rotate it by a quarter turn (only before the scale and the
-marking).</p>
-<p class="tip">Use this moment to browse the video with the slider under the frame: find where the motion
-starts and where it ends.</p>
 
 <figure class="capture">
   <a href="images/origine.png" aria-label="Enlarge · Origin step with the ball and ruler in the video"><img src="images/origine.png" width="1280" height="800" loading="lazy" alt="Origin step with the ball and ruler in the video"></a>
   <figcaption>The left end of the ruler provides a fixed landmark in this recording.</figcaption>
 </figure>
 
-<h2 id="axes">Step 2: the direction of the axes</h2>
+<h2 id="axes">Step 3: the direction of the axes</h2>
 <p>Choose the directions of <em>x</em> and <em>y</em> by clicking the matching pair of axes. For a throw, try pointing <em>y</em> upwards. The value of <em>y</em> should increase as the ball rises. For a drop, pointing <em>y</em> downwards gives a positive vertical velocity during the fall.</p>
 <p>You can still drag the green origin. Moving it changes the position coordinates. Reversing an axis changes the sign of the corresponding velocity component.</p>
 <figure class="capture">
@@ -99,7 +123,7 @@ starts and where it ends.</p>
   <figcaption>The green arrows show the directions of increasing coordinates. Moving upwards increases y when the y arrow points upwards.</figcaption>
 </figure>
 
-<h2 id="echelle">Step 3: the scale</h2>
+<h2 id="echelle">Step 4: the scale</h2>
 <ol>
   <li>Click on <span class="btn">Select the reference</span>. On the frame, click on one end of an object of known
   length (a ruler, a door, a measured distance), then on the other end. You can also drag from one end to the
@@ -112,7 +136,7 @@ starts and where it ends.</p>
 are then given <strong>in metres</strong>, whatever the unit of the reference. How to choose a good reference, and
 all the allowed ways to write it: <a href="echelle.html">The scale</a>.</p>
 
-<h2 id="pointage">Step 4: marking</h2>
+<h2 id="pointage">Step 5: marking</h2>
 <ol>
   <li>With the slider (or the <kbd>←</kbd> <kbd>→</kbd> arrows), go to the <strong>first useful frame</strong>: the
   one where the motion starts. That will be time t = 0.</li>
@@ -133,7 +157,7 @@ all the allowed ways to write it: <a href="echelle.html">The scale</a>.</p>
   not evenly spaced. Nothing to do: MeVCine takes the real time of each frame. See
   <a href="video.html#cadence">Variable frame rate</a>.</li>
 </ul>
-<p>When your measurements are ready, click <span class="btn">Finish marking</span> to open <em>5. Export</em>.</p>
+<p>When your measurements are ready, click <span class="btn">Finish marking</span> to open <em>6. Export</em>.</p>
 
 <figure class="capture">
   <a href="images/pointage.png" aria-label="Enlarge · Marking step with the ball in the magnifier and measurement columns"><img src="images/pointage.png" width="1280" height="800" loading="lazy" alt="Marking step with the ball in the magnifier and measurement columns"></a>
@@ -155,12 +179,12 @@ all the allowed ways to write it: <a href="echelle.html">The scale</a>.</p>
 
 <h3 id="visee">Marking faster with assisted marking</h3>
 <ol>
-  <li>In step 4, turn on <em>Assisted marking</em>. Click a feature you can follow throughout the motion, such as the centre of the ball. This first click provides a reference for that object.</li>
-  <li>Look at the magnifier in the next frame. If the crosshair is on the feature, click the centre or press <kbd>Space</kbd>. This records the measurement and moves to the next frame or object.</li>
-  <li><strong>If the feature is off-centre, click its actual position</strong> in the magnifier or the video. This adds an example of how it looks in that frame. If the object rotates, keep marking the same physical feature.</li>
+  <li>In step 5, tick <em>Assisted marking</em>. Click on the object, always at the same place, for instance the centre of the ball.</li>
+  <li>In the next frame, a <strong>target</strong> suggests the object’s position, in the video and at the centre of the magnifier. If it is in the right place, press <kbd>Space</kbd> (or <kbd>Enter</kbd>): the measurement is recorded and the next frame appears.</li>
+  <li><strong>If the target is off</strong>, move it with the <strong>arrow keys</strong>, by one video pixel per press, five with <kbd>Shift</kbd>, then press <kbd>Space</kbd>. You can also click directly on the object, in the magnifier or in the video.</li>
 </ol>
-<p>MeVCine checks your examples near the last measured position and can place the crosshair between pixels. If it cannot recognise the feature or the examples point to different places, “Feature unclear” asks you to mark it in the video. If an example was misplaced, use <strong>Redo</strong> in its row to correct it.</p>
-<p>Hold <kbd>Shift</kbd> and press an arrow to move the crosshair by one video pixel. Press <kbd>Space</kbd> to keep this correction as a reference. Confirming an untouched crosshair records only the measurement. Each object’s references are available when you reopen the project.</p>
+<p>A <strong>blue target</strong> means the object was recognised. MeVCine first looks for the marked feature by its appearance, then, for a blurred ball or an object without a sharp feature, for what moves with the object’s colour, near the position its motion predicts. An <strong>orange target</strong> means the object was not recognised: it only continues the motion, so check it before confirming. Your corrections serve as references for later frames, and the project keeps them.</p>
+<p>During assisted marking, <kbd>Page Up</kbd> and <kbd>Page Down</kbd> (or the slider) change frames, since the arrow keys move the target. If a measurement is misplaced, use <strong>Redo</strong> in its row to mark it again.</p>
 <figure class="capture">
   <a href="images/visee.png" aria-label="Enlarge · Target on the ball and latest confirmed assisted mark in the table"><img src="images/visee.png" width="1280" height="800" loading="lazy" alt="Target on the ball and latest confirmed assisted mark in the table"></a>
   <figcaption>Aim for the centre of the ball in the magnifier on the left. The dashed ring marks an assisted measurement. Hover over its coordinate to see whether you corrected it and it serves as a reference.</figcaption>
@@ -173,7 +197,7 @@ With assisted marking, the magnifier stays to the left of the video. Click in th
   <li>At the bottom: the choice of the frame, ↶ ↷ to undo or redo the last point.</li>
   <li><span class="btn">Leave full screen</span> (<kbd>Esc</kbd> or <kbd>F11</kbd>) goes back to the window;
   marking goes on.</li>
-  <li><span class="btn">Finish marking</span> leaves full screen and opens <em>5. Export</em>.</li>
+  <li><span class="btn">Finish marking</span> leaves full screen and opens <em>6. Export</em>.</li>
 </ul>
 
 <figure class="capture">
@@ -181,14 +205,14 @@ With assisted marking, the magnifier stays to the left of the video. Click in th
   <figcaption>During assisted marking the magnifier stays on the left. Press Esc to return to the window.</figcaption>
 </figure>
 
-<h2 id="export">Step 5 · Exporting the measurements</h2>
-<p>Choose <em>Finish marking</em> in step 4. Check the table on the right. Choose <em>Previous</em> to return to marking if a measurement needs correcting.</p>
+<h2 id="export">Step 6 · Exporting the measurements</h2>
+<p>Choose <em>Finish marking</em> in step 5. Check the table on the right. Choose <em>Previous</em> to return to marking if a measurement needs correcting.</p>
 <ul>
   <li><em>Save the project, to continue later…</em> keeps the scale, axes, frame rate and measurements. Take the original video with you as well.</li>
   <li><em>Copy for Python</em> supplies NumPy arrays. For one object their names are <code>lst_t</code>, <code>lst_x</code> and <code>lst_y</code>.</li>
   <li><em>Save as CSV…</em> creates columns for a spreadsheet. Read their units in the header row.</li>
 </ul>
-<p>A session saved during marking resumes at step 4 once the axes and scale are ready. A completed automatic run saved in expert mode opens at Export in the guide when those steps are complete. See the <a href="exports.html">export examples</a>.</p>
+<p>A session saved during marking resumes at step 5 once the axes and scale are ready. A completed automatic run saved in expert mode opens at Export in the guide when those steps are complete. See the <a href="exports.html">export examples</a>.</p>
 <nav class="voisins">
 <a class="precedent" href="demarrer.html"><small>◀ Previous page</small>Getting started</a>
 <a class="suivant" href="echelle.html"><small>Next page ▶</small>The scale</a>

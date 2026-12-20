@@ -113,16 +113,18 @@
 <h2 id="raccourcis">Keyboard shortcuts</h2>
 <table>
   <tr><th>Keys</th><th>Action</th></tr>
-  <tr><td><kbd>←</kbd> <kbd>→</kbd>, <kbd>Page ↑</kbd> <kbd>Page ↓</kbd></td><td>previous frame, next frame</td></tr>
+  <tr><td><kbd>←</kbd> <kbd>→</kbd>, <kbd>Page ↑</kbd> <kbd>Page ↓</kbd></td><td>previous frame, next frame (during assisted marking the arrow keys move the target: only
+  <kbd>Page Up</kbd> and <kbd>Page Down</kbd> change frames)</td></tr>
   <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>undo the last point / redo it</td></tr>
-  <tr><td><kbd>Esc</kbd></td><td>cancel drawing the reference, the measurement to redo, choosing the origin (expert
+  <tr><td><kbd>Esc</kbd></td><td>stop playback; cancel drawing the reference, the measurement to redo, choosing the origin (expert
   mode); leave full screen; close a message</td></tr>
   <tr><td><kbd>Enter</kbd></td><td>confirm the length of the reference; close a message (but never confirm an action
   that would lose measurements)</td></tr>
   <tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd></td><td>copy the measurements for Python (outside a text field)</td></tr>
   <tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>open a video</td></tr>
   <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>save the project</td></tr>
-  <tr><td><kbd>Space</kbd> · <kbd>Shift</kbd> + arrow</td><td>In the video, confirm the <a href="simplifie.html#visee">assisted marking target</a> or move it by one pixel.</td></tr>
+  <tr><td><kbd>Space</kbd></td><td>After a click on the picture, start or stop playing the video.</td></tr>
+  <tr><td><kbd>Space</kbd> or <kbd>Enter</kbd> · arrow keys</td><td>During <a href="simplifie.html#visee">assisted marking</a>, confirm the target and go to the next frame, or move it by one video pixel (five with <kbd>Shift</kbd>).</td></tr>
   <tr><td><kbd>F1</kbd></td><td>this guide, at the page of what you are doing</td></tr>
   <tr><td><kbd>Ctrl</kbd>+<kbd>F11</kbd></td><td>present the entire interface, then restore the previous window and zoom</td></tr>
   <tr><td><kbd>F11</kbd></td><td>mark in full screen; <kbd>Esc</kbd> or <kbd>F11</kbd> goes back to the window</td></tr>
@@ -137,23 +139,25 @@
 <h2 id="souris">The mouse on the frame</h2>
 <table>
   <tr><th>Gesture</th><th>Effect</th></tr>
-  <tr><td>Click</td><td>place the origin (step 1, or after <span class="btn">Place the origin</span>); mark the
+  <tr><td>Click</td><td>place the origin (step 2, or after <span class="btn">Place the origin</span>); mark the
   object (while marking); one end of the reference (while drawing it)</td></tr>
-  <tr><td>Drag the origin</td><td>move the origin: at steps 1 and 2 of simple mode, and in expert mode before
+  <tr><td>Drag the origin</td><td>move the origin: at steps 2 and 3 of simple mode, and in expert mode before
   marking or after <span class="btn">Place the origin</span>. Over the origin, the cursor becomes a hand.</td></tr>
   <tr><td>Drag</td><td>draw the reference from one end to the other; draw a box around an object (automatic
   tracking). While marking, a small drag counts as a click: the point is placed when the button is
   released.</td></tr>
+  <tr><td>Drag while trimming</td><td>draw the box around the useful area, move it, or pull its edges and corners
+  (step 1 of simple mode, <span class="btn">Trim the video</span> in expert mode)</td></tr>
   <tr><td>Right-click</td><td>cancel drawing the reference</td></tr>
   <tr><td>Hover during free marking</td><td>The magnifier enlarges the area under the pointer and shows its coordinates alongside.</td></tr>
-  <tr><td>Click in the magnifier</td><td>In assisted marking, click the recognised feature to record its position and move on to the next measurement.</td></tr>
+  <tr><td>Click in the magnifier</td><td>In assisted marking, click the object to record its position and move on to the next measurement.</td></tr>
   <tr><td>Grapher</td><td>Follow the curve to read the coordinates of the measured points. Click a point to see its frame.
   Scroll to zoom, drag to pan and double-click to show the whole graph.</td></tr>
 </table>
 
 <h2 id="loupe">The magnifier</h2>
 <p>During free marking, move the pointer over the object. The magnifier enlarges the area under the crosshair. Its title identifies the expected action, such as placing the origin, selecting a scale endpoint or marking object 2. The point is recorded when you release the button.</p>
-<p>During assisted marking, the crosshair stays on the suggested feature. Press <kbd>Space</kbd> to accept it. For a one-pixel correction, hold <kbd>Shift</kbd> and press an arrow, then press <kbd>Space</kbd>. You can also click the actual position in the magnifier.</p>
+<p>During assisted marking, the magnifier stays centred on the suggested target, even when the pointer moves. Press <kbd>Space</kbd> to accept it. To correct it, move it with the arrow keys and press <kbd>Space</kbd>, or click the actual position in the magnifier.</p>
 <p>The coordinates beside the magnifier follow the chosen axes. In simple mode the unit changes from pixels to metres after calibration. In expert mode you can compare both readings. To check a recorded measurement, locate its frame in the table.</p>
 <nav class="voisins">
 <a class="precedent" href="video.html"><small>◀ Previous page</small>Filming a motion</a>

@@ -16,7 +16,9 @@
 #include <vector>
 
 class App;
+class PanneauDecoupage;
 class QCheckBox;
+class QComboBox;
 class QLabel;
 class QLineEdit;
 class QPushButton;
@@ -51,6 +53,7 @@ public:
 
 protected:
     void paintEvent(QPaintEvent *) override;
+    bool event(QEvent *event) override;
     void keyPressEvent(QKeyEvent *event) override;
     void mousePressEvent(QMouseEvent *event) override;
     void mouseMoveEvent(QMouseEvent *event) override;
@@ -60,6 +63,8 @@ protected:
 private:
     void dessine_sur_video(QPainter &p, const dessin::Vue &vue) const;
     void maj_curseur(QPointF pos);
+    /// une flèche qui déplace la cible du pointage assisté, en pixels vidéo
+    std::optional<Vecteur> deplacement_de_cible(const QKeyEvent *event) const;
 
     App &m_app;
     QLabel *m_erreur;
@@ -75,6 +80,7 @@ private:
     /// l'image réduite à la taille de la vue, gardée tant que ni l'image ni la vue ne changent
     QPixmap m_cache;
     qint64 m_cle_cache = 0;
+    std::optional<QRectF> m_region_cache;
 };
 
 /// La loupe suit la souris en pointage libre. Une cible assistée la fixe et permet d'y pointer.
@@ -153,8 +159,9 @@ private:
     TableCoordonnees *m_coordonnees;
 };
 
-/// La barre sous l'image : rotation (mode Expert), choix de l'image, défaire et refaire ; à droite,
-/// le passage en plein écran (ou son abandon, `dans_plein_ecran`)
+/// La barre sous l'image : rotation (mode Expert), lecture de la vidéo et sa vitesse, choix de l'image,
+/// défaire et refaire ; à droite, l'image entière ou la vue découpée, et le passage en plein écran (ou
+/// son abandon, `dans_plein_ecran`)
 class ControlesImage : public QWidget {
     Q_OBJECT
 
@@ -165,7 +172,8 @@ public:
 private:
     App &m_app;
     bool m_dans_plein_ecran;
-    QToolButton *m_gauche, *m_droite, *m_defaire, *m_refaire, *m_plein_ecran;
+    QToolButton *m_gauche, *m_droite, *m_lecture, *m_defaire, *m_refaire, *m_plein_ecran;
+    QComboBox *m_vitesse;
     QLabel *m_image, *m_sur;
     QSpinBox *m_numero;
     QSlider *m_glissiere;
@@ -200,13 +208,14 @@ public:
 private:
     App &m_app;
     PanneauLoupe *m_loupe;
-    QLabel *m_t_pointage, *m_objets, *m_t_video, *m_ips, *m_cadence, *m_nom_video, *m_info_video;
-    QPushButton *m_demarrer, *m_arreter, *m_stop, *m_recommencer;
+    QLabel *m_t_pointage, *m_objets, *m_t_video, *m_ips, *m_cadence, *m_nom_video, *m_info_video, *m_resume_decoupage;
+    QPushButton *m_demarrer, *m_arreter, *m_stop, *m_recommencer, *m_decouper;
+    PanneauDecoupage *m_decoupage;
     /// Démarrer (ou Reprendre), Arrêter, STOP : un seul à la fois, à la même place et de la même
     /// hauteur, quel que soit son texte
     QStackedWidget *m_pile_pointage;
     QSpinBox *m_nombre_objets;
-    QCheckBox *m_auto;
+    QCheckBox *m_auto, *m_assiste;
     QLineEdit *m_saisie_ips;
 };
 

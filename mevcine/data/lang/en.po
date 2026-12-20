@@ -609,8 +609,8 @@ msgid "Ouvrir une vidéo (Ctrl+O)"
 msgstr "Open a video (Ctrl+O)"
 
 #: src/app/app.cpp:1778
-msgid "Suivre les cinq étapes du mode simplifié."
-msgstr "Follow the five steps in simple mode."
+msgid "Suivre les six étapes du mode simplifié."
+msgstr "Follow the six steps in simple mode."
 
 #: src/app/app.cpp:1779
 msgid "Mode expert : toutes les fonctions. Les mesures sont gardées."
@@ -705,8 +705,8 @@ msgid "Annuler (Échap)"
 msgstr "Cancel (Esc)"
 
 #: src/app/guide.cpp:645
-msgid "Étape 1 : l'origine du repère"
-msgstr "Step 1: the origin of the axes"
+msgid "Étape 2 : l'origine du repère"
+msgstr "Step 2: the origin of the axes"
 
 #: src/app/guide.cpp:646
 msgid "Cliquez sur l'image à l'endroit choisi pour l'origine O du repère."
@@ -733,8 +733,8 @@ msgid "Vers la droite"
 msgstr "To the right"
 
 #: src/app/guide.cpp:656
-msgid "Étape 2 : l'orientation des axes"
-msgstr "Step 2: the direction of the axes"
+msgid "Étape 3 : l'orientation des axes"
+msgstr "Step 3: the direction of the axes"
 
 #: src/app/guide.cpp:657
 msgid "Choisissez le sens de l'axe des abscisses (x) et celui de l'axe des ordonnées (y) :"
@@ -749,8 +749,8 @@ msgid "L'origine se déplace encore en la faisant glisser sur l'image. Vous pour
 msgstr "You can still move the origin by dragging it on the image. You can change everything later without losing your measurements."
 
 #: src/app/guide.cpp:671
-msgid "Étape 3 : l'échelle"
-msgstr "Step 3: the scale"
+msgid "Étape 4 : l'échelle"
+msgstr "Step 4: the scale"
 
 #: src/app/guide.cpp:672
 msgid "a) Sélectionnez l'étalon : un objet de longueur connue, visible sur l'image."
@@ -793,8 +793,8 @@ msgid "Échelle : {} pour {} pixels."
 msgstr "Scale: {} for {} pixels."
 
 #: src/app/guide.cpp:723
-msgid "Étape 4 : le pointage"
-msgstr "Step 4: marking"
+msgid "Étape 5 : le pointage"
+msgstr "Step 5: marking"
 
 #: src/app/guide.cpp:724
 msgid "Avec la glissière sous l'image, placez-vous sur la première image utile."
@@ -837,8 +837,8 @@ msgid "Reprendre le pointage"
 msgstr "Resume marking"
 
 #: src/app/guide.cpp:784
-msgid "Étape 5 : l'export"
-msgstr "Step 5: export"
+msgid "Étape 6 : l'export"
+msgstr "Step 6: export"
 
 #: src/app/guide.cpp:755
 msgid "Copiez vos mesures, puis collez-les (Ctrl+V) dans votre programme Python :"
@@ -1510,29 +1510,41 @@ msgstr "Absence confirmed"
 msgid "Le fichier NOTICE accompagne le logiciel et ses mentions de droits d’auteur."
 msgstr "See the accompanying NOTICE file for copyright information."
 
-msgid "Visée assistée"
+msgid "Pointage assisté"
 msgstr "Assisted marking"
 
-msgid "La loupe se centre sur le détail dès qu’il est reconnu."
-msgstr "The magnifier centres on the feature as soon as it is recognised."
+msgid "Après le premier point, MeVCine propose la position du mobile sur chaque image : Espace pour valider, flèches pour déplacer la cible."
+msgstr "After the first point, MeVCine suggests the object's position on each frame: Space to confirm, arrow keys to move the target."
 
-msgid "Cliquez sur le détail dans la loupe pour enregistrer sa position."
-msgstr "Click the feature in the magnifier to record its position."
+msgid "Cible bleue : mobile reconnu. Cible orange : position seulement prévue, à vérifier. Page ↑ et Page ↓ changent d'image."
+msgstr "Blue target: object recognised. Orange target: position only predicted, check it. Page Up and Page Down change frames."
+
+msgid "Pointez toujours le même endroit du mobile, par exemple son centre."
+msgstr "Always mark the same place on the object, for instance its centre."
+
+msgid "Mobile pas reconnu : la cible prolonge son mouvement. Placez-la sur le mobile avec les flèches, ou cliquez sur lui, puis Espace."
+msgstr "Object not recognised: the target continues its motion. Move it onto the object with the arrow keys, or click the object, then press Space."
+
+msgid "Espace : valider et passer à l'image suivante. Flèches : déplacer la cible. Un clic dans la loupe ou sur l'image place le point ailleurs."
+msgstr "Space: confirm and go to the next frame. Arrow keys: move the target. A click in the magnifier or on the picture places the point elsewhere."
+
+msgid "Mobile introuvable. Pointez-le sur l'image."
+msgstr "Object not found. Mark it on the picture."
+
+msgid "Cliquez sur le mobile : MeVCine proposera ensuite sa position sur les images suivantes."
+msgstr "Click on the object: MeVCine will then suggest its position on the following frames."
+
+msgid "Tracez un cadre autour de la zone où le mobile se déplace, sans oublier l'étalon de longueur. Relancez la lecture : le mobile ne doit jamais sortir du cadre."
+msgstr "Draw a box around the area where the object moves, including the length reference. Play the video again: the object must never leave the box."
+
+msgid "Facultatif. Les coordonnées et les dates ne changent pas. Pour changer le cadre, revenez à cette étape."
+msgstr "Optional. Coordinates and times do not change. To change the box, come back to this step."
 
 msgid "Gardez le même repère sur le mobile."
 msgstr "Keep marking the same feature on the object."
 
-msgid "Espace valide le centre. Chaque correction sert de référence pour la suite."
-msgstr "Space confirms the centre. Each correction provides a reference for later frames."
-
-msgid "Détail incertain. Pointez-le dans la vidéo."
-msgstr "Feature unclear. Mark it in the video."
-
 msgid "Cette mesure figure déjà dans le tableau."
 msgstr "This measurement is already in the table."
-
-msgid "Cliquez sur le détail à suivre dans la vidéo."
-msgstr "Click the feature you want to follow in the video."
 
 msgid "Visée assistée validée"
 msgstr "Assisted mark confirmed"
@@ -1583,3 +1595,111 @@ msgstr "Line {}. The time is earlier than that of the previous frame."
 #: src/prefs.cpp
 msgid "Le projet contient plus de 20 objets."
 msgstr "The project contains more than 20 objects."
+
+#: src/app/app.cpp
+msgid "Découpage : regardez la vidéo, choisissez le début et la fin, puis tracez le cadre de la zone utile"
+msgstr "Trimming: watch the video, choose the start and the end, then draw the box around the useful area"
+
+#: src/app/decoupage.cpp
+msgid "Regardez d'abord toute la vidéo avec le bouton Lecture sous l'image, ou avec la glissière."
+msgstr "First watch the whole video with the Play button under the picture, or with the slider."
+
+#: src/app/decoupage.cpp
+msgid "Début et fin du mouvement"
+msgstr "Start and end of the motion"
+
+#: src/app/decoupage.cpp
+msgid "Début ici"
+msgstr "Start here"
+
+#: src/app/decoupage.cpp
+msgid "L'image affichée devient la première image étudiée"
+msgstr "The frame shown becomes the first frame studied"
+
+#: src/app/decoupage.cpp
+msgid "Fin ici"
+msgstr "End here"
+
+#: src/app/decoupage.cpp
+msgid "L'image affichée devient la dernière image étudiée"
+msgstr "The frame shown becomes the last frame studied"
+
+#: src/app/decoupage.cpp
+msgid "Images {} à {} sur {} ({} s)"
+msgstr "Frames {} to {} of {} ({} s)"
+
+#: src/app/decoupage.cpp
+msgid "Toute la vidéo : {} images"
+msgstr "Whole video: {} frames"
+
+#: src/app/decoupage.cpp
+msgid "Toute la vidéo"
+msgstr "Whole video"
+
+#: src/app/decoupage.cpp
+msgid "Garder toutes les images de la vidéo"
+msgstr "Keep every frame of the video"
+
+#: src/app/decoupage.cpp
+msgid "Zone utile de l'image"
+msgstr "Useful area of the picture"
+
+#: src/app/decoupage.cpp
+msgid "Cadre de {} × {} px, sur {} × {} px"
+msgstr "Box of {} × {} px, out of {} × {} px"
+
+#: src/app/decoupage.cpp
+msgid "Pas de cadre : toute l'image est gardée."
+msgstr "No box: the whole picture is kept."
+
+#: src/app/decoupage.cpp
+msgid "Effacer le cadre"
+msgstr "Clear the box"
+
+#: src/app/guide.cpp
+msgid "Étape 1 : la vidéo"
+msgstr "Step 1: the video"
+
+#: src/app/guide.cpp
+msgid "C'est la dernière image choisie."
+msgstr "This is the last frame chosen."
+
+#: src/app/onglet_pointage.cpp
+msgid "Arrêter la lecture (Espace)"
+msgstr "Stop playing (Space)"
+
+#: src/app/onglet_pointage.cpp
+msgid "Lire la vidéo (Espace)"
+msgstr "Play the video (Space)"
+
+#: src/app/onglet_pointage.cpp
+msgid "Pause"
+msgstr "Pause"
+
+#: src/app/onglet_pointage.cpp
+msgid "Lecture"
+msgstr "Play"
+
+#: src/app/onglet_pointage.cpp
+msgid "Vitesse de lecture de la vidéo : normale, ralentie deux fois ou quatre fois"
+msgstr "Playback speed of the video: normal, two or four times slower"
+
+#: src/app/onglet_pointage.cpp
+msgid "Terminer le découpage"
+msgstr "Finish trimming"
+
+#: src/app/onglet_pointage.cpp
+msgid "Découper la vidéo"
+msgstr "Trim the video"
+
+#: src/app/onglet_pointage.cpp
+msgid "Garder le début et la fin du mouvement, et la zone utile de l'image"
+msgstr "Keep the start and the end of the motion, and the useful area of the picture"
+
+#: src/app/onglet_pointage.cpp
+msgid "Images {} à {}"
+msgstr "Frames {} to {}"
+
+#: src/app/onglet_pointage.cpp
+msgid "cadre de {} × {} px"
+msgstr "box of {} × {} px"

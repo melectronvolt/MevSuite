@@ -460,6 +460,41 @@ QIcon commande(Commande commande)
                 p.drawPolyline(QPolygonF{QPointF(x, 9), QPointF(x+4, 7), QPointF(x+5, 12)});
             }
             break;
+        case Commande::Lecture:
+            p.setBrush(accent);
+            p.setPen(QPen(accent, 1.5, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+            p.drawPolygon(QPolygonF{{7, 4}, {20, 12}, {7, 20}});
+            break;
+        case Commande::Pause:
+            p.setPen(Qt::NoPen);
+            p.setBrush(accent);
+            p.drawRoundedRect(QRectF(6, 4, 4.5, 16), 1, 1);
+            p.drawRoundedRect(QRectF(13.5, 4, 4.5, 16), 1, 1);
+            break;
+        case Commande::Debut:
+        case Commande::Fin:
+            if (commande == Commande::Fin) {
+                p.translate(24, 0);
+                p.scale(-1, 1);
+            }
+            p.drawPolyline(QPolygonF{{8, 3}, {4, 3}, {4, 21}, {8, 21}});
+            p.setPen(Qt::NoPen);
+            p.setBrush(accent);
+            p.drawPolygon(QPolygonF{{9, 6}, {20, 12}, {9, 18}});
+            break;
+        case Commande::Decouper:
+            p.drawPolyline(QPolygonF{{6, 2}, {6, 18}, {22, 18}});
+            p.setPen(bleu);
+            p.drawPolyline(QPolygonF{{2, 6}, {18, 6}, {18, 22}});
+            break;
+        case Commande::Film:
+            p.drawRoundedRect(QRectF(3, 3, 18, 18), 1.5, 1.5);
+            p.drawLine(7, 3, 7, 21);
+            p.drawLine(17, 3, 17, 21);
+            p.setPen(Qt::NoPen);
+            p.setBrush(accent);
+            p.drawPolygon(QPolygonF{{10, 8.5}, {14.5, 12}, {10, 15.5}});
+            break;
         case Commande::Notice:
             p.drawPolygon(QPolygonF{{2, 4}, {8, 4}, {12, 6}, {16, 4}, {22, 4},
                                     {22, 18}, {16, 18}, {12, 20}, {8, 18}, {2, 18}});

@@ -6,6 +6,8 @@
 <nav class="rubriques" aria-label="Dans cette page">
   <ul>
     <li><a href="#pointage">Pointage</a></li>
+    <li><a href="#decoupage">Découpage</a></li>
+    <li><a href="#assiste">Pointage assisté</a></li>
     <li><a href="#suivi">Suivi automatique</a></li>
     <li><a href="#coordonnees">Coordonnées</a></li>
     <li><a href="#trajectoires">Trajectoires</a></li>
@@ -53,6 +55,9 @@ démarré.</p>
   l'objet 2… sur chaque image : le titre de la loupe dit lequel est attendu, et chaque objet a sa couleur.</dd>
   <dt>Suivi automatique</dt>
   <dd>Cochez-le avant de démarrer pour que MeVCine suive les objets tout seul (ci-dessous).</dd>
+  <dt>Pointage assisté</dt>
+  <dd>MeVCine propose la position du mobile sur chaque image : <kbd>Espace</kbd> la valide, les flèches la
+  déplacent. Voir <a href="#assiste">Le pointage assisté</a> ci-dessous.</dd>
   <dt><span class="btn">Démarrer le pointage</span></dt>
   <dd>Chaque clic sur l'objet enregistre sa position et affiche l'image suivante. Placez-vous d'abord sur la
   première image utile. On ne laisse pas de trou : pour reprendre ailleurs, annulez les derniers points.</dd>
@@ -66,12 +71,16 @@ démarré.</p>
   variable », en orange, signale des images irrégulièrement espacées (téléphone) : leurs dates réelles sont
   utilisées, et les <em>Images par seconde</em> ne donnent que la cadence habituelle de la caméra. Voir
   <a href="video.html#cadence">Cadence variable</a>.</dd>
+  <dt><span class="btn">Découper la vidéo</span></dt>
+  <dd>Garde le début et la fin du mouvement, et la zone utile de l'image : voir
+  <a href="#decoupage">Découper la vidéo</a> ci-dessous.</dd>
   <dt><span class="btn">Tout recommencer</span></dt>
   <dd>Efface les points et revient à la première image de la vidéo. L’étalon, l’origine et le sens des axes
   restent en place. Pour les redéfinir, décochez <em>Conserver l’étalon et le repère</em> avant de cliquer
   sur <span class="btn">Recommencer</span>.</dd>
 </dl>
-<p>Sous l'image : ⟲ ⟳ tournent la vidéo d'un quart de tour (avant l'échelle et le pointage) ; le numéro de l'image
+<p>Sous l'image : ⟲ ⟳ tournent la vidéo d'un quart de tour (avant l'échelle et le pointage) ; la lecture
+(<span class="btn">▶</span>, ou <kbd>Espace</kbd> après un clic sur l'image) et sa vitesse ; le numéro de l'image
 et la glissière ; ↶ ↷ annulent ou rétablissent le dernier point ; <span class="btn">Plein écran</span>
 (<kbd>F11</kbd>), pendant le pointage. La barre d'état, en bas, dit ce qu'il faut faire
 (« Cliquez sur l'objet », « Cliquez sur l'objet 2 »…).</p>
@@ -80,13 +89,34 @@ entourer les objets pointés sur cette image. Cliquez une fois sur le numéro po
 Elle reste affichée quand vous quittez le tableau. Un double-clic sur le numéro a le même effet que la cible ⌖ de <strong>Rec</strong>.
 Pointez à nouveau chaque objet ou appuyez sur <kbd>Échap</kbd> pour annuler. La poubelle supprime tous les points de cette image.
 <kbd>Ctrl</kbd>+<kbd>Z</kbd> les restaure ensemble.</p>
+<h3 id="decoupage">Découper la vidéo</h3>
+<p>Dans la partie <em>Vidéo</em>, à gauche, <span class="btn">Découper la vidéo</span> ouvre les réglages, avant
+le pointage ou après l'avoir arrêté. Regardez d'abord toute la vidéo avec <span class="btn">▶</span>. Arrêtez-vous
+sur la première image utile, puis cliquez sur <span class="btn">Début ici</span>. Faites de même avec la dernière
+et <span class="btn">Fin ici</span>. Tracez ensuite sur l'image un cadre autour de la zone où se déplacent les
+objets : faites-le glisser pour le déplacer, tirez ses bords ou ses coins pour l'ajuster. La lecture tourne en
+boucle sur les images choisies : vérifiez que les objets ne sortent jamais du cadre.</p>
+<p><span class="btn">Terminer le découpage</span> affiche la zone choisie, agrandie. La glissière, le pointage et
+le suivi automatique se limitent aux images choisies. Pour changer le cadre, cliquez de nouveau sur
+<span class="btn">Découper la vidéo</span>. Les coordonnées et les dates ne changent pas, et le projet garde le
+découpage.</p>
+<h3 id="assiste">Le pointage assisté</h3>
+<p>Cochez <em>Pointage assisté</em>, à gauche, avant ou pendant le pointage. Après le premier clic sur un objet,
+une cible propose sa position sur l'image suivante, dans la vidéo et au centre de la loupe. <kbd>Espace</kbd> ou
+<kbd>Entrée</kbd> l'enregistre et passe à l'image suivante. Les flèches déplacent la cible d'un pixel de la vidéo,
+de cinq avec <kbd>Maj</kbd> ; un clic dans la loupe ou sur l'image place le point ailleurs. <kbd>Page ↑</kbd> et
+<kbd>Page ↓</kbd> changent d'image. La barre d'état rappelle ces touches.</p>
+<p>La cible est bleue quand MeVCine a reconnu l'objet : le détail pointé, par son apparence, ou, pour une balle
+floue, ce qui bouge avec sa couleur près de la position prévue par son mouvement. Elle est orange quand elle
+prolonge seulement le mouvement : vérifiez-la avant de valider. Avec plusieurs objets, la cible passe de l'un à
+l'autre sur chaque image. Le <a href="simplifie.html#visee">mode simplifié</a> propose le même pointage.</p>
 <h3 id="plein-ecran">Pointer en plein écran</h3>
 <p><span class="btn">Plein écran</span> donne tout l'écran à l'image. La loupe et les coordonnées restent
 affichées dans un cadre, en haut de l'image : il passe de l'autre côté quand la souris s'en approche, pour ne
 jamais cacher l'objet. La consigne est sous la loupe ; en bas, le choix de l'image,
 <span class="btn">Quitter le plein écran</span> (<kbd>Échap</kbd>), qui revient à la fenêtre sans arrêter le
 pointage, et <span class="btn">Arrêter le pointage</span>. Le plein écran existe aussi en mode simplifié, à
-l'étape 4 : voir <a href="simplifie.html#plein-ecran">Pointer en plein écran</a>, avec une image.</p>
+l'étape 5 : voir <a href="simplifie.html#plein-ecran">Pointer en plein écran</a>, avec une image.</p>
 
 <h3 id="suivi">Le suivi automatique</h3>
 <ol class="steps">

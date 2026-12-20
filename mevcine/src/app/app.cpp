@@ -214,6 +214,9 @@ App::App(const QString &fichier, std::optional<Mode> mode_impose)
     }, Qt::QueuedConnection);
     m_depot = new Depot(this);
 
+    // la lecture de la vidéo : une image à chaque battement, à la cadence de lecture du fichier
+    m_lecture.setTimerType(Qt::PreciseTimer);
+    connect(&m_lecture, &QTimer::timeout, this, &App::avance_lecture);
     // le suivi automatique : une image à la fois, sans bloquer l'interface
     m_detection.setSingleShot(true);
     m_detection.setInterval(0);
@@ -297,6 +300,8 @@ QString App::message_par_defaut() const
         return trad("Ouvrez une vidéo");
     if (simplifie())
         return trad("Étape {} sur {} : {}", numero(guide.etape), TOUTES_LES_ETAPES.size(), nom(guide.etape));
+    if (decoupage_en_cours())
+        return trad("Découpage : regardez la vidéo, choisissez le début et la fin, puis tracez le cadre de la zone utile");
     return message_etat();
 }
 
@@ -320,6 +325,9 @@ void App::change_mode(Mode m)
         return;
 
     mode = m;
+    arrete_lecture();
+    if (m_edition_decoupage)
+        termine_decoupage();
     glisse_origine = false;
     choix_origine = false;
     if (simplifie()) {
@@ -348,6 +356,9 @@ void App::passe_a_etat(Etat e)
 {
     const Etat precedent = etat;
     etat = e;
+    arrete_lecture();
+    if (m_edition_decoupage && e != Etat::Preparation && e != Etat::Pointage)
+        termine_decoupage();
     dbg_p(1, u"========> État précédent = %1. État suivant = %2"_s.arg(nom_etat(precedent), nom_etat(e)));
     statut.clear();
     switch (e) {
@@ -530,7 +541,10 @@ void App::reinitialise_mesures(bool conserver_repere)
     etalon_en_attente.reset();
     index = 1;
     choix_origine = false;
+    arrete_lecture();
     if (!conserver_repere) {
+        decoupage = Decoupage();
+        m_edition_decoupage = false;
         pointage.echelle = Echelle();
         remet_origine();
         pointage.sens_x = 1;
@@ -589,6 +603,20 @@ void App::pivote_video(int increment)
 {
     if (!rotation_permise() || !video)
         return;
+    // Le cadre du découpage tourne avec l'image : un quart de tour dans le sens horaire envoie le point
+    // (x, y) d'une image w × h en (h − y, x), dans l'autre sens en (y, w − x).
+    if (decoupage.cadre) {
+        const QSize d = dimensions();
+        const auto tourne = [&](QPointF p) {
+            switch (((increment % 360) + 360) % 360) {
+            case 90: return QPointF(d.height() - p.y(), p.x());
+            case 180: return QPointF(d.width() - p.x(), d.height() - p.y());
+            case 270: return QPointF(p.y(), d.width() - p.x());
+            default: return p;
+            }
+        };
+        decoupage.cadre = QRectF(tourne(decoupage.cadre->topLeft()), tourne(decoupage.cadre->bottomRight())).normalized();
+    }
     video->fixe_rotation(((video->rotation() + increment) % 360 + 360) % 360);
     image_cle.reset();
     remet_origine();
@@ -630,7 +658,7 @@ void App::ouvre_plein_ecran()
         m_plein_ecran = new PleinEcran(*this, this);
     m_plein_ecran->showFullScreen();
     m_plein_ecran->activateWindow();
-    if (simplifie() && guide.visee_assistee)
+    if (visee_assistee)
         m_plein_ecran->zone()->setFocus();
 }
 
@@ -640,8 +668,8 @@ void App::quitte_plein_ecran()
         return;
     m_plein_ecran->hide();
     activateWindow();
-    if (simplifie() && guide.visee_assistee)
-        m_guide->zone()->setFocus();
+    if (visee_assistee)
+        zone_pointage()->setFocus();
 }
 
 QList<QAction *> App::raccourcis_plein_ecran() const
@@ -680,6 +708,8 @@ void App::saisit_echelle()
 {
     if (!(etat == Etat::Preparation || etat == Etat::Pointage) || refait)
         return;
+    if (m_edition_decoupage)
+        termine_decoupage();
     choix_origine = false;
     etalon_en_attente.reset();
     passe_a_etat(Etat::Etalonnage);
@@ -758,6 +788,8 @@ void App::place_origine()
 {
     if (!repere_modifiable())
         return;
+    if (m_edition_decoupage)
+        termine_decoupage();
     choix_origine = !choix_origine;
     statut.clear();
 }
@@ -851,6 +883,8 @@ Qt::CursorShape App::curseur(std::optional<Vecteur> p, double echelle) const
         return Qt::ClosedHandCursor;
     if (!p)
         return Qt::ArrowCursor;
+    if (decoupage_en_cours())
+        return curseur_decoupage(*p, echelle);
     const bool origine_visible = !simplifie() || guide.origine_choisie;
     if (origine_visible && origine_deplacable() && pres_de_l_origine(*p, echelle))
         return Qt::OpenHandCursor;
@@ -888,6 +922,13 @@ void App::geste(const Geste &g, const dessin::Vue &vue)
         return Vecteur(std::clamp(p.x, 0.0, double(d.width())), std::clamp(p.y, 0.0, double(d.height())));
     };
     using T = Geste::Type;
+    if (decoupage_en_cours()) {
+        // Pendant le réglage du découpage, la souris trace, déplace ou redimensionne le cadre.
+        arrete_lecture();
+        geste_decoupage(g, vue);
+        rafraichit();
+        return;
+    }
     if (glisse_origine) {
         // l'origine suit la souris, jusqu'au relâchement du bouton
         if (g.type == T::Glisse || g.type == T::FinGlisse)
@@ -986,10 +1027,11 @@ QString App::page_d_aide() const
         return simplifie() ? u"simplifie.html#plein-ecran"_s : u"expert.html#plein-ecran"_s;
     if (simplifie()) {
         switch (guide.etape) {
+        case Etape::Video: return u"simplifie.html#video"_s;
         case Etape::Origine: return u"simplifie.html#origine"_s;
         case Etape::Axes: return u"simplifie.html#axes"_s;
         case Etape::Echelle: return u"simplifie.html#echelle"_s;
-        case Etape::Pointage: return guide.visee_assistee ? u"simplifie.html#visee"_s : u"simplifie.html#pointage"_s;
+        case Etape::Pointage: return visee_assistee ? u"simplifie.html#visee"_s : u"simplifie.html#pointage"_s;
         case Etape::Export: return u"simplifie.html#export"_s;
         }
     }
@@ -997,7 +1039,12 @@ QString App::page_d_aide() const
     case Onglet::Coordonnees: return u"expert.html#coordonnees"_s;
     case Onglet::Trajectoires: return u"expert.html#trajectoires"_s;
     case Onglet::Grapheur: return u"expert.html#grapheur"_s;
-    case Onglet::Pointage: return etat == Etat::Etalonnage ? u"echelle.html#tracer"_s : u"expert.html#pointage"_s;
+    case Onglet::Pointage:
+        if (etat == Etat::Etalonnage)
+            return u"echelle.html#tracer"_s;
+        if (decoupage_en_cours())
+            return u"expert.html#decoupage"_s;
+        return visee_assistee ? u"expert.html#assiste"_s : u"expert.html#pointage"_s;
     }
     return u"index.html"_s;
 }
@@ -1317,6 +1364,11 @@ void App::maj_barre_etat()
         texte = message_par_defaut();
         type = icones::Statut::Info;
     }
+    // pointage assisté en mode expert : la consigne de la cible (en mode simplifié, elle est dans le guide)
+    if (!simplifie() && visee_assistee_active() && image_affichee() && type != icones::Statut::Erreur) {
+        texte = consigne_visee();
+        type = icones::Statut::Info;
+    }
     if (m_statut->text() != texte) {
         m_statut->setText(texte);
         ajuste_barre_etat();
@@ -1382,10 +1434,14 @@ void App::echap()
     // la touche Échap d'un champ de saisie lui revient
     if (qobject_cast<QLineEdit *>(QApplication::focusWidget()))
         return;
-    if (etat == Etat::Etalonnage)
+    if (lecture_en_cours())
+        arrete_lecture();
+    else if (etat == Etat::Etalonnage)
         annule_echelle();
     else if (refait)
         annule_refait();
+    else if (m_edition_decoupage)
+        termine_decoupage();
     else if (choix_origine && mode == Mode::Expert)
         choix_origine = false;
     else
@@ -1395,8 +1451,10 @@ void App::echap()
 void App::touche_image(int pas)
 {
     const bool image_visible = simplifie() || onglet == Onglet::Pointage;
-    if (image_visible && controle_image_actif())
-        change_image(index + pas);
+    if (image_visible && controle_image_actif()) {
+        arrete_lecture();
+        va_a_image(index + pas);
+    }
 }
 
 void App::maj_menus()
@@ -1440,7 +1498,7 @@ void App::maj_menus()
     m_a_propos_qt->setText(trad("À propos de Qt…"));
 
     m_ouvrir->setToolTip(trad("Ouvrir une vidéo (Ctrl+O)"));
-    m_mode_simplifie->setToolTip(trad("Suivre les cinq étapes du mode simplifié."));
+    m_mode_simplifie->setToolTip(trad("Suivre les six étapes du mode simplifié."));
     m_mode_expert->setToolTip(trad("Mode expert : toutes les fonctions. Les mesures sont gardées."));
     // la notice (menu Aide) ; à droite de la barre des menus, le soleil ou la lune et le drapeau, qui
     // montrent le thème et la langue affichés

@@ -83,6 +83,7 @@ add_library(mevcine_interface STATIC
     src/app/a_propos.cpp src/app/a_propos.h
     src/app/accueil.cpp src/app/accueil.h
     src/app/app.cpp src/app/app.h
+    src/app/decoupage.cpp src/app/decoupage.h
     src/app/fichiers.cpp
     src/app/saisie_pointage.cpp
     src/app/suivi_automatique.cpp

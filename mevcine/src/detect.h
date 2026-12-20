@@ -66,6 +66,13 @@ ReferenceDetail prepare_detail(const QImage &image, QPointF point);
 std::optional<QPointF> retrouve_detail(std::span<const ReferenceDetail> exemples, const QImage &image, QPointF derniere);
 /// Cas d'un seul pointage sur la trame précédente.
 std::optional<QPointF> retrouve_detail(const QImage &precedente, const QImage &suivante, QPointF point);
+/// Pointage assisté d'un mobile flou ou sans détail net : ce qui a bougé depuis les images précédentes `avant`
+/// et qui a la couleur du mobile. La couleur vient des pixels qui ont bougé près d'un point déjà pointé.
+using Couleur = std::array<double, 3>;
+std::optional<Couleur> couleur_mobile(const QImage &image, std::span<const QImage> avant, QPointF point);
+/// Recherche autour de la position prévue. Sans vitesse connue, toute la zone compte autant.
+std::optional<QPointF> cherche_mobile(const QImage &image, std::span<const QImage> avant, QPointF prevision, double rayon,
+                                      const Couleur &couleur, bool vitesse_connue);
 std::optional<QImage> decoupe(const QImage &image, int x, int y, int w, int h);
 QImage reduit(const QImage &image, int facteur);
 int facteur(const QImage &image, const QImage &motif);

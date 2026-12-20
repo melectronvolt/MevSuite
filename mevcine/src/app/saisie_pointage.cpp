@@ -5,6 +5,9 @@
 #include "debogage.h"
 #include "plein_ecran.h"
 
+#include <QAbstractSpinBox>
+#include <QApplication>
+#include <QLineEdit>
 #include <QPainter>
 
 #include <algorithm>
@@ -33,8 +36,62 @@ bool App::pointage_ok() const
 
 bool App::visee_assistee_active() const
 {
-    return simplifie() && guide.visee_assistee && guide.etape == Etape::Pointage && !refait &&
-           (etat == Etat::Pointage || etat == Etat::SerieEnCours) && !choix_origine;
+    if (!visee_assistee || refait || choix_origine || !(etat == Etat::Pointage || etat == Etat::SerieEnCours))
+        return false;
+    if (simplifie())
+        return guide.etape == Etape::Pointage;
+    return onglet == Onglet::Pointage && !pointage_arrete;
+}
+
+namespace {
+
+// Rayon de recherche du mobile quand sa vitesse est encore inconnue, selon la taille de l'image.
+double rayon_de_depart(const QImage &image)
+{
+    return std::clamp(std::min(image.width(), image.height()) / 14.0, 40.0, 96.0);
+}
+
+} // namespace
+
+std::optional<Vecteur> App::cherche_par_mouvement(const std::vector<Vecteur> &passe, Vecteur prevue, double rayon,
+                                                  std::optional<double> vitesse)
+{
+    // Comparer à des images assez anciennes pour qu'un mobile lent ait bougé d'une dizaine de pixels.
+    const int ecart = vitesse ? std::clamp(static_cast<int>(std::ceil(10.0 / std::max(*vitesse, 0.5))), 1, 6) : 1;
+    const auto precedentes = [&](int numero) {
+        // au début de la vidéo, la première image remplace celles qui manquent
+        std::vector<int> numeros;
+        for (int n : {numero - ecart, numero - 2 * ecart})
+            if (n = std::max(n, 1); n < numero && std::ranges::find(numeros, n) == numeros.end())
+                numeros.push_back(n);
+        std::vector<QImage> images;
+        for (int n : numeros)
+            if (auto img = video->image(n))
+                images.push_back(std::move(*img));
+        return images;
+    };
+    // la couleur du mobile, d'après les dernières images pointées
+    detect::Couleur somme{};
+    int n = 0;
+    for (size_t k = 0; k < passe.size(); ++k) {
+        const int numero = index - 1 - static_cast<int>(k);
+        const auto img = video->image(numero);
+        if (!img)
+            continue;
+        const auto avant = precedentes(numero);
+        if (const auto c = detect::couleur_mobile(*img, avant, {passe[k].x, passe[k].y})) {
+            for (int i = 0; i < 3; ++i)
+                somme[i] += (*c)[i];
+            ++n;
+        }
+    }
+    if (!n)
+        return {};
+    const detect::Couleur couleur{somme[0] / n, somme[1] / n, somme[2] / n};
+    const auto p = detect::cherche_mobile(image, precedentes(index), {prevue.x, prevue.y}, rayon, couleur, vitesse.has_value());
+    if (!p)
+        return {};
+    return Vecteur(p->x(), p->y());
 }
 
 void App::actualise_visee()
@@ -42,8 +99,7 @@ void App::actualise_visee()
     const int i = index - 1;
     const auto precedent = pointage.position_exploitable(objet_courant, i - 1);
     if (!visee_assistee_active() || !image_affichee() || !precedent ||
-        pointage.point_de_l_objet(objet_courant, i) || Pointage::absence_signalee(pointage.saisie(objet_courant, i)) ||
-        index < pointage.image_finale().value_or(index)) {
+        pointage.point_de_l_objet(objet_courant, i) || Pointage::absence_signalee(pointage.saisie(objet_courant, i))) {
         m_visee.reset();
         return;
     }
@@ -51,7 +107,28 @@ void App::actualise_visee()
     if (m_visee && m_visee->image == image.cacheKey() && m_visee->numero == index &&
         m_visee->objet == objet_courant && m_visee->precedent == *precedent && m_visee->exemples == exemples)
         return;
-    m_visee = Visee{image.cacheKey(), index, objet_courant, *precedent, std::move(exemples), {}, {}};
+    m_visee = Visee{image.cacheKey(), index, objet_courant, *precedent, std::move(exemples), {}, {}, false};
+
+    // La vitesse des deux dernières images pointées prévoit la position du mobile. L'accélération, d'un pixel par
+    // image au carré au plus pour une chute filmée de près, compte moins que l'imprécision d'un clic.
+    std::vector<Vecteur> passe{*precedent};
+    for (int k = 2; k <= 3; ++k) {
+        const auto q = pointage.position_exploitable(objet_courant, i - k);
+        if (!q)
+            break;
+        passe.push_back(*q);
+    }
+    Vecteur prevue = passe[0];
+    std::optional<double> vitesse;
+    if (passe.size() >= 2) {
+        vitesse = (passe[0] - passe[1]).module();
+        prevue = passe[0] * 2 - passe[1];
+    }
+    const double depart = rayon_de_depart(image);
+    const double rayon = vitesse ? std::min(1.5 * depart, 15.0 + 0.5 * *vitesse) : depart;
+
+    // 1. le détail pointé, retrouvé par son apparence près du dernier point (un clic à côté du mobile peut
+    //    fausser la prévision)
     auto &cache = m_references_visee[objet_courant];
     std::erase_if(cache, [&](const ReferenceVisee &r) {
         return std::ranges::find(m_visee->exemples, r.mesure) == m_visee->exemples.end();
@@ -67,9 +144,24 @@ void App::actualise_visee()
             references.push_back(detail);
         }
     }
-    if (const auto p = detect::retrouve_detail(references, image, {precedent->x, precedent->y})) {
-        m_visee->proposition = Vecteur(p->x(), p->y());
-        m_visee->cible = m_visee->proposition;
+    std::optional<Vecteur> trouve;
+    if (const auto p = detect::retrouve_detail(references, image, {precedent->x, precedent->y}))
+        trouve = Vecteur(p->x(), p->y());
+    // 2. sinon, un mobile flou ou sans détail net : ce qui bouge avec sa couleur
+    if (!trouve)
+        trouve = cherche_par_mouvement(passe, prevue, rayon, vitesse);
+    // 3. sinon, la position prévue, que l'élève vérifie
+    m_visee->sure = trouve.has_value();
+    if (!trouve && prevue.x >= 0 && prevue.y >= 0 && prevue.x < image.width() && prevue.y < image.height())
+        trouve = prevue;
+    m_visee->proposition = trouve;
+    m_visee->cible = trouve;
+    if (trouve) {
+        // les flèches et Espace vont à l'image, sauf pendant une saisie au clavier
+        QWidget *focus = QApplication::focusWidget();
+        ZoneVideo *z = zone_pointage();
+        if (z && z->isVisible() && !qobject_cast<QLineEdit *>(focus) && !qobject_cast<QAbstractSpinBox *>(focus))
+            z->setFocus(Qt::OtherFocusReason);
     }
 }
 
@@ -79,6 +171,11 @@ std::optional<Vecteur> App::visee_proposee() const
         m_visee->image == image.cacheKey())
         return m_visee->cible;
     return {};
+}
+
+bool App::visee_incertaine() const
+{
+    return visee_proposee() && !m_visee->sure;
 }
 
 void App::ajuste_visee(Vecteur pas)
@@ -94,13 +191,17 @@ void App::ajuste_visee(Vecteur pas)
 
 QString App::consigne_visee() const
 {
+    if (visee_incertaine())
+        return trad("Mobile pas reconnu : la cible prolonge son mouvement. Placez-la sur le mobile avec les flèches, "
+                    "ou cliquez sur lui, puis Espace.");
     if (visee_proposee())
-        return trad("Cliquez sur le détail dans la loupe pour enregistrer sa position.");
+        return trad("Espace : valider et passer à l'image suivante. Flèches : déplacer la cible. "
+                    "Un clic dans la loupe ou sur l'image place le point ailleurs.");
     if (m_visee)
-        return trad("Détail incertain. Pointez-le dans la vidéo.");
+        return trad("Mobile introuvable. Pointez-le sur l'image.");
     if (pointage.point_de_l_objet(objet_courant, index - 1) || Pointage::absence_signalee(pointage.saisie(objet_courant, index - 1)))
         return trad("Cette mesure figure déjà dans le tableau.");
-    return trad("Cliquez sur le détail à suivre dans la vidéo.");
+    return trad("Cliquez sur le mobile : MeVCine proposera ensuite sa position sur les images suivantes.");
 }
 
 ZoneVideo *App::zone_pointage() const
@@ -124,7 +225,7 @@ void App::montre_repere_attendu()
         affiche_statut(trad("Pointage arrêté : « Reprendre le pointage » pour continuer"));
     else if (pointage.nombre_objets() > 1)
         affiche_statut(trad("Cliquez sur l'objet {}", objet_courant));
-    else if (simplifie() && guide.visee_assistee && guide.etape == Etape::Pointage)
+    else if (visee_assistee_active())
         affiche_statut(trad("Gardez le même repère sur le mobile."));
     else
         affiche_statut(trad("Cliquez sur l'objet"));
@@ -167,7 +268,8 @@ void App::passe_objet_suivant()
         return;
     }
     objet_courant = 1;
-    if (index < nombre_images_video)
+    // le pointage s'arrête à la dernière image de l'intervalle choisi
+    if (index < derniere_image())
         ++index;
     // une série terminée rend la main au pointage manuel, sauf pendant le suivi automatique
     if (etat != Etat::SuiviAutomatique)
@@ -245,6 +347,7 @@ void App::reprend_mesure(int i, int objet, std::optional<int> image_retour)
 {
     if (etat != Etat::Pointage || choix_origine || i < 1 || i > nombre_images_video || objet < 0 || objet > pointage.nombre_objets())
         return;
+    arrete_lecture();
     if (!refait) {
         refait = image_retour.value_or(index);
         onglet_avant_reprise = onglet;
@@ -298,6 +401,8 @@ void App::verifie_point_suivant()
 
 void App::lance_pointage()
 {
+    if (m_edition_decoupage)
+        termine_decoupage();
     if (etat == Etat::Pointage && pointage_arrete) {
         // reprise du pointage arrêté : les mesures sont gardées
         pointage_arrete = false;
@@ -307,6 +412,7 @@ void App::lance_pointage()
     if (pointage.nombre_objets() != nombre_objets_demandes || pointage.nombre_images() != nombre_images_video)
         ajuste_nombre_objets();
     passe_a_etat(suivi_auto && !simplifie() ? Etat::SelectionMotifs : Etat::Pointage);
+    va_a_image(index);
 }
 
 void App::arrete_pointage()

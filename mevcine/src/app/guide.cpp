@@ -1,6 +1,7 @@
 #include "guide.h"
 
 #include "app.h"
+#include "decoupage.h"
 #include "dessin.h"
 #include "format.h"
 #include "i18n.h"
@@ -31,6 +32,7 @@ using namespace Qt::StringLiterals;
 QString nom(Etape e)
 {
     switch (e) {
+    case Etape::Video: return trad("Vidéo");
     case Etape::Origine: return trad("Origine");
     case Etape::Axes: return trad("Axes");
     case Etape::Echelle: return trad("Échelle");
@@ -213,6 +215,8 @@ void BoutonAxes::paintEvent(QPaintEvent *)
 bool App::etape_faite(Etape e) const
 {
     switch (e) {
+    // le découpage est facultatif
+    case Etape::Video: return true;
     case Etape::Origine: return guide.origine_choisie;
     case Etape::Axes: return guide.axes_choisis;
     case Etape::Echelle: return pointage.echelle.est_definie() && !etalon_en_attente;
@@ -240,11 +244,16 @@ void App::va_a_l_etape(Etape e)
     if (etat == Etat::Etalonnage)
         annule_echelle();
     annule_refait();
+    arrete_lecture();
     if (e >= Etape::Pointage && etat == Etat::Preparation)
         lance_pointage();
+    const bool quitte_la_video = guide.etape == Etape::Video && e != Etape::Video;
     guide.etape = e;
     choix_origine = e == Etape::Origine;
     statut.clear();
+    // en quittant l'étape Vidéo, la vue découpée s'affiche et l'image reste dans l'intervalle choisi
+    if (quitte_la_video)
+        termine_decoupage();
     if (e == Etape::Pointage) {
         pointage_arrete = false;
         montre_repere_attendu();
@@ -281,7 +290,7 @@ PageGuide::PageGuide(App &app, QWidget *parent)
     auto *lb = new QHBoxLayout(bandeau);
     lb->setContentsMargins(8, 4, 8, 4);
     const std::array<QIcon, TOUTES_LES_ETAPES.size()> icones_etapes = {
-        icones::commande(icones::Commande::Origine), icones::repere(1, 1), icones::commande(icones::Commande::Etalon),
+        icones::commande(icones::Commande::Film), icones::commande(icones::Commande::Origine), icones::repere(1, 1), icones::commande(icones::Commande::Etalon),
         icones::onglet(icones::Onglet::Pointage), icones::commande(icones::Commande::ExporterCsv)};
     for (Etape e : TOUTES_LES_ETAPES) {
         auto *b = bouton(bandeau, icones_etapes[static_cast<size_t>(e)]);
@@ -319,7 +328,8 @@ PageGuide::PageGuide(App &app, QWidget *parent)
     m_loupe = new PanneauLoupe(app, gauche);
     lg->addWidget(m_loupe);
     lg->addSpacing(4);
-    lg->addWidget(dessin::trait(gauche));
+    m_trait_loupe = dessin::trait(gauche);
+    lg->addWidget(m_trait_loupe);
     auto *consignes = new QWidget(gauche);
     auto *lcons = new QVBoxLayout(consignes);
     lcons->setContentsMargins(0, 4, 4, 4);
@@ -337,7 +347,7 @@ PageGuide::PageGuide(App &app, QWidget *parent)
     lr->addWidget(dessin::trait(m_refait));
     lcons->addWidget(m_refait);
     m_pages = new QStackedWidget(consignes);
-    for (QWidget *p : {etape_origine(), etape_axes(), etape_echelle(), etape_pointage(), etape_export()}) {
+    for (QWidget *p : {etape_video(), etape_origine(), etape_axes(), etape_echelle(), etape_pointage(), etape_export()}) {
         p->setSizePolicy(QSizePolicy::Preferred, m_pages->count() == 0 ? QSizePolicy::Preferred : QSizePolicy::Ignored);
         m_pages->addWidget(p);
     }
@@ -409,33 +419,43 @@ void PageGuide::ajuste_largeur_tableau()
         m_separation->setSizes({dispo - largeur, largeur});
 }
 
+QWidget *PageGuide::etape_video()
+{
+    m_v_titre = titre(this);
+    // d'abord remettre droite une vidéo couchée, avant de la regarder et de la découper
+    m_v_rotation = new QWidget(this);
+    auto *l = new QVBoxLayout(m_v_rotation);
+    l->setContentsMargins(0, 0, 0, 8);
+    m_v_couchee = etiquette(m_v_rotation);
+    auto *boutons = new QHBoxLayout();
+    m_v_gauche = bouton(m_v_rotation, icones::commande(icones::Commande::TournerGauche));
+    m_v_droite = bouton(m_v_rotation, icones::commande(icones::Commande::TournerDroite));
+    connect(m_v_gauche, &QPushButton::clicked, this, [this] {
+        m_app.pivote_video(-90);
+        m_app.rafraichit();
+    });
+    connect(m_v_droite, &QPushButton::clicked, this, [this] {
+        m_app.pivote_video(90);
+        m_app.rafraichit();
+    });
+    boutons->addWidget(m_v_gauche);
+    boutons->addWidget(m_v_droite);
+    boutons->addStretch(1);
+    l->addWidget(m_v_couchee);
+    l->addLayout(boutons);
+    m_v_decoupage = new PanneauDecoupage(m_app, this);
+    QWidget *w = page(this, {m_v_titre, m_v_rotation, m_v_decoupage});
+    static_cast<QVBoxLayout *>(w->layout())->addStretch(1);
+    return w;
+}
+
 QWidget *PageGuide::etape_origine()
 {
     m_o_titre = titre(this);
     m_o_consigne = consigne(this);
     m_o_reussite = reussite(this);
     m_o_remarque = remarque(this);
-    m_o_rotation = new QWidget(this);
-    auto *l = new QVBoxLayout(m_o_rotation);
-    l->setContentsMargins(0, 10, 0, 0);
-    m_o_couchee = etiquette(m_o_rotation);
-    auto *boutons = new QHBoxLayout();
-    m_o_gauche = bouton(m_o_rotation, icones::commande(icones::Commande::TournerGauche));
-    m_o_droite = bouton(m_o_rotation, icones::commande(icones::Commande::TournerDroite));
-    connect(m_o_gauche, &QPushButton::clicked, this, [this] {
-        m_app.pivote_video(-90);
-        m_app.rafraichit();
-    });
-    connect(m_o_droite, &QPushButton::clicked, this, [this] {
-        m_app.pivote_video(90);
-        m_app.rafraichit();
-    });
-    boutons->addWidget(m_o_gauche);
-    boutons->addWidget(m_o_droite);
-    boutons->addStretch(1);
-    l->addWidget(m_o_couchee);
-    l->addLayout(boutons);
-    QWidget *w = page(this, {m_o_titre, m_o_consigne, m_o_reussite, m_o_remarque, m_o_rotation});
+    QWidget *w = page(this, {m_o_titre, m_o_consigne, m_o_reussite, m_o_remarque});
     static_cast<QVBoxLayout *>(w->layout())->addStretch(1);
     return w;
 }
@@ -536,7 +556,7 @@ QWidget *PageGuide::etape_pointage()
     m_p_visee = new QCheckBox(this);
     m_p_visee->setIcon(icones::commande(icones::Commande::ViseeAssistee));
     connect(m_p_visee, &QCheckBox::toggled, this, [this](bool active) {
-        m_app.guide.visee_assistee = active;
+        m_app.visee_assistee = active;
         m_app.montre_repere_attendu();
         m_app.rafraichit();
         if (active)
@@ -659,19 +679,23 @@ void PageGuide::actualise()
         m_pages->adjustSize();
     }
     switch (courante) {
+    case Etape::Video:
+        m_v_titre->setText(trad("Étape 1 : la vidéo"));
+        m_v_rotation->setVisible(a.rotation_permise());
+        m_v_couchee->setText(trad("La vidéo est couchée ? Tournez-la :"));
+        m_v_gauche->setText(trad("Vers la gauche"));
+        m_v_droite->setText(trad("Vers la droite"));
+        m_v_decoupage->actualise();
+        break;
     case Etape::Origine:
-        m_o_titre->setText(trad("Étape 1 : l'origine du repère"));
+        m_o_titre->setText(trad("Étape 2 : l'origine du repère"));
         m_o_consigne->setText(trad("Cliquez sur l'image à l'endroit choisi pour l'origine O du repère."));
         m_o_reussite->setText(trad("Origine placée. Pour la déplacer, cliquez ailleurs ou faites-la glisser."));
         m_o_reussite->setVisible(a.guide.origine_choisie);
         m_o_remarque->setText(trad("Vous pourrez la changer plus tard, sans perdre vos mesures."));
-        m_o_rotation->setVisible(a.rotation_permise());
-        m_o_couchee->setText(trad("La vidéo est couchée ? Tournez-la :"));
-        m_o_gauche->setText(trad("Vers la gauche"));
-        m_o_droite->setText(trad("Vers la droite"));
         break;
     case Etape::Axes:
-        m_a_titre->setText(trad("Étape 2 : l'orientation des axes"));
+        m_a_titre->setText(trad("Étape 3 : l'orientation des axes"));
         m_a_consigne->setText(trad("Choisissez le sens de l'axe des abscisses (x) et celui de l'axe des ordonnées (y) :"));
         for (BoutonAxes *b : m_a_boutons) {
             b->setChecked(a.guide.axes_choisis && a.pointage.sens_x == b->sens_x() && a.pointage.sens_y == b->sens_y());
@@ -686,7 +710,7 @@ void PageGuide::actualise()
                                    "changer plus tard, sans perdre vos mesures."));
         break;
     case Etape::Echelle: {
-        m_e_titre->setText(trad("Étape 3 : l'échelle"));
+        m_e_titre->setText(trad("Étape 4 : l'échelle"));
         m_e_consigne_a->setText(trad("a) Sélectionnez l'étalon : un objet de longueur connue, visible sur l'image."));
         const bool etalon_trace = a.etalon_en_attente || a.pointage.echelle.est_definie();
         const bool selection = a.etat == Etat::Etalonnage;
@@ -741,7 +765,7 @@ void PageGuide::actualise()
     case Etape::Pointage: {
         const int mesures = a.pointage.nb_images_pointees();
         const bool cible = a.visee_proposee().has_value();
-        m_p_titre->setText(trad("Étape 4 : le pointage"));
+        m_p_titre->setText(trad("Étape 5 : le pointage"));
         m_p_consigne1->setText(trad("Avec la glissière sous l'image, placez-vous sur la première image utile."));
         m_p_consigne1->setVisible(mesures == 0);
         if (a.etat == Etat::SelectionMotifs || a.etat == Etat::SuiviAutomatique)
@@ -752,20 +776,24 @@ void PageGuide::actualise()
             m_p_consigne2->setText(trad("Cliquez sur l'objet {}", a.objet_courant));
         else
             m_p_consigne2->setText(trad("Cliquez ensuite sur l'objet : l'image suivante s'affiche toute seule."));
-        m_p_visee->setText(trad("Visée assistée"));
+        m_p_visee->setText(trad("Pointage assisté"));
+        m_p_visee->setToolTip(trad("Après le premier point, MeVCine propose la position du mobile sur chaque image : "
+                                   "Espace pour valider, flèches pour déplacer la cible."));
         {
             const QSignalBlocker bloque(m_p_visee);
-            m_p_visee->setChecked(a.guide.visee_assistee);
+            m_p_visee->setChecked(a.visee_assistee);
         }
         if (cible)
-            m_p_remarque->setText(trad("Espace valide le centre. Chaque correction sert de référence pour la suite."));
+            m_p_remarque->setText(trad("Cible bleue : mobile reconnu. Cible orange : position seulement prévue, à vérifier. "
+                                       "Page ↑ et Page ↓ changent d'image."));
         else if (a.visee_assistee_active())
-            m_p_remarque->setText(trad("La loupe se centre sur le détail dès qu’il est reconnu."));
+            m_p_remarque->setText(trad("Pointez toujours le même endroit du mobile, par exemple son centre."));
         else
             m_p_remarque->setText(trad("La loupe, en haut à gauche, aide à viser précisément."));
         m_p_nombre->setText(trad("Points mesurés : {}", mesures));
-        m_p_derniere->setText(trad("C'est la dernière image de la vidéo."));
-        m_p_derniere->setVisible(a.pointage.image_finale() == a.nombre_images_video);
+        m_p_derniere->setText(a.derniere_image() < a.nombre_images_video ? trad("C'est la dernière image choisie.")
+                                                                          : trad("C'est la dernière image de la vidéo."));
+        m_p_derniere->setVisible(a.pointage.image_finale() == a.derniere_image());
         m_p_annuler->setText(a.etat == Etat::SuiviAutomatique ? trad("Arrêter le suivi automatique") : trad("Annuler le dernier point"));
         m_p_annuler->setIcon(icones::commande(a.etat == Etat::SuiviAutomatique ? icones::Commande::Arreter : icones::Commande::Annuler));
         m_p_annuler->setEnabled(a.etat == Etat::SuiviAutomatique || a.annulation_possible());
@@ -785,7 +813,7 @@ void PageGuide::actualise()
         const bool exportable = a.pointage.a_des_mesures_exploitables();
         m_x_copier->setEnabled(exportable);
         m_x_csv->setEnabled(exportable);
-        m_x_titre->setText(trad("Étape 5 : l'export"));
+        m_x_titre->setText(trad("Étape 6 : l'export"));
         m_x_consigne1->setText(trad("Copiez vos mesures, puis collez-les (Ctrl+V) dans votre programme Python :"));
         m_x_copier->setText(trad("Copier pour Python"));
         const QString sorties = a.etat_des_sorties();
@@ -811,6 +839,9 @@ void PageGuide::actualise()
     m_suivant->setText(courante == Etape::Pointage ? trad("Terminer le pointage") : trad("Suivant"));
     m_suivant->setEnabled(a.etape_faite(courante) && a.etat != Etat::Etalonnage && a.etat != Etat::SelectionMotifs && a.etat != Etat::SuiviAutomatique && a.etat != Etat::SerieEnCours && !a.refait);
 
+    // la loupe ne sert à rien pour regarder et découper la vidéo
+    m_loupe->setVisible(courante != Etape::Video);
+    m_trait_loupe->setVisible(courante != Etape::Video);
     m_loupe->actualise();
     m_controles_image->actualise();
     m_zone->actualise();

@@ -11,7 +11,7 @@ from shutil import copyfile
 RACINE = Path(__file__).resolve().parents[1]
 CAPTURES = {
     "95_{}_premier_demarrage": "premier-demarrage", "91_{}_sans_video": "ouvrir",
-    "84_{}_origine": "origine", "81_{}_axes": "axes", "82_{}_echelle": "echelle",
+    "80_{}_video": "video", "84_{}_origine": "origine", "81_{}_axes": "axes", "82_{}_echelle": "echelle",
     "85_{}_pointage": "pointage", "85_{}_image": "bille", "85_{}_visee": "visee", "92_{}_plein_ecran": "plein-ecran",
     "83_{}_export": "export", "86_{}_expert_pointage": "expert-pointage",
     "87_{}_expert_trajectoires": "trajectoires", "88_{}_expert_coordonnees": "coordonnees",

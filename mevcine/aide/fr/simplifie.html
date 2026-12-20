@@ -5,29 +5,53 @@
 
 <p>À gauche, en haut, la <strong>loupe</strong> et les coordonnées du point visé ; en dessous, la
 <strong>consigne</strong> de l'étape ; tout en bas, <span class="btn">Précédent</span> et
-<span class="btn">Suivant</span>. Au centre, l'image de la vidéo, et sous l'image le choix de l'image. À
-droite, à partir de l'étape 4, le <strong>tableau des mesures</strong>. La fenêtre entière est décrite sur la
+<span class="btn">Suivant</span>. Au centre, l'image de la vidéo, et sous l'image la lecture et le choix de l'image. À
+droite, à partir de l'étape 5, le <strong>tableau des mesures</strong>. La fenêtre entière est décrite sur la
 page <a href="index.html#fenetre">Présentation</a>.</p>
 <p>Le bandeau du haut met en évidence l’étape active. Le bouton <span class="btn">Suivant</span> devient disponible
-quand vous avez effectué l’action demandée. Vous pouvez revenir aux étapes 1 à 3 après le pointage.
+quand vous avez effectué l’action demandée. Vous pouvez revenir aux étapes 2 à 4 après le pointage.
 Si vous modifiez le repère ou l’échelle, MeVCine garde vos points et recalcule leurs coordonnées.</p>
 
-<h2 id="origine">Étape 1 : l'origine du repère</h2>
+<h2 id="video">Étape 1 : la vidéo</h2>
+<p>La vidéo est couchée ? Commencez par la remettre droite : les boutons <span class="btn">Vers la gauche</span>
+et <span class="btn">Vers la droite</span> la tournent d'un quart de tour (seulement avant l'échelle et le
+pointage).</p>
+<p>Avant de mesurer, <strong>regardez toute la vidéo</strong> : le bouton <span class="btn">▶</span> sous
+l'image la lit (<kbd>Espace</kbd> aussi, après un clic sur l'image), à la vitesse normale ou au ralenti
+(× ½, × ¼). La glissière permet de s'arrêter sur une image précise. Cette étape est facultative :
+<span class="btn">Suivant</span> est toujours disponible.</p>
+<ol>
+  <li><strong>Le début et la fin du mouvement.</strong> Arrêtez-vous sur la première image utile et cliquez sur
+  <span class="btn">Début ici</span>, puis sur la dernière et cliquez sur <span class="btn">Fin ici</span>.
+  La lecture tourne alors en boucle sur ces images, et une bande verte les montre sous la glissière.
+  <span class="btn">Toute la vidéo</span> reprend toutes les images.</li>
+  <li><strong>La zone utile de l'image.</strong> Bouton enfoncé, tracez un cadre autour de la zone où le mobile
+  se déplace, sans oublier l'étalon de longueur. Faites glisser le cadre pour le déplacer, ou tirez ses bords et ses coins. Relancez la lecture :
+  le mobile ne doit jamais sortir du cadre. <span class="btn">Effacer le cadre</span> le retire.</li>
+</ol>
+<p>Avec <span class="btn">Suivant</span>, MeVCine n'affiche plus que la zone choisie, <strong>agrandie</strong>
+pour pointer plus précisément. La glissière ne parcourt plus que les images choisies, et le pointage s'arrête
+à la dernière. Pour changer le cadre, revenez à l'étape 1.</p>
+<p class="tip">Le découpage ne change ni les coordonnées ni les dates : les positions restent mesurées dans
+l'image entière, et le temps compte à partir de la première image pointée. On peut revenir à l'étape 1 à tout
+moment, et le projet enregistré garde le découpage.</p>
+
+<figure class="capture">
+  <a href="images/video.png" aria-label="Agrandir · Étape Vidéo, avec la lecture et les réglages du découpage"><img src="images/video.png" width="1280" height="800" loading="lazy" alt="Étape Vidéo, avec la lecture et les réglages du découpage"></a>
+  <figcaption>Sous l'image, le bouton de lecture et sa vitesse. À gauche, le début, la fin et le cadre de la zone utile.</figcaption>
+</figure>
+
+<h2 id="origine">Étape 2 : l'origine du repère</h2>
 <p><strong>Cliquez sur l'image</strong> à l'endroit choisi pour l'origine O : souvent la position de départ de
 l'objet, ou un point facile à repérer (le bout d'une règle, le sol…). L'origine apparaît en vert. Pour la
 déplacer, cliquez ailleurs, ou <strong>faites-la glisser</strong> : bouton enfoncé, la souris l'emmène.</p>
-<p>La vidéo est couchée ? Les boutons <span class="btn">Vers la gauche</span> et
-<span class="btn">Vers la droite</span> la tournent d'un quart de tour (seulement avant l'échelle et le
-pointage).</p>
-<p class="tip">Profitez-en pour parcourir la vidéo avec la glissière sous l'image : repérez où le mouvement
-commence et où il finit.</p>
 
 <figure class="capture">
   <a href="images/origine.png" aria-label="Agrandir · Étape Origine avec la bille et la règle dans la vidéo"><img src="images/origine.png" width="1280" height="800" loading="lazy" alt="Étape Origine avec la bille et la règle dans la vidéo"></a>
   <figcaption>Dans cet enregistrement, l’extrémité gauche de la règle fournit un point fixe facile à retrouver.</figcaption>
 </figure>
 
-<h2 id="axes">Étape 2 : l'orientation des axes</h2>
+<h2 id="axes">Étape 3 : l'orientation des axes</h2>
 <p>Choisissez le sens de <em>x</em> et de <em>y</em> en cliquant sur le repère correspondant. Pour un lancer, orientez par exemple <em>y</em> vers le haut. À la montée, <em>y</em> doit alors augmenter. Pour une chute, orienter <em>y</em> vers le bas donne une vitesse verticale positive pendant la descente.</p>
 <p>L’origine verte peut encore être déplacée à la souris. La déplacer modifie les coordonnées des points. Retourner un axe change le signe de la composante correspondante de la vitesse.</p>
 <figure class="capture">
@@ -35,7 +59,7 @@ commence et où il finit.</p>
   <figcaption>Les flèches vertes indiquent le sens des coordonnées croissantes. Remonter sur l’image augmente y si la flèche y pointe vers le haut.</figcaption>
 </figure>
 
-<h2 id="echelle">Étape 3 : l'échelle</h2>
+<h2 id="echelle">Étape 4 : l'échelle</h2>
 <ol>
   <li>Cliquez sur <span class="btn">Sélectionner l'étalon</span>. Sur l'image, cliquez sur une extrémité d'un
   objet de longueur connue (une règle, une porte, une distance mesurée), puis sur l'autre extrémité. Vous pouvez
@@ -48,7 +72,7 @@ commence et où il finit.</p>
 positions sont ensuite données <strong>en mètre</strong>, quelle que soit l'unité de l'étalon. Comment choisir un
 bon étalon, et toutes les écritures permises : <a href="echelle.html">L'échelle</a>.</p>
 
-<h2 id="pointage">Étape 4 : le pointage</h2>
+<h2 id="pointage">Étape 5 : le pointage</h2>
 <ol>
   <li>Avec la glissière (ou les flèches <kbd>←</kbd> <kbd>→</kbd>), placez-vous sur la <strong>première image
   utile</strong> : celle où le mouvement commence. Ce sera la date t = 0.</li>
@@ -71,7 +95,7 @@ bon étalon, et toutes les écritures permises : <a href="echelle.html">L'échel
   images ne sont pas régulièrement espacées. Rien à faire : MeVCine prend la vraie date de chaque image. Voir
   <a href="video.html#cadence">Cadence variable</a>.</li>
 </ul>
-<p>Quand vos mesures sont prêtes, cliquez sur <span class="btn">Terminer le pointage</span> pour ouvrir <em>5. Export</em>.</p>
+<p>Quand vos mesures sont prêtes, cliquez sur <span class="btn">Terminer le pointage</span> pour ouvrir <em>6. Export</em>.</p>
 
 <figure class="capture">
   <a href="images/pointage.png" aria-label="Agrandir · Étape de pointage avec la bille dans la loupe et les colonnes de mesures"><img src="images/pointage.png" width="1280" height="800" loading="lazy" alt="Étape de pointage avec la bille dans la loupe et les colonnes de mesures"></a>
@@ -91,14 +115,14 @@ bon étalon, et toutes les écritures permises : <a href="echelle.html">L'échel
   <figcaption>À 0,120 s, la bille est à 0,3178 m en abscisse et à 0,3154 m en ordonnée. Les petits robots indiquent que ces positions proviennent du suivi automatique.</figcaption>
 </figure>
 
-<h3 id="visee">Pointer plus vite avec la visée assistée</h3>
+<h3 id="visee">Pointer plus vite avec le pointage assisté</h3>
 <ol>
-  <li>À l’étape 4, activez <em>Visée assistée</em>. Cliquez dans la vidéo sur un détail que vous pourrez viser tout au long du mouvement, par exemple le centre de la bille. Ce premier clic donne une référence pour cet objet.</li>
-  <li>Sur l’image suivante, regardez la loupe. Si la croix est sur le détail, cliquez au centre ou appuyez sur <kbd>Espace</kbd>. Ce geste enregistre la mesure et passe à l’image ou à l’objet suivant.</li>
-  <li><strong>Si le détail est décalé, cliquez à sa position réelle</strong> dans la loupe ou dans la vidéo. Vous ajoutez ainsi un exemple de son apparence sur cette image. Si l’objet tourne, continuez à viser le même repère physique.</li>
+  <li>À l’étape 5, cochez <em>Pointage assisté</em>. Cliquez sur le mobile, toujours au même endroit, par exemple au centre de la balle.</li>
+  <li>Sur l’image suivante, une <strong>cible</strong> propose la position du mobile, dans la vidéo et au centre de la loupe. Si elle est bien placée, appuyez sur <kbd>Espace</kbd> (ou <kbd>Entrée</kbd>) : la mesure est enregistrée et l’image suivante s’affiche.</li>
+  <li><strong>Si la cible est décalée</strong>, déplacez-la avec les <strong>flèches</strong> du clavier, d’un pixel de la vidéo par appui, de cinq avec <kbd>Maj</kbd>, puis appuyez sur <kbd>Espace</kbd>. Vous pouvez aussi cliquer directement sur le mobile, dans la loupe ou dans la vidéo.</li>
 </ol>
-<p>MeVCine compare vos exemples près de la dernière position mesurée et peut placer la croix entre deux pixels. Si le détail est méconnaissable ou si les exemples désignent des endroits différents, « Détail incertain » vous invite à pointer dans la vidéo. Si un exemple est mal placé, utilisez <strong>Rec</strong> sur sa ligne pour le corriger.</p>
-<p><kbd>Maj</kbd> et une flèche déplacent la croix d’un pixel de la vidéo. Validez avec <kbd>Espace</kbd> pour garder la correction comme référence. Une validation au centre d’une proposition intacte enregistre uniquement la mesure. Vous retrouvez les références de chaque objet en rouvrant le projet.</p>
+<p>Une <strong>cible bleue</strong> signale un mobile reconnu. MeVCine cherche d’abord le détail pointé par son apparence, puis, pour une balle floue ou sans détail net, ce qui bouge avec la couleur du mobile, près de la position que prévoit son mouvement. Une <strong>cible orange</strong> signale que le mobile n’a pas été reconnu : elle prolonge seulement le mouvement, vérifiez-la avant de valider. Vos corrections servent de références pour la suite, et le projet les garde.</p>
+<p>Pendant le pointage assisté, <kbd>Page ↑</kbd> et <kbd>Page ↓</kbd> (ou la glissière) changent d’image, puisque les flèches déplacent la cible. Si une mesure est mal placée, utilisez <strong>Rec</strong> sur sa ligne pour la refaire.</p>
 <figure class="capture">
   <a href="images/visee.png" aria-label="Agrandir · Cible sur la bille et dernière visée validée dans le tableau"><img src="images/visee.png" width="1280" height="800" loading="lazy" alt="Cible sur la bille et dernière visée validée dans le tableau"></a>
   <figcaption>Visez le centre de la bille dans la loupe, à gauche. Le cercle pointillé marque une mesure assistée. Survolez sa coordonnée pour savoir si elle a été corrigée et sert de référence.</figcaption>
@@ -106,24 +130,24 @@ bon étalon, et toutes les écritures permises : <a href="echelle.html">L'échel
 
 <h3 id="plein-ecran">Pointer en plein écran</h3>
 <p>Le bouton <span class="btn">Plein écran</span> sous l’image ou la touche <kbd>F11</kbd> agrandit la vidéo.
-Avec la visée assistée, la loupe occupe une place fixe à gauche de la vidéo. Vous pouvez cliquer dans la loupe ou sur le mobile dans la vidéo, comme dans la fenêtre. En pointage libre, le cadre change de côté à l’approche de la souris pour dégager l’image.</p>
+Avec le pointage assisté, la loupe occupe une place fixe à gauche de la vidéo. Vous pouvez cliquer dans la loupe ou sur le mobile dans la vidéo, comme dans la fenêtre. En pointage libre, le cadre change de côté à l’approche de la souris pour dégager l’image.</p>
 <ul>
   <li>En bas : le choix de l'image, ↶ ↷ pour annuler ou rétablir le dernier point.</li>
   <li><span class="btn">Quitter le plein écran</span> (<kbd>Échap</kbd> ou <kbd>F11</kbd>) revient à la
   fenêtre ; le pointage continue.</li>
-  <li><span class="btn">Terminer le pointage</span> quitte le plein écran et ouvre <em>5. Export</em>.</li>
+  <li><span class="btn">Terminer le pointage</span> quitte le plein écran et ouvre <em>6. Export</em>.</li>
 </ul>
 
 <figure class="capture">
   <a href="images/plein-ecran.png" aria-label="Agrandir · Vue de pointage plein écran avec loupe et commandes en bas"><img src="images/plein-ecran.png" width="1280" height="800" loading="lazy" alt="Vue de pointage plein écran avec loupe et commandes en bas"></a>
-  <figcaption>En visée assistée, la loupe reste à gauche pendant le pointage. Échap ramène à la fenêtre.</figcaption>
+  <figcaption>En pointage assisté, la loupe reste à gauche pendant le pointage. Échap ramène à la fenêtre.</figcaption>
 </figure>
 
-<h2 id="export">Étape 5 · Exporter les mesures</h2>
-<p>Choisissez <em>Terminer le pointage</em> à l’étape 4. Relisez le tableau à droite. <em>Précédent</em> ramène au pointage si une mesure demande une correction.</p>
+<h2 id="export">Étape 6 · Exporter les mesures</h2>
+<p>Choisissez <em>Terminer le pointage</em> à l’étape 5. Relisez le tableau à droite. <em>Précédent</em> ramène au pointage si une mesure demande une correction.</p>
 <ul>
   <li><em>Enregistrer le projet, pour continuer plus tard…</em> conserve l’étalon, le repère, la cadence et les mesures. Emportez également la vidéo.</li>
   <li><em>Copier pour Python</em> fournit les tableaux NumPy. Pour un mobile, ils s’appellent <code>lst_t</code>, <code>lst_x</code> et <code>lst_y</code>.</li>
   <li><em>Enregistrer en CSV…</em> crée les colonnes pour le tableur. Lisez leurs unités sur la première ligne.</li>
 </ul>
-<p>Une séance enregistrée en cours de pointage reprend à l’étape 4 si le repère et l’échelle sont prêts. Un suivi automatique terminé et enregistré en mode expert s’ouvre à l’export dans le guide lorsque ces étapes sont faites. Voir <a href="exports.html">les exemples d’export</a>.</p>
+<p>Une séance enregistrée en cours de pointage reprend à l’étape 5 si le repère et l’échelle sont prêts. Un suivi automatique terminé et enregistré en mode expert s’ouvre à l’export dans le guide lorsque ces étapes sont faites. Voir <a href="exports.html">les exemples d’export</a>.</p>

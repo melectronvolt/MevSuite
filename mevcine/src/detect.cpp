@@ -708,6 +708,172 @@ int facteur(const QImage &image, const QImage &motif)
     return f;
 }
 
+namespace {
+
+// Pour chaque pixel de la zone, l'écart de couleur avec les images précédentes. Le plus petit des écarts
+// efface la trace que le mobile a laissée à sa place d'avant sur chacune d'elles.
+std::vector<float> mouvement(const QImage &ici, std::span<const QImage> avant, QSize taille, QRect zone)
+{
+    std::vector<QImage> autres;
+    for (const QImage &a : avant)
+        if (a.size() == taille)
+            autres.push_back(a.copy(zone).convertToFormat(QImage::Format_RGB888));
+    const int w = zone.width();
+    std::vector<float> ecarts(static_cast<size_t>(w) * zone.height(), 0.0f);
+    if (autres.empty())
+        return ecarts;
+    for (int y = 0; y < zone.height(); ++y) {
+        const uchar *p = ici.constScanLine(y);
+        for (int x = 0; x < w; ++x, p += 3) {
+            int plus_petit = std::numeric_limits<int>::max();
+            for (const QImage &a : autres) {
+                const uchar *q = a.constScanLine(y) + 3 * x;
+                plus_petit = std::min(plus_petit, std::abs(p[0] - q[0]) + std::abs(p[1] - q[1]) + std::abs(p[2] - q[2]));
+            }
+            ecarts[static_cast<size_t>(y) * w + x] = static_cast<float>(plus_petit);
+        }
+    }
+    return ecarts;
+}
+
+// En dessous, rien n'a vraiment bougé (somme des écarts des trois canaux).
+constexpr float MOUVEMENT_NET = 30.0f;
+// Tolérance sur la couleur du mobile, que le flou du mouvement mélange au fond.
+constexpr double ECART_COULEUR = 45.0;
+// Force minimale de la meilleure réponse, en moyenne sur 5 × 5 pixels.
+constexpr double FORCE_MINIMALE = 20.0;
+// La tache du mobile : écart de couleur maximal, au carré et en multiple de ECART_COULEUR², et demi-côté
+// maximal en pixels. 1,4 ECART_COULEUR² donne la même limite que la ressemblance exp(−d²/2σ²) ≥ 0,5.
+constexpr double SEUIL_TACHE = 1.4;
+constexpr int TACHE_MAX = 30;
+
+} // namespace
+
+std::optional<Couleur> couleur_mobile(const QImage &image, std::span<const QImage> avant, QPointF point)
+{
+    if (!dans_image(image, point))
+        return {};
+    const QPoint centre(static_cast<int>(point.x()), static_cast<int>(point.y()));
+    const QRect zone = voisinage(centre, 4).intersected(image.rect());
+    const QImage ici = image.copy(zone).convertToFormat(QImage::Format_RGB888);
+    const auto ecarts = mouvement(ici, avant, image.size(), zone);
+    const float plus = *std::ranges::max_element(ecarts);
+    Couleur somme{};
+    double total = 0;
+    for (int y = 0; y < zone.height(); ++y) {
+        const uchar *p = ici.constScanLine(y);
+        for (int x = 0; x < zone.width(); ++x, p += 3) {
+            const float e = ecarts[static_cast<size_t>(y) * zone.width() + x];
+            // Les pixels qui ont le plus bougé sont ceux du mobile. Sans mouvement net, le point pointé et ses voisins.
+            const QPoint ecart = zone.topLeft() + QPoint(x, y) - centre;
+            const double poids = plus >= MOUVEMENT_NET ? (e >= 0.5f * plus ? e : 0.0)
+                                                       : (std::abs(ecart.x()) <= 1 && std::abs(ecart.y()) <= 1 ? 1.0 : 0.0);
+            for (int c = 0; c < 3; ++c)
+                somme[c] += poids * p[c];
+            total += poids;
+        }
+    }
+    if (total <= 0)
+        return {};
+    return Couleur{somme[0] / total, somme[1] / total, somme[2] / total};
+}
+
+std::optional<QPointF> cherche_mobile(const QImage &image, std::span<const QImage> avant, QPointF prevision, double rayon,
+                                      const Couleur &couleur, bool vitesse_connue)
+{
+    if (!dans_image(image, prevision) || rayon <= 0)
+        return {};
+    const QPoint centre(static_cast<int>(prevision.x()), static_cast<int>(prevision.y()));
+    const QRect zone = voisinage(centre, static_cast<int>(std::ceil(rayon)) + 3).intersected(image.rect());
+    const int w = zone.width(), h = zone.height();
+    const QImage ici = image.copy(zone).convertToFormat(QImage::Format_RGB888);
+    const auto ecarts = mouvement(ici, avant, image.size(), zone);
+    // le mouvement, pondéré par la ressemblance avec la couleur du mobile
+    std::vector<double> reponse(ecarts.size());
+    for (int y = 0; y < h; ++y) {
+        const uchar *p = ici.constScanLine(y);
+        for (int x = 0; x < w; ++x, p += 3) {
+            double d2 = 0;
+            for (int c = 0; c < 3; ++c)
+                d2 += (p[c] - couleur[c]) * (p[c] - couleur[c]);
+            const size_t k = static_cast<size_t>(y) * w + x;
+            reponse[k] = ecarts[k] * std::exp(-d2 / (2 * ECART_COULEUR * ECART_COULEUR));
+        }
+    }
+    // moyenne sur 5 × 5 pixels, par une table des sommes cumulées
+    std::vector<double> cumul(static_cast<size_t>(w + 1) * (h + 1), 0.0);
+    const auto c = [&](int x, int y) -> double & { return cumul[static_cast<size_t>(y) * (w + 1) + x]; };
+    for (int y = 0; y < h; ++y)
+        for (int x = 0; x < w; ++x)
+            c(x + 1, y + 1) = reponse[static_cast<size_t>(y) * w + x] + c(x, y + 1) + c(x + 1, y) - c(x, y);
+    const double sigma = std::max(rayon / 2, 6.0);
+    double meilleur = 0, force = 0;
+    QPoint choix;
+    for (int y = 0; y < h; ++y) {
+        for (int x = 0; x < w; ++x) {
+            const int x0 = std::max(x - 2, 0), x1 = std::min(x + 3, w), y0 = std::max(y - 2, 0), y1 = std::min(y + 3, h);
+            const double moyenne = (c(x1, y1) - c(x0, y1) - c(x1, y0) + c(x0, y0)) / 25.0;
+            double note = moyenne;
+            if (vitesse_connue) {
+                const double dx = zone.left() + x + 0.5 - prevision.x(), dy = zone.top() + y + 0.5 - prevision.y();
+                note *= std::exp(-(dx * dx + dy * dy) / (2 * sigma * sigma));
+            }
+            if (note > meilleur) {
+                meilleur = note;
+                force = moyenne;
+                choix = {x, y};
+            }
+        }
+    }
+    if (force < FORCE_MINIMALE)
+        return {};
+    // Le centre du mobile : seuls ses bords bougent nettement, mais toute sa surface a sa couleur. La tache est
+    // l'ensemble des pixels de cette couleur reliés au meilleur pixel, à TACHE_MAX au plus. (La retracer avec sa
+    // couleur moyenne la fait déborder sur un fond proche : essayé sur des lancers de balle filmés au lycée.)
+    const auto ressemble = [&](QPoint q) {
+        const uchar *p = ici.constScanLine(q.y()) + 3 * q.x();
+        double d2 = 0;
+        for (int k = 0; k < 3; ++k)
+            d2 += (p[k] - couleur[k]) * (p[k] - couleur[k]);
+        return d2 <= SEUIL_TACHE * ECART_COULEUR * ECART_COULEUR;
+    };
+    const auto tache = [&](QPoint depart) {
+        std::vector<QPoint> pixels;
+        if (!ressemble(depart))
+            return pixels;
+        std::vector<char> vu(static_cast<size_t>(w) * h, 0);
+        vu[static_cast<size_t>(depart.y()) * w + depart.x()] = 1;
+        pixels.push_back(depart);
+        for (size_t i = 0; i < pixels.size(); ++i) {
+            for (const QPoint pas : {QPoint(1, 0), QPoint(-1, 0), QPoint(0, 1), QPoint(0, -1)}) {
+                const QPoint v = pixels[i] + pas;
+                if (v.x() < 0 || v.y() < 0 || v.x() >= w || v.y() >= h || std::abs(v.x() - depart.x()) > TACHE_MAX ||
+                    std::abs(v.y() - depart.y()) > TACHE_MAX)
+                    continue;
+                char &marque = vu[static_cast<size_t>(v.y()) * w + v.x()];
+                if (!marque && ressemble(v)) {
+                    marque = 1;
+                    pixels.push_back(v);
+                }
+            }
+        }
+        return pixels;
+    };
+    // le meilleur pixel peut tomber sur le flou du bord : la tache part alors d'un voisin de la bonne couleur
+    std::vector<QPoint> pixels;
+    for (const QPoint q : {choix, choix + QPoint(1, 0), choix + QPoint(-1, 0), choix + QPoint(0, 1), choix + QPoint(0, -1)})
+        if (QRect(0, 0, w, h).contains(q) && !(pixels = tache(q)).empty())
+            break;
+    if (pixels.empty())
+        return {};
+    double sx = 0, sy = 0;
+    for (const QPoint q : pixels) {
+        sx += q.x() + 0.5;
+        sy += q.y() + 0.5;
+    }
+    return QPointF(zone.left() + sx / pixels.size(), zone.top() + sy / pixels.size());
+}
+
 std::optional<QImage> decoupe(const QImage &image, int x, int y, int w, int h)
 {
     const QRect cadre = QRect(x, y, w, h).intersected(image.rect());

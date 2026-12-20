@@ -19,7 +19,8 @@ enum class Commande {
     OuvrirVideo, OuvrirProjet, Recuperer, Enregistrer, Copier, ExporterCsv, Quitter,
     Annuler, Retablir, Recommencer, ModeSimplifie, ModeExpert, Notice,
     Origine, Etalon, Precedent, Suivant, TournerGauche, TournerDroite, Valider, Fermer,
-    Demarrer, Arreter, PleinEcran, QuitterPleinEcran, Examiner, Supprimer, ViseeAssistee, Vecteur, PresSouris, TousVecteurs
+    Demarrer, Arreter, PleinEcran, QuitterPleinEcran, Examiner, Supprimer, ViseeAssistee, Vecteur, PresSouris, TousVecteurs,
+    Lecture, Pause, Debut, Fin, Decouper, Film
 };
 QIcon commande(Commande commande);
 

@@ -2,6 +2,34 @@
 
 Les changements visibles des logiciels de MevSuite, du plus récent au plus ancien.
 
+## Non publié
+
+### MeVCine
+
+- Un bouton de lecture sous l’image lit la vidéo, à la vitesse normale ou au ralenti (× ½, × ¼).
+  Espace lance ou arrête la lecture après un clic sur l’image.
+- On peut découper la vidéo : garder le début et la fin du mouvement (« Début ici », « Fin ici ») et
+  tracer un cadre autour de la zone utile de l’image. La lecture tourne alors en boucle sur les images
+  choisies, pour vérifier que le mobile ne sort jamais du cadre.
+- Ensuite, seule la zone choisie s’affiche, agrandie, et la glissière, le pointage et le suivi
+  automatique se limitent aux images choisies. Les coordonnées et les dates ne changent pas, et le
+  projet garde le découpage.
+- Le mode simplifié commence par une nouvelle étape facultative, « 1. Vidéo », pour regarder et
+  découper la vidéo. Il compte maintenant six étapes. En mode expert, le bouton « Découper la vidéo »
+  se trouve dans la partie Vidéo, à gauche.
+- Le pointage assisté remplace la visée assistée et fonctionne aussi en mode expert (case
+  « Pointage assisté »). Après le premier clic, une cible propose la position du mobile sur chaque
+  image : Espace ou Entrée la valide et passe à l’image suivante, les flèches la déplacent d’un pixel
+  (cinq avec Maj), et Page ↑ et Page ↓ changent d’image. Un clic dans la loupe ou sur l’image place
+  toujours le point ailleurs.
+- La cible suit aussi une balle floue ou sans détail net : MeVCine cherche ce qui bouge avec la
+  couleur du mobile, près de la position que prévoit son mouvement. La cible est bleue quand le mobile
+  est reconnu, orange quand elle prolonge seulement son mouvement et doit être vérifiée.
+- Le clic droit sur l’image ne bascule plus entre la vue découpée et l’image entière, et le petit
+  bouton correspondant a disparu. Pour changer le cadre, on revient au découpage.
+- Une vidéo de téléphone annoncée à 30 images par seconde affiche 30, et non plus 30,0134. La
+  cadence annoncée par le fichier est gardée quand la cadence mesurée en diffère de moins de 0,5 %.
+
 ## [0.6.3] — 2026-12-14
 
 ### MeVCine

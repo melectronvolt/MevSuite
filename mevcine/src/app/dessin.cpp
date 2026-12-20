@@ -54,14 +54,22 @@ Vue Vue::ajuste(const QRectF &dispo, QSize taille)
     return {QRectF(QPointF(dispo.center().x() - t.width() / 2.0, dispo.top()), t), echelle};
 }
 
+Vue Vue::ajuste(const QRectF &dispo, const QRectF &region)
+{
+    const double w = std::max(region.width(), 1.0), h = std::max(region.height(), 1.0);
+    const double echelle = std::max(std::min(dispo.width() / w, dispo.height() / h), 0.01);
+    const QSizeF t(w * echelle, h * echelle);
+    return {QRectF(QPointF(dispo.center().x() - t.width() / 2.0, dispo.top()), t), echelle, region.topLeft()};
+}
+
 QPointF Vue::ecran(Vecteur p) const
 {
-    return rect.topLeft() + QPointF(p.x, p.y) * echelle;
+    return rect.topLeft() + (QPointF(p.x, p.y) - coin) * echelle;
 }
 
 Vecteur Vue::image(QPointF pos) const
 {
-    const QPointF v = (pos - rect.topLeft()) / echelle;
+    const QPointF v = coin + (pos - rect.topLeft()) / echelle;
     return {v.x(), v.y()};
 }
 

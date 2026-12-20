@@ -85,6 +85,18 @@ enum class Etat {
     SerieEnCours,      ///< L'image reste affichée jusqu'au dernier objet.
 };
 
+/// La partie de la vidéo étudiée : un cadre dans l'image et un intervalle d'images. Le découpage ne
+/// change que l'affichage et la navigation : les coordonnées et les numéros d'image restent ceux de la
+/// vidéo entière.
+struct Decoupage {
+    /// le cadre, en pixels de l'image (rotation comprise) ; rien : toute l'image
+    std::optional<QRectF> cadre;
+    /// première image, à partir de 1
+    int debut = 1;
+    /// dernière image ; 0 : jusqu'à la fin de la vidéo
+    int fin = 0;
+};
+
 /// les onglets du mode Expert, dans l'ordre
 enum class Onglet { Pointage, Coordonnees, Trajectoires, Grapheur };
 
@@ -172,6 +184,14 @@ public:
     QString saisie_cadence;
     int nombre_objets_demandes = 1;
     bool suivi_auto = false;
+    /// pointage assisté, dans les deux modes : MeVCine propose la position du mobile sur chaque image
+    bool visee_assistee = false;
+
+    // le découpage de la vidéo, et sa lecture
+    Decoupage decoupage;
+    /// l'image entière est affichée malgré le cadre (clic droit sur l'image, ou bouton sous l'image)
+    /// vitesse de lecture : 1, 1/2 ou 1/4 de la vitesse normale
+    double vitesse_lecture = 1.0;
 
     Guide guide;
     Trajectoire traj;
@@ -256,11 +276,45 @@ public:
     /// l'image courante de la vidéo (lue si nécessaire) ; rien si elle est illisible
     std::optional<QImage> image_courante();
 
+    // découpage de la vidéo et lecture
+    /// Le découpage se règle : étape Vidéo du mode Simplifié, ou bouton « Découper la vidéo » du mode
+    /// Expert. L'image entière est alors affichée, et toute la vidéo se parcourt.
+    bool decoupage_en_cours() const;
+    /// le bouton « Découper la vidéo » du mode Expert : commence ou termine le réglage
+    void bascule_decoupage();
+    /// le réglage du découpage est fini : la vue découpée s'affiche, l'image reste dans l'intervalle
+    void termine_decoupage();
+    /// la partie de l'image affichée (rien : toute l'image)
+    std::optional<QRectF> region_affichee() const;
+    /// les bornes de l'intervalle choisi, numéros à partir de 1
+    int debut_decoupe() const;
+    int fin_decoupe() const;
+    /// les images que l'on peut afficher : toute la vidéo pendant le réglage, sinon l'intervalle choisi
+    int premiere_image() const;
+    int derniere_image() const;
+    /// l'intervalle d'images est-il plus court que la vidéo ?
+    bool duree_decoupee() const;
+    /// « Début ici », « Fin ici » : l'image affichée devient la première ou la dernière
+    void fixe_debut();
+    void fixe_fin();
+    void toute_la_duree();
+    void efface_cadre();
+    /// affiche l'image i, ramenée dans les images que l'on peut afficher
+    void va_a_image(int i);
+    /// le curseur au-dessus du point `p` de l'image pendant le réglage du cadre
+    Qt::CursorShape curseur_decoupage(Vecteur p, double echelle) const;
+    bool lecture_en_cours() const { return m_lecture.isActive(); }
+    void bascule_lecture();
+    void arrete_lecture();
+    void change_vitesse_lecture(double vitesse);
+
     // pointage
     bool image_affichee() const;
     bool pointage_ok() const;
     bool visee_assistee_active() const;
     std::optional<Vecteur> visee_proposee() const;
+    /// la cible proposée prolonge seulement le mouvement : le mobile n'a pas été reconnu
+    bool visee_incertaine() const;
     void ajuste_visee(Vecteur pas);
     QString consigne_visee() const;
     ZoneVideo *zone_pointage() const;
@@ -443,6 +497,9 @@ private:
     QString dossier_prefere() const;
     void echap();
     void touche_image(int pas);
+    void geste_decoupage(const Geste &g, const dessin::Vue &vue);
+    void avance_lecture();
+    void regle_minuterie_lecture();
     void ferme_dialogue(bool ok);
 
     // les pages
@@ -483,7 +540,11 @@ private:
         Vecteur precedent;
         std::vector<Pointage::ExempleVisee> exemples;
         std::optional<Vecteur> proposition, cible;
+        bool sure = false;
     };
+    /// le mobile retrouvé par ce qui bouge avec sa couleur, près de la position prévue par son mouvement
+    std::optional<Vecteur> cherche_par_mouvement(const std::vector<Vecteur> &passe, Vecteur prevue, double rayon,
+                                                 std::optional<double> vitesse);
     std::optional<Visee> m_visee;
     struct ReferenceVisee {
         Pointage::ExempleVisee mesure;
@@ -491,6 +552,12 @@ private:
     };
     std::map<int, std::vector<ReferenceVisee>> m_references_visee;
 
+    /// Réglage du cadre : la partie saisie (bords, ou tout le cadre), et le cadre au moment de la saisie.
+    int m_prise = 0;
+    QRectF m_cadre_depart;
+    /// mode Expert : le bouton « Découper la vidéo » est enfoncé
+    bool m_edition_decoupage = false;
+    QTimer m_lecture;
     QTimer m_detection;
     QTimer m_secours;
     SecoursSeance m_secours_seance;

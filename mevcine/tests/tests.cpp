@@ -1585,6 +1585,21 @@ private slots:
         QVERIFY(!v->info.cadence_variable);
     }
 
+    /// L'horloge d'un téléphone dérive : 30,0134 images/s mesurées pour 30 annoncées. Le nombre rond
+    /// est gardé.
+    void cadence_annoncee_malgre_une_horloge_qui_derive()
+    {
+        const auto f = outils::video_test(
+            u"horloge-qui-derive.mp4"_s, {u"-f"_s, u"lavfi"_s, u"-i"_s, u"testsrc2=s=96x64:r=30:d=3"_s, u"-vf"_s,
+                                          u"setpts=PTS*30/30.0134"_s, u"-fps_mode"_s, u"passthrough"_s, u"-c:v"_s,
+                                          u"ffv1"_s, u"-video_track_timescale"_s, u"90000"_s});
+        QVERIFY(f);
+        auto lecteur = LecteurVideo::ouvre(*f);
+        QVERIFY2(lecteur.has_value(), qPrintable(lecteur.error_or(QString())));
+        QCOMPARE((*lecteur)->info.cadence_lecture, 30.0);
+        QCOMPARE((*lecteur)->info.nb_images, 90);
+    }
+
     void duree_de_la_video_avec_une_piste_son_plus_longue()
     {
         const auto film = outils::video_test(u"son-apres-la-fin-du-film.mkv"_s,
@@ -2021,6 +2036,51 @@ private slots:
         QVERIFY(!detect::localise_motif(neutre, uni, QPoint(3,2)));
         uni.setPixelColor(14, 9, Qt::red);
         QVERIFY(!detect::localise_motif(neutre, uni, QPoint(3,2)));
+    }
+
+    void mobile_flou_par_mouvement_et_couleur()
+    {
+        // Une balle jaune, floue de bougé, passe sur un mur à bandes claires et sombres : une parabole.
+        const auto centre = [](double n) { return QPointF(40 + 14.0 * n, 120 - 18.0 * n + 1.2 * n * n); };
+        const QPointF leurre = centre(4) + QPointF(0, 22); // une tache jaune immobile, dans la zone de recherche
+        const auto trame = [&](int n) {
+            QImage image(320, 200, QImage::Format_RGB888);
+            QPainter p(&image);
+            for (int y = 0; y < 200; y += 10)
+                p.fillRect(0, y, 320, 10, (y / 10) % 2 ? QColor(70, 60, 55) : QColor(200, 200, 205));
+            p.setRenderHint(QPainter::Antialiasing);
+            p.setPen(Qt::NoPen);
+            p.setBrush(QColor(220, 225, 60));
+            p.drawEllipse(leurre, 5, 5);
+            // le flou : la balle posée cinq fois en transparence pendant la pose, centrée sur l'instant n
+            p.setOpacity(0.4);
+            for (int k = -2; k <= 2; ++k)
+                p.drawEllipse(centre(n + k / 10.0), 5, 5);
+            return image;
+        };
+        std::vector<QImage> images;
+        for (int n = 0; n <= 6; ++n)
+            images.push_back(trame(n));
+        const std::array<QImage, 2> avant2{images[1], images[0]};
+        const auto couleur = detect::couleur_mobile(images[2], avant2, centre(2) + QPointF(1.5, -1)); // clic décentré
+        QVERIFY(couleur);
+        QVERIFY2((*couleur)[0] > 150 && (*couleur)[1] > 150 && (*couleur)[2] < 150, "couleur de la balle");
+        for (int n = 3; n <= 6; ++n) {
+            const std::array<QImage, 2> avant{images[n - 1], images[n - 2]};
+            const QPointF prevision = 2 * centre(n - 1) - centre(n - 2);
+            const auto p = detect::cherche_mobile(images[n], avant, prevision, 30, *couleur, true);
+            QVERIFY(p);
+            QVERIFY2(QLineF(*p, centre(n)).length() < 1.0, qPrintable(u"image %1 : %2, %3"_s.arg(n).arg(p->x()).arg(p->y())));
+        }
+        // Sans vitesse connue, toute la zone compte autant : la balle est retrouvée loin du dernier point.
+        const std::array<QImage, 2> avant3{images[2], images[1]};
+        const auto sans_vitesse = detect::cherche_mobile(images[3], avant3, centre(2), 40, *couleur, false);
+        QVERIFY(sans_vitesse && QLineF(*sans_vitesse, centre(3)).length() < 1.0);
+        // Rien ne bouge : aucune réponse, même sur la tache jaune.
+        const std::array<QImage, 1> meme{images[3]};
+        QVERIFY(!detect::cherche_mobile(images[3], meme, centre(3), 30, *couleur, true));
+        QVERIFY(!detect::cherche_mobile(images[4], avant3, leurre, 6, *couleur, true));
+        QVERIFY(!detect::cherche_mobile(images[3], avant3, {-5, 10}, 30, *couleur, true));
     }
 
     void visee_sur_un_detail()

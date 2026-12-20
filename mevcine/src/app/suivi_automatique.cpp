@@ -91,7 +91,7 @@ void App::etape_detection()
         }
     }
     objet_courant = 1;
-    if (numero_image == nombre_images_video) {
+    if (numero_image >= derniere_image()) {
         arrete_suivi();
         arrete_pointage();
     } else {

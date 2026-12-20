@@ -1,6 +1,7 @@
 #include "onglet_pointage.h"
 
 #include "app.h"
+#include "decoupage.h"
 #include "format.h"
 #include "i18n.h"
 #include "icones.h"
@@ -8,6 +9,7 @@
 
 #include <QApplication>
 #include <QCheckBox>
+#include <QComboBox>
 #include <QFileInfo>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -15,11 +17,13 @@
 #include <QLineEdit>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QPainterPath>
 #include <QPushButton>
 #include <QSignalBlocker>
 #include <QSlider>
 #include <QSpinBox>
 #include <QStackedWidget>
+#include <QStyleOptionSlider>
 #include <QToolButton>
 #include <QVBoxLayout>
 
@@ -32,10 +36,26 @@ namespace {
 
 /// côté de la loupe, en points d'écran
 constexpr int ZOOM_DIM = 136;
-/// grossissement de la loupe par rapport à l'image affichée
+/// grossissement de la loupe par rapport à l'image affichée, et grossissement maximal par rapport à la
+/// vidéo (la vue découpée est déjà agrandie)
 constexpr double GROSSISSEMENT = 2.0;
+constexpr double GROSSISSEMENT_MAX = 6.0;
 /// déplacement de la souris, en points d'écran, au-delà duquel un appui devient un glissement
 constexpr double SEUIL_GLISSEMENT = 6.0;
+
+/// la cible du pointage assisté : bleu clair si le mobile est reconnu, orange si elle prolonge seulement
+/// son mouvement
+QColor couleur_cible(const App &a)
+{
+    return a.visee_incertaine() ? dessin::ORANGE : QColor(106, 236, 250);
+}
+
+/// l'aide de la case « Pointage assisté », dans les deux modes
+QString texte_pointage_assiste()
+{
+    return trad("Après le premier point, MeVCine propose la position du mobile sur chaque image : Espace pour "
+                "valider, flèches pour déplacer la cible.");
+}
 
 /// un texte qui passe à la ligne
 QLabel *etiquette(QWidget *parent)
@@ -44,6 +64,44 @@ QLabel *etiquette(QWidget *parent)
     l->setWordWrap(true);
     return l;
 }
+
+/// La glissière des images. Pendant le réglage du découpage, elle parcourt toute la vidéo et montre
+/// l'intervalle choisi par une bande colorée sous la rainure.
+class GlissiereImages : public QSlider {
+public:
+    GlissiereImages(App &app, QWidget *parent)
+        : QSlider(Qt::Horizontal, parent)
+        , m_app(app)
+    {
+    }
+
+protected:
+    void paintEvent(QPaintEvent *event) override
+    {
+        QSlider::paintEvent(event);
+        if (!m_app.decoupage_en_cours() || !m_app.duree_decoupee() || maximum() <= minimum())
+            return;
+        QStyleOptionSlider option;
+        initStyleOption(&option);
+        const QRect rainure = style()->subControlRect(QStyle::CC_Slider, &option, QStyle::SC_SliderGroove, this);
+        const QRect poignee = style()->subControlRect(QStyle::CC_Slider, &option, QStyle::SC_SliderHandle, this);
+        // les positions des images sur la rainure, comme celles de la poignée
+        const int course = rainure.width() - poignee.width();
+        const auto x = [&](int valeur) {
+            return rainure.left() + poignee.width() / 2.0 +
+                   QStyle::sliderPositionFromValue(minimum(), maximum(), valeur, course);
+        };
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.setPen(Qt::NoPen);
+        p.setBrush(dessin::VERT);
+        const double y = rainure.bottom() + 1.0;
+        p.drawRoundedRect(QRectF(QPointF(x(m_app.debut_decoupe()) - 1.5, y), QPointF(x(m_app.fin_decoupe()) + 1.5, y + 3.0)), 1.5, 1.5);
+    }
+
+private:
+    App &m_app;
+};
 
 } // namespace
 
@@ -91,6 +149,8 @@ void ZoneVideo::actualise()
 
 dessin::Vue ZoneVideo::vue() const
 {
+    if (const auto region = m_app.region_affichee())
+        return dessin::Vue::ajuste(QRectF(rect()), *region);
     return dessin::Vue::ajuste(QRectF(rect()), m_app.dimensions());
 }
 
@@ -136,10 +196,14 @@ void ZoneVideo::paintEvent(QPaintEvent *)
     // l'image réduite à la taille de la vue, refaite seulement quand l'image ou la vue changent
     const qreal ppp = devicePixelRatioF();
     const QSize taille = (v.rect.size() * ppp).toSize();
-    if (m_cle_cache != img.cacheKey() || m_cache.size() != taille) {
-        m_cache = QPixmap::fromImage(img.scaled(taille, Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
+    const auto region = m_app.region_affichee();
+    if (m_cle_cache != img.cacheKey() || m_cache.size() != taille || m_region_cache != region) {
+        // la vue découpée : seule la partie choisie est agrandie
+        const QImage source = region ? img.copy(region->toAlignedRect()) : img;
+        m_cache = QPixmap::fromImage(source.scaled(taille, Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
         m_cache.setDevicePixelRatio(ppp);
         m_cle_cache = img.cacheKey();
+        m_region_cache = region;
     }
     p.drawPixmap(v.rect.topLeft(), m_cache);
     p.setClipRect(v.rect);
@@ -243,12 +307,36 @@ void ZoneVideo::dessine_sur_video(QPainter &p, const dessin::Vue &vue) const
         p.setBrush(Qt::NoBrush);
         p.setPen(QPen(Qt::black, 3));
         p.drawEllipse(centre, 9, 9);
-        p.setPen(QPen(QColor(106, 236, 250), 2, Qt::DashLine));
+        p.setPen(QPen(couleur_cible(a), 2, Qt::DashLine));
         p.drawEllipse(centre, 9, 9);
         p.setPen(QPen(Qt::black, 3));
         p.drawPoint(centre);
         p.setPen(QPen(Qt::white, 1));
         p.drawPoint(centre);
+    }
+    // le cadre du découpage, pendant son réglage : l'extérieur est assombri
+    if (a.decoupage_en_cours() && a.decoupage.cadre) {
+        const QRectF &c = *a.decoupage.cadre;
+        const QRectF cadre = QRectF(vue.ecran({c.left(), c.top()}), vue.ecran({c.right(), c.bottom()})).normalized();
+        QPainterPath ombre;
+        ombre.setFillRule(Qt::OddEvenFill);
+        ombre.addRect(vue.rect);
+        ombre.addRect(cadre);
+        p.fillPath(ombre, QColor(0, 0, 0, 140));
+        p.setBrush(Qt::NoBrush);
+        p.setPen(QPen(Qt::black, 3.0));
+        p.drawRect(cadre);
+        p.setPen(QPen(Qt::white, 1.5, Qt::DashLine));
+        p.drawRect(cadre);
+        // les poignées : les coins et le milieu des bords
+        p.setPen(QPen(Qt::black, 1.0));
+        p.setBrush(Qt::white);
+        for (const QPointF &q : {cadre.topLeft(), cadre.topRight(), cadre.bottomLeft(), cadre.bottomRight(),
+                                 QPointF(cadre.center().x(), cadre.top()), QPointF(cadre.center().x(), cadre.bottom()),
+                                 QPointF(cadre.left(), cadre.center().y()), QPointF(cadre.right(), cadre.center().y())})
+            p.drawRect(QRectF(q - QPointF(3.5, 3.5), QSizeF(7.0, 7.0)));
+        dessin::texte(p, cadre.topLeft() + QPointF(8, -10), u"%1 × %2 px"_s.arg(qRound(c.width())).arg(qRound(c.height())),
+                      12.0, Qt::white, QColor(0, 0, 0, 170), false);
     }
     // les zones à suivre automatiquement
     if (a.etat == Etat::SelectionMotifs || a.etat == Etat::SuiviAutomatique) {
@@ -274,10 +362,40 @@ void ZoneVideo::maj_curseur(QPointF pos)
     setCursor(m_app.curseur(dans_vue || m_glisse ? std::optional(v.image(pos)) : std::nullopt, v.echelle));
 }
 
+std::optional<Vecteur> ZoneVideo::deplacement_de_cible(const QKeyEvent *event) const
+{
+    if (!m_app.visee_proposee() || m_app.zone_pointage() != this || montre_apercu() || m_appui)
+        return {};
+    const auto modificateurs = event->modifiers() & ~Qt::KeypadModifier;
+    if (modificateurs != Qt::NoModifier && modificateurs != Qt::ShiftModifier)
+        return {};
+    // un pixel vidéo par appui, cinq avec Maj
+    const double pas = modificateurs == Qt::ShiftModifier ? 5.0 : 1.0;
+    switch (event->key()) {
+    case Qt::Key_Left: return Vecteur(-pas, 0);
+    case Qt::Key_Right: return Vecteur(pas, 0);
+    case Qt::Key_Up: return Vecteur(0, -pas);
+    case Qt::Key_Down: return Vecteur(0, pas);
+    default: return {};
+    }
+}
+
+bool ZoneVideo::event(QEvent *event)
+{
+    // Pendant le pointage assisté, les flèches déplacent la cible au lieu de changer d'image (Page ↑ et
+    // Page ↓ changent toujours d'image).
+    if (event->type() == QEvent::ShortcutOverride && deplacement_de_cible(static_cast<QKeyEvent *>(event))) {
+        event->accept();
+        return true;
+    }
+    return QWidget::event(event);
+}
+
 void ZoneVideo::keyPressEvent(QKeyEvent *event)
 {
     if (const auto cible = m_app.visee_proposee(); cible && m_app.zone_pointage() == this && !montre_apercu() && !m_appui) {
-        if (event->key() == Qt::Key_Space && event->modifiers() == Qt::NoModifier) {
+        const bool validation = event->key() == Qt::Key_Space || event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter;
+        if (validation && (event->modifiers() & ~Qt::KeypadModifier) == Qt::NoModifier) {
             if (!event->isAutoRepeat()) {
                 m_app.clic_pointage(*cible, Pointage::Saisie::Assistee);
                 m_app.rafraichit();
@@ -285,29 +403,20 @@ void ZoneVideo::keyPressEvent(QKeyEvent *event)
             event->accept();
             return;
         }
-        if (event->modifiers() == Qt::ShiftModifier) {
-            Vecteur pas;
-            switch (event->key()) {
-            case Qt::Key_Left:
-                pas.x = -1;
-                break;
-            case Qt::Key_Right:
-                pas.x = 1;
-                break;
-            case Qt::Key_Up:
-                pas.y = -1;
-                break;
-            case Qt::Key_Down:
-                pas.y = 1;
-                break;
-            default:
-                QWidget::keyPressEvent(event);
-                return;
-            }
-            m_app.ajuste_visee(pas);
+        if (const auto pas = deplacement_de_cible(event)) {
+            m_app.ajuste_visee(*pas);
             event->accept();
             return;
         }
+    }
+    // Espace lance ou arrête la lecture de la vidéo
+    if (event->key() == Qt::Key_Space && event->modifiers() == Qt::NoModifier && !m_appui && !montre_apercu()) {
+        if (!event->isAutoRepeat()) {
+            m_app.bascule_lecture();
+            m_app.rafraichit();
+        }
+        event->accept();
+        return;
     }
     QWidget::keyPressEvent(event);
 }
@@ -318,10 +427,14 @@ void ZoneVideo::mousePressEvent(QMouseEvent *event)
         quitte_survol();
         return;
     }
+    if (m_app.lecture_en_cours()) {
+        // un clic pendant la lecture l'arrête, sur l'image affichée
+        m_app.arrete_lecture();
+        m_app.rafraichit();
+    }
     if (m_appui || !m_app.image_affichee())
         return;
-    if (m_app.guide.visee_assistee && m_app.simplifie())
-        setFocus(Qt::MouseFocusReason);
+    setFocus(Qt::MouseFocusReason);
     m_image_appui = m_app.index;
     m_appui = event->position();
     m_bouton = event->button();
@@ -398,7 +511,7 @@ std::optional<Vecteur> Loupe::centre() const
 
 double Loupe::grossissement() const
 {
-    const double zoom = GROSSISSEMENT * m_app.zone_pointage()->vue().echelle;
+    const double zoom = std::min(GROSSISSEMENT * m_app.zone_pointage()->vue().echelle, GROSSISSEMENT_MAX);
     return m_app.visee_proposee() ? std::max(3.0, zoom) : zoom;
 }
 
@@ -494,7 +607,7 @@ void Loupe::paintEvent(QPaintEvent *)
     if (a.visee_proposee()) {
         p.setPen(QPen(Qt::black, 3));
         p.drawEllipse(c, rayon, rayon);
-        p.setPen(QPen(QColor(106, 236, 250), 2, Qt::DashLine));
+        p.setPen(QPen(couleur_cible(a), 2, Qt::DashLine));
     } else {
         p.setPen(QPen(QColor(255, 64, 255), 1.0));
     }
@@ -662,13 +775,32 @@ ControlesImage::ControlesImage(App &app, QWidget *parent, bool dans_plein_ecran)
         m_app.pivote_video(90);
         m_app.rafraichit();
     });
+    // la lecture de la vidéo, et sa vitesse
+    m_lecture = outil(icones::Commande::Lecture);
+    m_lecture->setObjectName(u"lecture"_s);
+    connect(m_lecture, &QToolButton::clicked, this, [this] {
+        m_app.bascule_lecture();
+        m_app.rafraichit();
+    });
+    // la vitesse, en facteurs courts pour tenir dans une barre étroite
+    m_vitesse = new QComboBox(this);
+    m_vitesse->addItem(u"× 1"_s, 1.0);
+    m_vitesse->addItem(u"× ½"_s, 0.5);
+    m_vitesse->addItem(u"× ¼"_s, 0.25);
+    m_vitesse->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+    m_vitesse->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    connect(m_vitesse, &QComboBox::activated, this, [this](int i) {
+        m_app.change_vitesse_lecture(m_vitesse->itemData(i).toDouble());
+        m_app.rafraichit();
+    });
     m_image = new QLabel(this);
     m_numero = new QSpinBox(this);
     m_sur = new QLabel(this);
-    m_glissiere = new QSlider(Qt::Horizontal, this);
+    m_glissiere = new GlissiereImages(app, this);
     const auto change = [this](int i) {
         if (m_app.controle_image_actif() && m_app.video) {
-            m_app.change_image(i);
+            m_app.arrete_lecture();
+            m_app.va_a_image(i);
             m_app.rafraichit();
         }
     };
@@ -694,8 +826,11 @@ ControlesImage::ControlesImage(App &app, QWidget *parent, bool dans_plein_ecran)
             m_app.ouvre_plein_ecran();
         m_app.rafraichit();
     });
-    for (QWidget *w : {static_cast<QWidget *>(m_gauche), static_cast<QWidget *>(m_droite), static_cast<QWidget *>(m_image),
-                       static_cast<QWidget *>(m_numero), static_cast<QWidget *>(m_sur)})
+    for (QWidget *w : {static_cast<QWidget *>(m_gauche), static_cast<QWidget *>(m_droite), static_cast<QWidget *>(m_lecture),
+                       static_cast<QWidget *>(m_vitesse)})
+        l->addWidget(w);
+    l->addSpacing(6);
+    for (QWidget *w : {static_cast<QWidget *>(m_image), static_cast<QWidget *>(m_numero), static_cast<QWidget *>(m_sur)})
         l->addWidget(w);
     l->addWidget(m_glissiere, 1);
     l->addWidget(m_defaire);
@@ -717,17 +852,31 @@ void ControlesImage::actualise()
     m_droite->setToolTip(trad("Tourner la vidéo d'un quart de tour vers la droite"));
     m_gauche->setAccessibleName(m_gauche->toolTip());
     m_droite->setAccessibleName(m_droite->toolTip());
+    const bool lecture = a.lecture_en_cours();
+    m_lecture->setIcon(icones::commande(lecture ? icones::Commande::Pause : icones::Commande::Lecture));
+    m_lecture->setToolTip(lecture ? trad("Arrêter la lecture (Espace)") : trad("Lire la vidéo (Espace)"));
+    m_lecture->setAccessibleName(lecture ? trad("Pause") : trad("Lecture"));
+    m_lecture->setEnabled(actif && a.nombre_images_video > 1);
+    {
+        const QSignalBlocker b(m_vitesse);
+        m_vitesse->setCurrentIndex(std::max(0, m_vitesse->findData(a.vitesse_lecture)));
+    }
+    m_vitesse->setToolTip(trad("Vitesse de lecture de la vidéo : normale, ralentie deux fois ou quatre fois"));
+    m_vitesse->setAccessibleName(m_vitesse->toolTip());
+    m_vitesse->setEnabled(actif && a.nombre_images_video > 1);
     m_image->setText(trad("Image n°"));
     m_image->setToolTip(trad("Choix de l'image dans la vidéo"));
     m_image->setEnabled(actif);
+    // en dehors du réglage du découpage, seules les images de l'intervalle choisi se parcourent
     const int max = std::max(a.nombre_images_video, 1);
     {
         const QSignalBlocker b1(m_numero), b2(m_glissiere);
-        m_numero->setRange(1, max);
+        m_numero->setRange(a.premiere_image(), a.derniere_image());
         m_numero->setValue(a.index);
-        m_glissiere->setRange(1, max);
+        m_glissiere->setRange(a.premiere_image(), a.derniere_image());
         m_glissiere->setValue(a.index);
     }
+    m_glissiere->update();
     m_numero->setEnabled(actif);
     m_glissiere->setEnabled(actif);
     m_sur->setText(trad("sur {}", max));
@@ -947,6 +1096,15 @@ ControlesPointage::ControlesPointage(App &app, QWidget *parent)
         m_app.rafraichit();
     });
     l->addWidget(m_auto);
+    m_assiste = new QCheckBox(this);
+    m_assiste->setIcon(icones::commande(icones::Commande::ViseeAssistee));
+    connect(m_assiste, &QCheckBox::toggled, this, [this](bool v) {
+        m_app.visee_assistee = v;
+        m_app.rafraichit();
+        if (v)
+            m_app.zone_pointage()->setFocus(Qt::OtherFocusReason);
+    });
+    l->addWidget(m_assiste);
     m_demarrer = bouton(icones::Commande::Demarrer, [this] {
         m_app.lance_pointage();
         if (m_app.etat == Etat::SelectionMotifs)
@@ -992,6 +1150,15 @@ ControlesPointage::ControlesPointage(App &app, QWidget *parent)
     m_cadence = etiquette(this);
     dessin::colore(m_cadence, dessin::Ton::Attention);
     l->addWidget(m_cadence);
+    // le découpage : le bouton ouvre ses réglages, sous lui
+    m_decouper = bouton(icones::Commande::Decouper, [this] { m_app.bascule_decoupage(); });
+    m_decouper->setCheckable(true);
+    l->addWidget(m_decouper);
+    m_resume_decoupage = etiquette(this);
+    dessin::discret(m_resume_decoupage);
+    l->addWidget(m_resume_decoupage);
+    m_decoupage = new PanneauDecoupage(app, this);
+    l->addWidget(m_decoupage);
     l->addSpacing(4);
     l->addWidget(dessin::trait(this));
     m_recommencer = bouton(icones::Commande::Recommencer, [this] { m_app.confirme_si_mesures({Apres::Type::ToutRecommencer}); });
@@ -1013,14 +1180,19 @@ void ControlesPointage::actualise()
     m_objets->setToolTip(trad("Nombre d'objets à suivre"));
     m_objets->setEnabled(en_preparation);
     {
-        const QSignalBlocker b1(m_nombre_objets), b2(m_auto);
+        const QSignalBlocker b1(m_nombre_objets), b2(m_auto), b3(m_assiste);
         m_nombre_objets->setValue(a.nombre_objets_demandes);
         m_auto->setChecked(a.suivi_auto);
+        m_assiste->setChecked(a.visee_assistee);
     }
     m_nombre_objets->setEnabled(en_preparation);
     m_auto->setText(trad("Suivi automatique"));
     m_auto->setToolTip(trad("Le programme retrouve les objets sur chaque image : tracez d'abord un cadre autour de chacun"));
     m_auto->setEnabled(en_preparation);
+    m_assiste->setText(trad("Pointage assisté"));
+    m_assiste->setToolTip(texte_pointage_assiste());
+    m_assiste->setEnabled(a.video && !a.suivi_auto && !a.choix_origine &&
+                          (etat == Etat::Preparation || etat == Etat::Pointage || etat == Etat::SerieEnCours));
     // pendant le pointage, « Arrêter » ; une fois arrêté, « Reprendre », avec les mesures déjà faites
     const bool arrete = etat == Etat::Pointage && a.pointage_arrete;
     if (arrete) {
@@ -1069,6 +1241,24 @@ void ControlesPointage::actualise()
     m_cadence->setToolTip(trad("Les images de cette vidéo ne sont pas régulièrement espacées dans le temps "
                                "(téléphone, images perdues) : les dates réelles des images sont utilisées. "
                                "Le nombre d'images par seconde est la cadence habituelle de la caméra."));
+
+    const bool decoupage = a.decoupage_en_cours();
+    m_decouper->setChecked(decoupage);
+    m_decouper->setText(decoupage ? trad("Terminer le découpage") : trad("Découper la vidéo"));
+    m_decouper->setIcon(icones::commande(decoupage ? icones::Commande::Valider : icones::Commande::Decouper));
+    m_decouper->setToolTip(trad("Garder le début et la fin du mouvement, et la zone utile de l'image"));
+    m_decouper->setEnabled(decoupage || ((etat == Etat::Preparation || (etat == Etat::Pointage && a.pointage_arrete)) &&
+                                         !a.refait && !a.choix_origine));
+    m_decoupage->setVisible(decoupage);
+    if (decoupage)
+        m_decoupage->actualise();
+    QStringList resume;
+    if (a.duree_decoupee())
+        resume << trad("Images {} à {}", a.debut_decoupe(), a.fin_decoupe());
+    if (a.decoupage.cadre)
+        resume << trad("cadre de {} × {} px", qRound(a.decoupage.cadre->width()), qRound(a.decoupage.cadre->height()));
+    m_resume_decoupage->setText(resume.join(u" · "_s));
+    m_resume_decoupage->setVisible(!decoupage && !resume.isEmpty());
 
     m_recommencer->setText(trad("Tout recommencer"));
     m_recommencer->setToolTip(trad("Recommencer le pointage en gardant ou non l’étalon et le repère"));

@@ -47,6 +47,7 @@
 #include <QTabBar>
 #include <QTabWidget>
 #include <QTableWidget>
+#include <QElapsedTimer>
 #include <QTemporaryDir>
 #include <QStandardPaths>
 #include <QTest>
@@ -1028,6 +1029,12 @@ private slots:
         auto app = fenetre(outils::mire(28), Mode::Simplifie);
         App &a = *app;
         QCOMPARE(a.etat, Etat::Preparation);
+        // l'étape 1, facultative : regarder la vidéo et la découper
+        QCOMPARE(a.guide.etape, Etape::Video);
+        QVERIFY(!a.choix_origine);
+        QCOMPARE(a.page_d_aide(), u"simplifie.html#video"_s);
+        QVERIFY(a.etape_accessible(Etape::Origine));
+        QVERIFY(clique(a, u"Suivant"_s));
         QCOMPARE(a.guide.etape, Etape::Origine);
         QVERIFY(a.choix_origine);
         QCOMPARE(a.page_d_aide(), u"simplifie.html#origine"_s);
@@ -1170,7 +1177,7 @@ private slots:
         rendu(a, u"15_guide_pointage"_s);
         QVERIFY(clique(a, u"Terminer le pointage"_s));
         QCOMPARE(a.guide.etape, Etape::Export);
-        QCOMPARE(a.message_par_defaut(), u"Étape 5 sur 5 : Export"_s);
+        QCOMPARE(a.message_par_defaut(), u"Étape 6 sur 6 : Export"_s);
         for (Etape e : TOUTES_LES_ETAPES) {
             const QString titre = u"%1. %2"_s.arg(numero(e)).arg(nom(e));
             QAbstractButton *etape = bouton(a, titre);
@@ -1183,7 +1190,7 @@ private slots:
         QCOMPARE(a.guide.etape, Etape::Pointage);
         QVERIFY(tableau(a)->isVisible());
         QCOMPARE(tableau(a)->table()->rowCount(), 10);
-        QVERIFY(clique(a, u"5. Export"_s));
+        QVERIFY(clique(a, u"6. Export"_s));
         // en dehors du pointage, un clic sur l'image ne pointe rien
         clic_image(a, {100, 100});
         QCOMPARE(a.pointage.nb_images_pointees(), 10);
@@ -1736,7 +1743,7 @@ private slots:
         ZoneVideo *z = zone(a);
         auto *loupe = a.m_guide->findChild<Loupe *>();
         const QPointF centre = QRectF(loupe->rect()).center();
-        QVERIFY(clique(a, u"Visée assistée"_s));
+        QVERIFY(clique(a, u"Pointage assisté"_s));
         clic(loupe, centre);
         QVERIFY(!a.visee_proposee());
         QCOMPARE(a.pointage.nb_images_pointees(), 0);
@@ -1775,7 +1782,15 @@ private slots:
         QCOMPARE(a.index, 4);
         const auto quatrieme = a.visee_proposee();
         QVERIFY(quatrieme);
+        // Les flèches déplacent la cible d'un pixel, de cinq avec Maj, sans changer d'image.
+        QTest::keyClick(z, Qt::Key_Right);
+        QCOMPARE(a.index, 4);
+        QCOMPARE(loupe->centre(), *quatrieme + Vecteur(1, 0));
+        QTest::keyClick(z, Qt::Key_Up, Qt::ShiftModifier);
+        QTest::keyClick(z, Qt::Key_Left);
         QTest::keyClick(z, Qt::Key_Down, Qt::ShiftModifier);
+        QTest::keyClick(z, Qt::Key_Down);
+        QCOMPARE(a.index, 4);
         QCOMPARE(loupe->centre(), *quatrieme + Vecteur(0, 1));
         QVERIFY(clique(a, u"Plein écran"_s));
         auto *pe = a.m_plein_ecran;
@@ -1801,12 +1816,13 @@ private slots:
         QApplication::sendEvent(z, &repetee);
         QCOMPARE(a.index, 6);
 
-        // Un clic libre a priorité. Sans détail identifiable, la loupe et Espace ne créent aucune mesure.
+        // Un clic libre a priorité. Hors de l'image, la position prévue n'est pas proposée : la loupe et Espace
+        // ne créent aucune mesure.
         clic_image(a, {240, 40});
         QCOMPARE(a.index, 7);
         QCOMPARE(a.pointage.saisie(1, 5), Pointage::Saisie::Manuelle);
         QVERIFY(!a.visee_proposee());
-        QVERIFY(affiche(a, u"Détail incertain. Pointez-le dans la vidéo."_s));
+        QVERIFY(affiche(a, u"Mobile introuvable. Pointez-le sur l'image."_s));
         clic(loupe, centre);
         QTest::keyClick(z, Qt::Key_Space);
         QCOMPARE(a.pointage.nb_images_pointees(), 6);
@@ -1828,12 +1844,12 @@ private slots:
         QVERIFY(!a.visee_proposee());
         a.change_mode(Mode::Simplifie);
         a.rafraichit();
-        QVERIFY(a.guide.visee_assistee);
+        QVERIFY(a.visee_assistee);
         const auto exemples = a.pointage.exemples_visee(1, 7);
         const QString fichier = temporaire(u"visee.mevcine"_s);
         a.ecrit_projet(fichier);
         a.charge_projet(fichier);
-        QVERIFY(a.guide.visee_assistee);
+        QVERIFY(a.visee_assistee);
         QCOMPARE(a.pointage.saisie(1, 1), Pointage::Saisie::Assistee);
         QCOMPARE(a.pointage.saisie(1, 2), Pointage::Saisie::AssisteeCorrigee);
         QCOMPARE(a.pointage.saisie(1, 3), Pointage::Saisie::AssisteeCorrigee);
@@ -1854,11 +1870,68 @@ private slots:
         QCOMPARE(a.pointage.exemples_visee(1, 7).size(), 3u);
     }
 
+    void pointage_assiste_en_mode_expert()
+    {
+        auto app = fenetre(outils::mire(16), Mode::Expert);
+        App &a = *app;
+        a.pointage.echelle = {{10, 10}, {110, 10}, 1.0};
+        QVERIFY(clique(a, u"Pointage assisté"_s));
+        QVERIFY(a.visee_assistee);
+        QVERIFY(clique(a, u"Démarrer le pointage"_s));
+        QVERIFY(!a.visee_proposee());
+        QVERIFY(affiche(a, u"Cliquez sur le mobile : MeVCine proposera ensuite sa position sur les images suivantes."_s));
+        clic_image(a, {56.25, 115.5});
+        QCOMPARE(a.index, 2);
+        const auto cible = a.visee_proposee();
+        QVERIFY(cible && !a.visee_incertaine());
+        QVERIFY((*cible - Vecteur(64.25, 115.5)).module() <= 1);
+        QVERIFY(affiche(a, u"Espace : valider et passer à l'image suivante. Flèches : déplacer la cible. Un clic dans la "
+                           "loupe ou sur l'image place le point ailleurs."_s));
+        // Les flèches déplacent la cible, Entrée la valide.
+        ZoneVideo *z = zone(a);
+        QVERIFY(z->hasFocus());
+        QTest::keyClick(z, Qt::Key_Right);
+        QTest::keyClick(z, Qt::Key_Up, Qt::ShiftModifier);
+        QCOMPARE(a.index, 2);
+        QCOMPARE(*a.visee_proposee(), *cible + Vecteur(1, -5));
+        QTest::keyClick(z, Qt::Key_Return);
+        QCOMPARE(a.pointage.point_de_l_objet(1, 1), *cible + Vecteur(1, -5));
+        QCOMPARE(a.pointage.saisie(1, 1), Pointage::Saisie::AssisteeCorrigee);
+        QCOMPARE(a.index, 3);
+        // Page ↓ et Page ↑ changent d'image. Sans point sur l'image précédente, pas de cible.
+        QTest::keyClick(z, Qt::Key_PageDown);
+        QCOMPARE(a.index, 4);
+        QVERIFY(!a.visee_proposee());
+        QTest::keyClick(z, Qt::Key_PageUp);
+        QCOMPARE(a.index, 3);
+        QVERIFY(a.visee_proposee());
+        // Sur le fond uni et immobile, rien n'est reconnu : la cible orange prolonge le mouvement.
+        clic_image(a, {200.5, 40.5});
+        clic_image(a, {206.5, 40.5});
+        QCOMPARE(a.index, 5);
+        QVERIFY(a.visee_incertaine());
+        QCOMPARE(*a.visee_proposee(), Vecteur(212.5, 40.5));
+        QVERIFY(affiche(a, u"Mobile pas reconnu : la cible prolonge son mouvement. Placez-la sur le mobile avec les "
+                           "flèches, ou cliquez sur lui, puis Espace."_s));
+        const QImage vue = z->grab().toImage();
+        const QPoint sur_le_cercle = (z->vue().ecran({212.5, 40.5}) + QPointF(9, 0)).toPoint() * z->devicePixelRatio();
+        bool orange = false;
+        for (int dy = -2; dy <= 2; ++dy)
+            orange = orange || vue.pixelColor(sur_le_cercle + QPoint(0, dy)) == dessin::ORANGE;
+        QVERIFY(orange);
+        QTest::keyClick(z, Qt::Key_Space);
+        QCOMPARE(a.pointage.saisie(1, 4), Pointage::Saisie::Assistee);
+        // Le pointage arrêté ne propose plus rien ; la case reste cochée pour la suite.
+        QVERIFY(clique(a, u"Arrêter le pointage"_s));
+        QVERIFY(!a.visee_proposee());
+        QVERIFY(a.visee_assistee);
+    }
+
     void visee_apres_correction_et_suppression()
     {
         auto app = fenetre(outils::mire(16), Mode::Simplifie);
         App &a = *app;
-        a.guide.origine_choisie = a.guide.axes_choisis = a.guide.visee_assistee = true;
+        a.guide.origine_choisie = a.guide.axes_choisis = a.visee_assistee = true;
         a.pointage.echelle = {{10, 10}, {110, 10}, 1.0};
         a.va_a_l_etape(Etape::Pointage);
         a.rafraichit();
@@ -1867,22 +1940,25 @@ private slots:
         QVERIFY(a.visee_proposee());
         a.clic_pointage(*a.visee_proposee() + Vecteur(6, 0), Pointage::Saisie::Assistee);
         a.rafraichit();
-        QVERIFY(!a.visee_proposee());
-        QTest::keyClick(zone(a), Qt::Key_Space);
-        QCOMPARE(a.pointage.nb_images_pointees(), 2);
-        QCOMPARE(a.index, 3);
+        // Les deux références ne désignent plus le même détail : la cible suit alors le mobile qui bouge, ici le
+        // centre du carré blanc (x = 72 sur la troisième image).
+        const auto pres_du_carre = [&](double x) {
+            const auto cible = a.visee_proposee();
+            return cible && !a.visee_incertaine() && (*cible - Vecteur(x, 115)).module() < 2.5;
+        };
+        QVERIFY2(pres_du_carre(72), qPrintable(a.visee_proposee().value_or(Vecteur()).texte()));
         a.clic_pointage({72.25, 115.5});
         a.rafraichit();
         QCOMPARE(a.index, 4);
-        QVERIFY(!a.visee_proposee());
-        // Même image affichée et même dernière mesure. Retirer la référence en conflit libère la visée.
+        QVERIFY2(pres_du_carre(80), qPrintable(a.visee_proposee().value_or(Vecteur()).texte() + (a.visee_incertaine() ? u" incertaine"_s : QString())));
+        // Même image affichée et même dernière mesure. Retirer la référence en conflit rend la main au détail.
         a.pointage.supprime_points({{1, 1}});
         a.rafraichit();
         QVERIFY(a.visee_proposee());
         QVERIFY2((*a.visee_proposee() - Vecteur(80.25, 115.5)).module() < 1, qPrintable(a.visee_proposee()->texte()));
         a.pointage.annule_mesure();
         a.rafraichit();
-        QVERIFY(!a.visee_proposee());
+        QVERIFY(pres_du_carre(80));
         // Refaire cette mesure en expert doit aussi remplacer l'ancien exemple en mode simplifié.
         a.change_mode(Mode::Expert);
         a.reprend_mesure(2);
@@ -1900,7 +1976,7 @@ private slots:
         auto app = fenetre(outils::mire(16), Mode::Simplifie);
         App &a = *app;
         a.nombre_objets_demandes = 2;
-        a.guide.origine_choisie = a.guide.axes_choisis = a.guide.visee_assistee = true;
+        a.guide.origine_choisie = a.guide.axes_choisis = a.visee_assistee = true;
         a.pointage.echelle = {{10, 10}, {110, 10}, 1.0};
         a.va_a_l_etape(Etape::Pointage);
         a.change_image(15);
@@ -2297,6 +2373,148 @@ private slots:
         QVERIFY(!bouton(a, u"Point suivant à vérifier (1)"_s));
     }
 
+    /// L'étape Vidéo : la lecture, le début et la fin du mouvement, le cadre de la zone utile ; puis la
+    /// vue découpée, le clic droit qui montre l'image entière, et le découpage gardé dans le projet.
+    void decoupage_et_lecture()
+    {
+        auto app = fenetre(outils::mire(28), Mode::Simplifie);
+        App &a = *app;
+        QCOMPARE(a.guide.etape, Etape::Video);
+        QVERIFY(a.decoupage_en_cours());
+
+        // la lecture avance d'image en image ; un nouvel appui l'arrête
+        QVERIFY(clique(a, u"Lecture"_s));
+        QVERIFY(a.lecture_en_cours());
+        QTRY_VERIFY_WITH_TIMEOUT(a.index >= 4, 5000);
+        QVERIFY(clique(a, u"Pause"_s));
+        QVERIFY(!a.lecture_en_cours());
+
+        // le début et la fin du mouvement
+        a.change_image(5);
+        a.rafraichit();
+        QVERIFY(clique(a, u"Début ici"_s));
+        a.change_image(12);
+        a.rafraichit();
+        QVERIFY(clique(a, u"Fin ici"_s));
+        QCOMPARE(a.debut_decoupe(), 5);
+        QCOMPARE(a.fin_decoupe(), 12);
+        QVERIFY(affiche(a, u"Images 5 à 12 sur 28 (0,28 s)"_s));
+        // pendant le réglage, toute la vidéo reste accessible ; la lecture tourne sur l'intervalle
+        QCOMPARE(a.premiere_image(), 1);
+        QCOMPARE(a.derniere_image(), 28);
+        a.change_vitesse_lecture(1.0);
+        a.bascule_lecture();
+        QCOMPARE(a.index, 5);
+        int plus_grande = a.index;
+        bool revenue = false;
+        QElapsedTimer duree;
+        duree.start();
+        for (int precedente = a.index; duree.elapsed() < 3000 && !revenue; precedente = a.index) {
+            QTest::qWait(5);
+            plus_grande = std::max(plus_grande, a.index);
+            revenue = a.index < precedente;
+        }
+        a.arrete_lecture();
+        QVERIFY(revenue);
+        QCOMPARE(plus_grande, 12);
+
+        // le cadre : un tirer-glisser, puis on le déplace et on tire son bord droit
+        glisse_image(a, {40, 30}, {200, 150});
+        QVERIFY(a.decoupage.cadre);
+        QCOMPARE(*a.decoupage.cadre, QRectF(40, 30, 160, 120));
+        glisse_image(a, {100, 80}, {110, 90});
+        QCOMPARE(*a.decoupage.cadre, QRectF(50, 40, 160, 120));
+        glisse_image(a, {210, 100}, {300, 100});
+        QCOMPARE(*a.decoupage.cadre, QRectF(50, 40, 250, 120));
+        QVERIFY(affiche(a, u"Cadre de 250 × 120 px, sur 400 × 300 px"_s));
+        // pendant le réglage, l'image entière est affichée
+        QVERIFY(!a.region_affichee());
+        rendu(a, u"30_decoupage_reglage"_s);
+
+        // en quittant l'étape, la vue découpée s'affiche ; les coordonnées restent celles de la vidéo
+        QVERIFY(clique(a, u"Suivant"_s));
+        QCOMPARE(a.guide.etape, Etape::Origine);
+        QCOMPARE(a.region_affichee(), a.decoupage.cadre);
+        QCOMPARE(zone(a)->vue().coin, QPointF(50, 40));
+        QVERIFY(zone(a)->vue().echelle > 2.0);
+        clic_image(a, {120, 100});
+        QVERIFY2((a.pointage.origine - Vecteur(120, 100)).module() < 0.5, qUtf8Printable(a.pointage.origine.texte()));
+        rendu(a, u"31_decoupage_vue"_s);
+        // on ne parcourt plus que l'intervalle choisi
+        QCOMPARE(a.premiere_image(), 5);
+        QCOMPARE(a.derniere_image(), 12);
+        a.va_a_image(20);
+        QCOMPARE(a.index, 12);
+        a.va_a_image(1);
+        QCOMPARE(a.index, 5);
+
+        // La rotation se fait à l'étape 1, avant tout : le cadre et l'intervalle survivent à un quart de
+        // tour, dans un sens puis dans l'autre.
+        QVERIFY(!bouton(a, u"Vers la droite"_s));
+        QVERIFY(clique(a, u"Précédent"_s));
+        QCOMPARE(a.guide.etape, Etape::Video);
+        QVERIFY(clique(a, u"Vers la droite"_s));
+        QCOMPARE(a.dimensions(), QSize(300, 400));
+        QCOMPARE(*a.decoupage.cadre, QRectF(140, 50, 120, 250));
+        QCOMPARE(a.fin_decoupe(), 12);
+        QVERIFY(clique(a, u"Vers la gauche"_s));
+        QCOMPARE(a.dimensions(), QSize(400, 300));
+        QCOMPARE(*a.decoupage.cadre, QRectF(50, 40, 250, 120));
+        QVERIFY(clique(a, u"Suivant"_s));
+        QCOMPARE(a.region_affichee(), a.decoupage.cadre);
+        clic_image(a, {120, 100});
+
+        // le clic droit ne change ni la vue ni les mesures
+        ZoneVideo *z = zone(a);
+        const int points = a.pointage.nb_images_pointees();
+        clic(z, z->vue().ecran({150, 100}), Qt::RightButton);
+        QCOMPARE(a.region_affichee(), a.decoupage.cadre);
+        QCOMPARE(a.pointage.nb_images_pointees(), points);
+
+        // le projet garde le découpage
+        const QString projet = temporaire(u"decoupage.mevcine"_s);
+        a.ecrit_projet(projet);
+        auto reprise = fenetre(projet, Mode::Simplifie, {}, true);
+        QCOMPARE(reprise->decoupage.cadre, a.decoupage.cadre);
+        QCOMPARE(reprise->debut_decoupe(), 5);
+        QCOMPARE(reprise->fin_decoupe(), 12);
+        QVERIFY(reprise->index >= 5 && reprise->index <= 12);
+    }
+
+    /// Le bouton « Découper la vidéo » du mode Expert, et le pointage qui s'arrête à la fin de
+    /// l'intervalle choisi.
+    void decoupage_expert()
+    {
+        auto app = fenetre(outils::mire(28), Mode::Expert);
+        App &a = *app;
+        QVERIFY(!a.decoupage_en_cours());
+        QVERIFY(clique(a, u"Découper la vidéo"_s));
+        QVERIFY(a.decoupage_en_cours());
+        a.change_image(3);
+        a.rafraichit();
+        QVERIFY(clique(a, u"Début ici"_s));
+        a.change_image(6);
+        a.rafraichit();
+        QVERIFY(clique(a, u"Fin ici"_s));
+        glisse_image(a, {20, 60}, {260, 200});
+        rendu(a, u"32_decoupage_expert"_s);
+        QVERIFY(clique(a, u"Terminer le découpage"_s));
+        rendu(a, u"33_decoupage_expert_vue"_s);
+        QVERIFY(!a.decoupage_en_cours());
+        QVERIFY(affiche(a, u"Images 3 à 6 · cadre de 240 × 140 px"_s));
+        QCOMPARE(a.region_affichee(), QRectF(20, 60, 240, 140));
+        QCOMPARE(a.index, 6);
+        QVERIFY(clique(a, u"Démarrer le pointage"_s));
+        a.va_a_image(1);
+        a.rafraichit();
+        QCOMPARE(a.index, 3);
+        for (int i = 0; i < 6; ++i)
+            clic_image(a, {60.0 + 8 * i, 115});
+        // quatre images seulement : la dernière reste affichée
+        QCOMPARE(a.pointage.nb_images_pointees(), 4);
+        QCOMPARE(a.index, 6);
+    }
+
     void deux_objets_occultation_et_reprise()
     {
         const auto film = outils::video_test(u"deux-objets-occultation.mkv"_s, {u"-f"_s, u"lavfi"_s, u"-i"_s,
@@ -2306,6 +2524,7 @@ private slots:
         QVERIFY(film);
         auto app = fenetre(*film, Mode::Simplifie);
         App &a = *app;
+        QVERIFY(clique(a, u"Suivant"_s));
         clic_image(a, {15, 95});
         QVERIFY(a.guide.origine_choisie);
         QVERIFY(a.sauvegarde_de_secours());
@@ -2934,7 +3153,7 @@ private slots:
             QVERIFY(clique(a, u"Recommencer"_s));
             QVERIFY(!a.pointage.echelle.est_definie());
             QCOMPARE(a.pointage.sens_x, 1);
-            QCOMPARE(a.guide.etape, Etape::Origine);
+            QCOMPARE(a.guide.etape, Etape::Video);
             QVERIFY(a.rotation_permise());
         }
     }
@@ -2972,7 +3191,7 @@ private slots:
         a.rafraichit();
         QCOMPARE(a.nombre_images_video, 28);
         QVERIFY(!a.pointage.echelle.est_definie());
-        QCOMPARE(a.guide.etape, Etape::Origine);
+        QCOMPARE(a.guide.etape, Etape::Video);
         QVERIFY(!a.guide.origine_choisie && !a.guide.axes_choisis);
     }
 
@@ -3589,6 +3808,9 @@ private slots:
             auto app = fenetre(film, Mode::Simplifie, langue);
             App &a = *app;
             QStringList textes = textes_affiches(a);
+            rendu(a, u"80_%1_video"_s.arg(code));
+            QVERIFY(clique(a, trad("Suivant")));
+            textes << textes_affiches(a);
             rendu(a, u"84_%1_origine"_s.arg(code));
             clic_image(a, {45, 188});
             QVERIFY(clique(a, trad("Suivant")));
@@ -3620,7 +3842,7 @@ private slots:
             textes << textes_affiches(a);
             rendu(a, u"85_%1_pointage"_s.arg(code));
             rendu_fenetre(z, u"85_%1_image"_s.arg(code), z->vue().rect.toAlignedRect());
-            QVERIFY(clique(a, trad("Visée assistée")));
+            QVERIFY(clique(a, trad("Pointage assisté")));
             QVERIFY(a.visee_proposee());
             Loupe *loupe = a.m_guide->findChild<Loupe *>();
             clic(loupe, QRectF(loupe->rect()).center());
@@ -3652,7 +3874,7 @@ private slots:
             QCOMPARE(t.lignes[1][0], langue == Langue::Anglais ? u"0.040"_s : u"0,040"_s);
             QVERIFY(clique(a, trad("Terminer le pointage")));
             QCOMPARE(a.guide.etape, Etape::Export);
-            QVERIFY(affiche(a, u"5. Export"_s));
+            QVERIFY(affiche(a, u"6. Export"_s));
             QVERIFY(clique(a, trad("Copier pour Python")));
             const QString texte = a.presse_papier;
             QVERIFY2(texte.contains(trad("Mesures MeVCine — vidéo : {}", QFileInfo(film).fileName())), qUtf8Printable(texte));

@@ -33,7 +33,7 @@
   <figcaption>La coche indique le mode actif, même quand le pointeur survole l’autre commande.</figcaption>
 </figure>
 <table>
-  <tr><th scope="row">Mode simplifié (pas à pas)</th><td>La fenêtre avec des marches ouvre les cinq étapes guidées.</td></tr>
+  <tr><th scope="row">Mode simplifié (pas à pas)</th><td>La fenêtre avec des marches ouvre les six étapes guidées.</td></tr>
   <tr><th scope="row">Mode expert (toutes les fonctions)</th><td>La fenêtre divisée ouvre les onglets de pointage et d’analyse.</td></tr>
 </table>
 <figure class="capture">
@@ -49,16 +49,18 @@
 <h2 id="raccourcis">Raccourcis clavier</h2>
 <table>
   <tr><th>Touches</th><th>Action</th></tr>
-  <tr><td><kbd>←</kbd> <kbd>→</kbd>, <kbd>Page ↑</kbd> <kbd>Page ↓</kbd></td><td>image précédente, image suivante</td></tr>
+  <tr><td><kbd>←</kbd> <kbd>→</kbd>, <kbd>Page ↑</kbd> <kbd>Page ↓</kbd></td><td>image précédente, image suivante (pendant le pointage assisté, les flèches déplacent la cible : seules
+  <kbd>Page ↑</kbd> et <kbd>Page ↓</kbd> changent d'image)</td></tr>
   <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>annuler le dernier point / le rétablir</td></tr>
-  <tr><td><kbd>Échap</kbd></td><td>annuler le tracé de l'étalon, la mesure à refaire, le choix de l'origine (mode
+  <tr><td><kbd>Échap</kbd></td><td>arrêter la lecture ; annuler le tracé de l'étalon, la mesure à refaire, le choix de l'origine (mode
   expert) ; quitter le plein écran ; fermer un message</td></tr>
   <tr><td><kbd>Entrée</kbd></td><td>valider la longueur de l'étalon ; fermer un message (mais jamais confirmer une
   action qui ferait perdre des mesures)</td></tr>
   <tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd></td><td>copier les mesures pour Python (hors d'un champ de saisie)</td></tr>
   <tr><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>ouvrir une vidéo</td></tr>
   <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>enregistrer le projet</td></tr>
-  <tr><td><kbd>Espace</kbd> · <kbd>Maj</kbd> + flèche</td><td>Dans l’image, valider la cible de la <a href="simplifie.html#visee">visée assistée</a> ou la déplacer d’un pixel.</td></tr>
+  <tr><td><kbd>Espace</kbd></td><td>Après un clic sur l'image, lancer ou arrêter la lecture de la vidéo.</td></tr>
+  <tr><td><kbd>Espace</kbd> ou <kbd>Entrée</kbd> · flèches</td><td>Pendant le <a href="simplifie.html#visee">pointage assisté</a>, valider la cible et passer à l'image suivante, ou la déplacer d’un pixel de la vidéo (de cinq avec <kbd>Maj</kbd>).</td></tr>
   <tr><td><kbd>F1</kbd></td><td>cette notice, à la page de ce que vous faites</td></tr>
   <tr><td><kbd>Ctrl</kbd>+<kbd>F11</kbd></td><td>présenter toute l’interface, puis retrouver la fenêtre et le zoom habituels</td></tr>
   <tr><td><kbd>F11</kbd></td><td>pointer en plein écran ; <kbd>Échap</kbd> ou <kbd>F11</kbd> revient à la
@@ -74,22 +76,24 @@
 <h2 id="souris">La souris sur l'image</h2>
 <table>
   <tr><th>Geste</th><th>Effet</th></tr>
-  <tr><td>Clic</td><td>placer l'origine (étape 1, ou après <span class="btn">Placer l'origine</span>) ; pointer
+  <tr><td>Clic</td><td>placer l'origine (étape 2, ou après <span class="btn">Placer l'origine</span>) ; pointer
   l'objet (pendant le pointage) ; une extrémité de l'étalon (pendant son tracé)</td></tr>
-  <tr><td>Glisser l'origine</td><td>déplacer l'origine : aux étapes 1 et 2 du mode simplifié, et en mode expert
+  <tr><td>Glisser l'origine</td><td>déplacer l'origine : aux étapes 2 et 3 du mode simplifié, et en mode expert
   avant le pointage ou après <span class="btn">Placer l'origine</span>. Au-dessus de l'origine, le curseur
   devient une main.</td></tr>
   <tr><td>Glisser</td><td>tracer l'étalon d'une extrémité à l'autre ; tracer un cadre autour d'un objet (suivi
   automatique). Pendant le pointage, un petit glissement compte comme un clic : le point est posé quand on lâche le
   bouton.</td></tr>
+  <tr><td>Glisser pendant le découpage</td><td>tracer le cadre de la zone utile, le déplacer, ou tirer ses bords et
+  ses coins (étape 1 du mode simplifié, <span class="btn">Découper la vidéo</span> en mode expert)</td></tr>
   <tr><td>Clic droit</td><td>annuler le tracé de l'étalon</td></tr>
   <tr><td>Survol en pointage libre</td><td>La loupe grossit l’image autour de la souris et affiche les coordonnées à côté.</td></tr>
-  <tr><td>Clic dans la loupe</td><td>En visée assistée, cliquez sur le détail reconnu pour enregistrer sa position et passer à la mesure suivante.</td></tr>
+  <tr><td>Clic dans la loupe</td><td>En pointage assisté, cliquez sur le mobile pour enregistrer sa position et passer à la mesure suivante.</td></tr>
   <tr><td>Grapheur</td><td>Suivez la courbe pour lire les coordonnées des mesures. Cliquez sur un point pour voir son image.
   Zoomez à la molette, glissez pour déplacer la vue et double-cliquez pour tout voir.</td></tr>
 </table>
 
 <h2 id="loupe">La loupe</h2>
 <p>En pointage libre, déplacez la souris sur le mobile. La loupe grossit la zone sous la croix. Son titre indique le geste attendu, par exemple placer l’origine, viser une extrémité d’étalon ou pointer l’objet 2. Le point est enregistré au relâchement du bouton.</p>
-<p>En visée assistée, la croix reste sur le détail proposé. <kbd>Espace</kbd> valide sa position. Pour corriger d’un pixel, appuyez sur <kbd>Maj</kbd> et une flèche puis sur <kbd>Espace</kbd>. Une correction peut aussi se faire en cliquant sur la position réelle dans la loupe.</p>
+<p>En pointage assisté, la loupe reste centrée sur la cible proposée, même quand la souris bouge. <kbd>Espace</kbd> valide sa position. Pour la corriger, déplacez-la avec les flèches puis appuyez sur <kbd>Espace</kbd>, ou cliquez sur la position réelle dans la loupe.</p>
 <p>Les coordonnées près de la loupe suivent le repère choisi. En mode simplifié, l’unité passe du pixel au mètre après étalonnage. En mode expert, vous pouvez comparer les deux lectures. Pour revoir la mesure après le clic, retrouvez son image dans le tableau.</p>

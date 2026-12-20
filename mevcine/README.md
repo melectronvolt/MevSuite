@@ -69,12 +69,15 @@ les fichiers responsables de chaque opération et les essais à lancer.
   Les autres objets de la même image gardent leurs colonnes vides en CSV et portent `np.nan` en Python.
   À la dernière image, le suivi arrête le pointage et présente les coordonnées. STOP rend la main
   avant la fin. Une image illisible permet de réessayer puis de continuer le pointage manuel.
-- **Visée assistée**. Le guide utilise les pointages manuels et les corrections de chaque objet.
-  Il compare jusqu’à cinq exemples répartis entre le premier et le plus récent, autour de la dernière position
-  mesurée. Il vérifie chaque correspondance en sens inverse et affine le déplacement entre les pixels.
-  Si les exemples reconnus désignent des positions distantes de plus de trois pixels, le guide demande un clic
-  dans la vidéo. L’élève peut corriger dans la loupe ou avec Maj et les flèches. Valider la cible intacte
-  avec Espace ou un clic au centre enregistre uniquement la mesure. Les références sont conservées dans le projet.
+- **Pointage assisté**, dans les deux modes. Après le premier clic, une cible propose la position du mobile
+  sur chaque image. Le guide cherche d’abord le détail pointé par son apparence : il compare jusqu’à cinq
+  exemples de l’élève (pointages manuels et corrections), autour de la dernière position mesurée, vérifie
+  chaque correspondance en sens inverse et affine le déplacement entre les pixels. Sinon, pour une balle
+  floue ou sans détail net, il cherche ce qui a bougé depuis les images précédentes avec la couleur du
+  mobile, près de la position prévue par sa vitesse, et prend le centre de la tache de cette couleur
+  (`detect::cherche_mobile`). Sinon, la cible orange prolonge seulement le mouvement. Espace ou Entrée
+  valide, les flèches déplacent la cible (Maj : cinq pixels), Page ↑ et Page ↓ changent d’image. Les
+  références sont conservées dans le projet.
 - Le **grapheur** relie les mesures consécutives par une courbe lissée. Au survol, le réticule
   indique les coordonnées d’une mesure et son image source. Un clic sur le point ouvre l’image.
   La molette zoome, le glissement déplace la vue et le double-clic rétablit la vue complète.
@@ -161,6 +164,7 @@ python3 -I scripts/site-aide.py
 | `src/erreurs.*`                           | erreurs internes : journal, boîte de message                |
 | `src/app/app.*`                           | modes, état courant du pointage, gestes dans l’image, échelle et commandes de la fenêtre |
 | `src/app/saisie_pointage.cpp` | visée, clic sur un objet, correction, annulation et reprise |
+| `src/app/decoupage.cpp` | lecture de la vidéo, découpage (intervalle d’images et cadre), panneau de ses réglages |
 | `src/app/suivi_automatique.cpp` | sélection des motifs et traitement successif des images |
 | `src/app/fichiers.cpp`                    | commandes du menu Fichier, confirmation de fermeture, ouverture de la vidéo d’un projet |
 | `src/app/accueil.*`                       | l'écran sans vidéo, qui propose d'en ouvrir une             |

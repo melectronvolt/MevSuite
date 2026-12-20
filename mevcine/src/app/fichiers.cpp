@@ -79,8 +79,9 @@ QByteArray App::empreinte_mesures() const
     const int debut = pointage.image_initiale().value_or(1) - 1, fin = pointage.image_finale().value_or(0);
     flux << fichier_video << (video ? video->rotation() : 0) << pointage.nombre_objets() << pointage.delta_t
          << pointage.origine.x << pointage.origine.y << pointage.sens_x << pointage.sens_y
-         << (guide.origine_choisie || fin > 0) << (guide.axes_choisis || fin > 0) << guide.visee_assistee << e.p1.x << e.p1.y << e.p2.x << e.p2.y
+         << (guide.origine_choisie || fin > 0) << (guide.axes_choisis || fin > 0) << visee_assistee << e.p1.x << e.p1.y << e.p2.x << e.p2.y
          << e.longueur_reelle_etalon << static_cast<int>(unite_etalon);
+    flux << decoupage.cadre.value_or(QRectF()) << decoupage.debut << decoupage.fin;
     flux << debut << fin << (pointage_arrete && fin > 0);
     const auto clic = clic_en_cours();
     flux << (clic ? clic->image : 0) << (clic ? clic->objet : 0);
@@ -274,7 +275,7 @@ prefs::Config App::config_projet() const
     c.definit(u"niveaudbg"_s, QString::number(NIVEAU_DBG.load()));
     const bool avec_mesures = p.image_initiale().has_value();
     c.definit(u"origine_choisie"_s, (guide.origine_choisie || avec_mesures) ? u"1"_s : u"0"_s);
-    c.definit(u"visee_assistee"_s, guide.visee_assistee ? u"1"_s : u"0"_s);
+    c.definit(u"visee_assistee"_s, visee_assistee ? u"1"_s : u"0"_s);
     c.definit(u"axes_choisis"_s, (guide.axes_choisis || avec_mesures) ? u"1"_s : u"0"_s);
     c.definit(u"sens_x"_s, QString::number(p.sens_x));
     c.definit(u"sens_y"_s, QString::number(p.sens_y));
@@ -287,6 +288,12 @@ prefs::Config App::config_projet() const
     c.definit(u"etalon_org"_s, e.est_definie() ? point(e.p1) : u"None"_s);
     c.definit(u"etalon_ext"_s, e.est_definie() ? point(e.p2) : u"None"_s);
     c.definit(u"deltat"_s, texte_reel(p.delta_t));
+    // le découpage : deux coins opposés du cadre, et l'intervalle d'images (0 : jusqu'à la fin)
+    c.definit(u"decoupage_coin"_s, decoupage.cadre ? point({decoupage.cadre->left(), decoupage.cadre->top()}) : u"None"_s);
+    c.definit(u"decoupage_coin_oppose"_s,
+              decoupage.cadre ? point({decoupage.cadre->right(), decoupage.cadre->bottom()}) : u"None"_s);
+    c.definit(u"decoupage_debut"_s, QString::number(decoupage.debut));
+    c.definit(u"decoupage_fin"_s, QString::number(decoupage.fin));
     c.definit(u"nb_obj"_s, QString::number(p.nombre_objets()));
     const QSize d = dimensions();
     c.definit(u"taille_image"_s, u"(%1,%2)"_s.arg(d.width()).arg(d.height()));
@@ -397,6 +404,14 @@ void App::charge_projet(const QString &fichier)
         fy = d.height() / t->y;
     }
     const auto ecran_vers_image = [&](Vecteur v) { return Vecteur(v.x * fx, v.y * fy); };
+    if (const auto c1 = c.valeur_vecteur(u"decoupage_coin"_s), c2 = c.valeur_vecteur(u"decoupage_coin_oppose"_s); c1 && c2) {
+        const Vecteur a = ecran_vers_image(*c1), b = ecran_vers_image(*c2);
+        const QRectF cadre = QRectF(QPointF(a.x, a.y), QPointF(b.x, b.y)).normalized().intersected(QRectF(QPointF(0, 0), QSizeF(d)));
+        if (cadre.width() >= 2.0 && cadre.height() >= 2.0)
+            decoupage.cadre = cadre;
+    }
+    decoupage.debut = static_cast<int>(std::clamp<qint64>(c.valeur_entiere(u"decoupage_debut"_s).value_or(1), 1, nombre_images_video));
+    decoupage.fin = static_cast<int>(std::clamp<qint64>(c.valeur_entiere(u"decoupage_fin"_s).value_or(0), 0, nombre_images_video));
     pointage.sens_x = c.valeur_entiere(u"sens_x"_s) == -1 ? -1 : 1;
     pointage.sens_y = c.valeur_entiere(u"sens_y"_s) == -1 ? -1 : 1;
     if (const auto o = c.valeur_vecteur(u"origine"_s))
@@ -425,12 +440,13 @@ void App::charge_projet(const QString &fichier)
     // Les anciens projets ne distinguaient pas le repère initial d'un choix explicite.
     guide.reprend(echelle.est_definie(), c.valeur_entiere(u"origine_choisie"_s).value_or(1),
                   c.valeur_entiere(u"axes_choisis"_s).value_or(1));
-    guide.visee_assistee = c.valeur_entiere(u"visee_assistee"_s).value_or(0);
+    visee_assistee = c.valeur_entiere(u"visee_assistee"_s).value_or(0);
     guide.deja_utilise = true;
     const bool pret_a_pointer = simplifie() && guide.etape == Etape::Pointage;
     passe_a_etat(pointage.image_initiale() || pret_a_pointer ? Etat::Pointage : Etat::Preparation);
     const auto der = pointage.image_finale();
     index = der ? std::min(*der, nombre_images_video - 1) + 1 : 1;
+    va_a_image(index);
     if (reprise) {
         index = reprise->image;
         objet_courant = reprise->objet;

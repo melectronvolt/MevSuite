@@ -28,6 +28,8 @@ namespace {
 constexpr qsizetype CACHE_MAX = qsizetype(512) * 1024 * 1024;
 constexpr int SAUT_MAX = 25;
 constexpr double TOLERANCE_CADENCE = 0.25;
+/// écart relatif en deçà duquel la cadence annoncée par le fichier remplace la cadence mesurée
+constexpr double ECART_CADENCE_ANNONCEE = 0.005;
 constexpr int ATTENTE_MAX = 120000;
 constexpr int ATTENTE_IMAGE = 60000;
 
@@ -169,6 +171,13 @@ std::expected<InformationsVideo, QString> sonde(const QString &chemin, const std
         const double duree_annoncee = intervalles / info.cadence_lecture;
         if (std::abs(duree_mesuree - duree_annoncee) > pas + 1e-6)
             info.cadence_lecture = intervalles / duree_mesuree;
+    }
+    // L'horloge d'un téléphone dérive un peu : 30,0134 images/s pour une vidéo annoncée à 30. À
+    // moins d'un demi pour cent de la cadence annoncée, on garde le nombre rond, plus parlant.
+    if (const AVRational annoncee = s.r_frame_rate; annoncee.num > 0 && annoncee.den > 0) {
+        const double nominale = av_q2d(annoncee);
+        if (nominale <= 1000.0 && std::abs(info.cadence_lecture / nominale - 1.0) < ECART_CADENCE_ANNONCEE)
+            info.cadence_lecture = nominale;
     }
     // cadence presque régulière (téléphones : 40 puis 44 ms…) : les dates réelles des trames, plus
     // justes qu'une cadence moyenne

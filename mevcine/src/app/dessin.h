@@ -38,10 +38,16 @@ struct Vue {
     QRectF rect;
     /// pixels d'écran par pixel de l'image
     double echelle = 1.0;
+    /// le point de l'image affiché au coin haut gauche de `rect` (une vidéo découpée n'en montre qu'une
+    /// partie)
+    QPointF coin;
 
     /// la plus grande vue d'une image de `taille` pixels qui tienne dans `dispo`, centrée
     /// horizontalement
     static Vue ajuste(const QRectF &dispo, QSize taille);
+    /// la plus grande vue de la partie `region` d'une image qui tienne dans `dispo`, centrée
+    /// horizontalement
+    static Vue ajuste(const QRectF &dispo, const QRectF &region);
     QPointF ecran(Vecteur p) const;
     Vecteur image(QPointF pos) const;
 };

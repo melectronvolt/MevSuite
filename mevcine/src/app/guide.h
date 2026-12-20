@@ -1,14 +1,16 @@
-// Le mode Simplifié guide la prise de mesures en cinq étapes.
+// Le mode Simplifié guide la prise de mesures en six étapes.
 //
-// 1. l'origine du repère, choisie d'un clic ;
-// 2. l'orientation des axes, choisie parmi quatre repères dessinés ;
-// 3. l'échelle : on sélectionne l'étalon sur l'image, puis on donne sa longueur réelle (en mm, cm
+// 1. la vidéo : on la regarde en entier, puis on peut garder le début et la fin du mouvement et
+//    tracer un cadre autour de la zone utile (facultatif) ;
+// 2. l'origine du repère, choisie d'un clic ;
+// 3. l'orientation des axes, choisie parmi quatre repères dessinés ;
+// 4. l'échelle : on sélectionne l'étalon sur l'image, puis on donne sa longueur réelle (en mm, cm
 //    ou m) ;
-// 4. le pointage, image par image, avec les mesures (t, x, y) à vérifier ou corriger à droite ;
-// 5. l'export : copie pour Python ou fichier CSV.
+// 5. le pointage, image par image, avec les mesures (t, x, y) à vérifier ou corriger à droite ;
+// 6. l'export : copie pour Python ou fichier CSV.
 //
-// Les étapes 1 à 3 restent modifiables après le pointage : les positions sont gardées en pixels de
-// la vidéo, et les mesures sont recalculées. Aux étapes 1 et 2, l'origine se déplace aussi en la
+// Les étapes 1 à 4 restent modifiables après le pointage : les positions sont gardées en pixels de
+// la vidéo, et les mesures sont recalculées. Aux étapes 2 et 3, l'origine se déplace aussi en la
 // faisant glisser.
 
 #pragma once
@@ -24,6 +26,7 @@ class App;
 class ControlesImage;
 class QCheckBox;
 class QComboBox;
+class PanneauDecoupage;
 class PanneauLoupe;
 class QLabel;
 class QLineEdit;
@@ -35,9 +38,10 @@ class QToolButton;
 class TableauMesures;
 class ZoneVideo;
 
-enum class Etape { Origine, Axes, Echelle, Pointage, Export };
+enum class Etape { Video, Origine, Axes, Echelle, Pointage, Export };
 
-inline constexpr std::array TOUTES_LES_ETAPES = {Etape::Origine, Etape::Axes, Etape::Echelle, Etape::Pointage, Etape::Export};
+inline constexpr std::array TOUTES_LES_ETAPES = {Etape::Video,   Etape::Origine,  Etape::Axes,
+                                                 Etape::Echelle, Etape::Pointage, Etape::Export};
 
 /// numéro d'une étape, à partir de 1
 inline int numero(Etape e)
@@ -56,10 +60,9 @@ inline constexpr std::array<std::pair<int, int>, 4> ORIENTATIONS = {{{1, 1}, {-1
 std::pair<QString, QString> sens_en_mots(int sens_x, int sens_y);
 
 struct Guide {
-    Etape etape = Etape::Origine;
+    Etape etape = Etape::Video;
     /// Conserve l’étape du guide lors d’un aller-retour par le mode Expert.
     bool deja_utilise = false;
-    bool visee_assistee = false;
     /// l'élève a placé l'origine
     bool origine_choisie = false;
     /// l'élève a choisi l'orientation des axes (aucune n'est proposée d'office)
@@ -130,6 +133,7 @@ public:
 private:
     bool eventFilter(QObject *objet, QEvent *event) override;
     void ajuste_largeur_tableau();
+    QWidget *etape_video();
     QWidget *etape_origine();
     QWidget *etape_axes();
     QWidget *etape_echelle();
@@ -144,6 +148,8 @@ private:
     QStackedWidget *m_pages;
     QPushButton *m_precedent, *m_suivant;
     PanneauLoupe *m_loupe;
+    /// le filet sous la loupe (caché avec elle à l'étape Vidéo)
+    QWidget *m_trait_loupe;
     ZoneVideo *m_zone;
     ControlesImage *m_controles_image;
     QSplitter *m_separation;
@@ -151,20 +157,23 @@ private:
     QLabel *m_titre_tableau;
     TableauMesures *m_tableau;
 
-    // 1. origine
-    QLabel *m_o_titre, *m_o_consigne, *m_o_reussite, *m_o_remarque, *m_o_couchee;
-    QWidget *m_o_rotation;
-    QPushButton *m_o_gauche, *m_o_droite;
-    // 2. axes
+    // 1. vidéo
+    QLabel *m_v_titre, *m_v_couchee;
+    QWidget *m_v_rotation;
+    QPushButton *m_v_gauche, *m_v_droite;
+    PanneauDecoupage *m_v_decoupage;
+    // 2. origine
+    QLabel *m_o_titre, *m_o_consigne, *m_o_reussite, *m_o_remarque;
+    // 3. axes
     QLabel *m_a_titre, *m_a_consigne, *m_a_reussite, *m_a_remarque;
     std::array<BoutonAxes *, 4> m_a_boutons{};
-    // 3. échelle
+    // 4. échelle
     QLabel *m_e_titre, *m_e_consigne_a, *m_e_attention, *m_e_consigne_b, *m_e_remarque, *m_e_erreur, *m_e_etat;
     QPushButton *m_e_annuler, *m_e_selection, *m_e_valider;
     QWidget *m_e_ligne;
     QLineEdit *m_saisie;
     QComboBox *m_e_unite;
-    // 4. pointage
+    // 5. pointage
     QLabel *m_p_titre, *m_p_consigne1, *m_p_consigne2, *m_p_remarque, *m_p_nombre, *m_p_derniere, *m_p_ralenti_texte,
         *m_p_ips, *m_p_cadence;
     QPushButton *m_p_annuler;
@@ -172,7 +181,7 @@ private:
     QCheckBox *m_p_visee;
     QWidget *m_p_ralenti_contenu;
     QLineEdit *m_p_saisie_ips;
-    // 5. export
+    // 6. export
     QLabel *m_x_titre, *m_x_consigne1, *m_x_reussite, *m_x_consigne2, *m_x_apercu;
     QPushButton *m_x_copier, *m_x_csv, *m_x_projet;
     QPlainTextEdit *m_x_texte;
