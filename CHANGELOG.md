@@ -2,7 +2,7 @@
 
 Les changements visibles des logiciels de MevSuite, du plus récent au plus ancien.
 
-## Non publié
+## [0.6.4] — 2026-12-20
 
 ### MeVCine
 
