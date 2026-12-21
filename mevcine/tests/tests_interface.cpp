@@ -17,7 +17,6 @@
 #include "calculs.h"
 #include "detect.h"
 #include "ecriture_image.h"
-#include "erreurs.h"
 #include "i18n.h"
 #include "outils.h"
 #include "chemins.h"
@@ -2515,6 +2514,140 @@ private slots:
         QCOMPARE(a.index, 6);
     }
 
+    /// Un découpage changé après le pointage : les points placés hors du nouvel intervalle sont effacés
+    /// ou gardés, au choix de l'élève, et le pointage continue toujours.
+    void decoupage_change_apres_le_pointage_data()
+    {
+        QTest::addColumn<bool>("simplifie");
+        QTest::addColumn<bool>("efface");
+        QTest::newRow("simplifie-efface") << true << true;
+        QTest::newRow("simplifie-garde") << true << false;
+        QTest::newRow("expert-efface") << false << true;
+        QTest::newRow("expert-garde") << false << false;
+    }
+    void decoupage_change_apres_le_pointage()
+    {
+        QFETCH(bool, simplifie);
+        QFETCH(bool, efface);
+        auto app = fenetre(outils::mire(28), simplifie ? Mode::Simplifie : Mode::Expert);
+        App &a = *app;
+        const auto pointe = [&] {
+            if (simplifie)
+                a.va_a_l_etape(Etape::Pointage);
+            else
+                a.lance_pointage();
+            a.rafraichit();
+        };
+        const auto decoupe = [&](int debut, int fin) {
+            if (simplifie) {
+                a.va_a_l_etape(Etape::Video);
+            } else {
+                a.arrete_pointage();
+                a.bascule_decoupage();
+            }
+            QVERIFY(a.decoupage_en_cours());
+            a.change_image(debut);
+            a.fixe_debut();
+            a.change_image(fin);
+            a.fixe_fin();
+            a.rafraichit();
+        };
+        if (simplifie) {
+            a.guide.origine_choisie = a.guide.axes_choisis = true;
+            a.pointage.echelle = {{0, 0}, {100, 0}, 1.0};
+        }
+        pointe();
+        a.va_a_image(3);
+        a.rafraichit();
+        for (int i = 0; i < 5; ++i)
+            clic_image(a, {60.0 + 8 * i, 115});
+        QCOMPARE(a.pointage.nb_images_pointees(), 5);
+
+        decoupe(15, 24);
+        QVERIFY(!a.dialogue_affiche()); // rien à demander pendant le réglage
+        pointe();
+        QTRY_VERIFY(qobject_cast<QMessageBox *>(a.dialogue_affiche()));
+        if (simplifie)
+            rendu(a, efface ? u"34_points_hors_intervalle"_s : QString());
+        const QString question = qobject_cast<QMessageBox *>(a.dialogue_affiche())->informativeText();
+        QVERIFY2(question.contains(u"images 15 à 24. Nombre d'images déjà pointées en dehors : 5."_s), qUtf8Printable(question));
+        QVERIFY(clique(a, efface ? u"Effacer ces points"_s : u"Garder ces points"_s));
+        QTRY_VERIFY(!a.dialogue_affiche());
+
+        if (!efface) {
+            // L'intervalle précédent (toute la vidéo) revient avec les cinq points.
+            QCOMPARE(a.pointage.nb_images_pointees(), 5);
+            QCOMPARE(a.debut_decoupe(), 1);
+            QCOMPARE(a.fin_decoupe(), 28);
+            // Loin des points, le clic est refusé avec l'image où continuer.
+            a.va_a_image(20);
+            a.rafraichit();
+            clic_image(a, {100, 115});
+            QCOMPARE(a.pointage.nb_images_pointees(), 5);
+            QVERIFY2(a.statut.contains(u"allez à l'image 8"_s), qUtf8Printable(a.statut));
+            a.va_a_image(8);
+            a.rafraichit();
+            clic_image(a, {100, 115});
+            QCOMPARE(a.pointage.nb_images_pointees(), 6);
+            // Un intervalle plus court qui contient tous les points ne demande rien.
+            decoupe(2, 12);
+            pointe();
+            QTest::qWait(30);
+            QVERIFY(!a.dialogue_affiche());
+            QCOMPARE(a.debut_decoupe(), 2);
+            QCOMPARE(a.fin_decoupe(), 12);
+            return;
+        }
+
+        QCOMPARE(a.pointage.nb_images_pointees(), 0);
+        QCOMPARE(a.debut_decoupe(), 15);
+        QCOMPARE(a.fin_decoupe(), 24);
+        for (int i = 15; i <= 24; ++i) {
+            a.va_a_image(i);
+            a.rafraichit();
+            QVERIFY2(a.pointage_ok(), qPrintable(QString::number(i)));
+        }
+        a.va_a_image(15);
+        a.rafraichit();
+        clic_image(a, {100, 115});
+        QCOMPARE(a.pointage.nb_images_pointees(), 1);
+        QCOMPARE(a.index, 16);
+        // Ctrl+Z retire ce point, puis rend les cinq premiers. L'intervalle s'élargit pour les contenir.
+        a.retire_mesure_avant();
+        QCOMPARE(a.pointage.nb_images_pointees(), 0);
+        a.retire_mesure_avant();
+        a.rafraichit();
+        QCOMPARE(a.pointage.nb_images_pointees(), 5);
+        QCOMPARE(a.debut_decoupe(), 3);
+        QCOMPARE(a.fin_decoupe(), 24);
+        a.va_a_image(8);
+        a.rafraichit();
+        QVERIFY(a.pointage_ok());
+        QVERIFY(!a.dialogue_affiche());
+    }
+
+    /// Un projet de la version 0.6.4 peut contenir des points hors de son intervalle.
+    void projet_avec_points_hors_du_decoupage()
+    {
+        const QString projet = temporaire(u"hors-intervalle.mevcine"_s);
+        {
+            auto app = fenetre(outils::mire(28), Mode::Expert);
+            App &a = *app;
+            a.lance_pointage();
+            a.va_a_image(3);
+            a.rafraichit();
+            for (int i = 0; i < 5; ++i)
+                clic_image(a, {60.0 + 8 * i, 115});
+            a.decoupage.debut = 15;
+            a.decoupage.fin = 24;
+            a.ecrit_projet(projet);
+        }
+        auto reprise = fenetre(projet, Mode::Expert, {}, true);
+        QCOMPARE(reprise->pointage.nb_images_pointees(), 5);
+        QCOMPARE(reprise->debut_decoupe(), 3);
+        QCOMPARE(reprise->fin_decoupe(), 24);
+    }
+
     void deux_objets_occultation_et_reprise()
     {
         const auto film = outils::video_test(u"deux-objets-occultation.mkv"_s, {u"-f"_s, u"lavfi"_s, u"-i"_s,
@@ -3997,7 +4130,7 @@ private slots:
         // plantage (accès mémoire invalide) : le journal reçoit la date, la cause et la pile
         // d'appels ; l'essai se relance lui-même, et c'est ce second programme qui plante
         if (qEnvironmentVariableIsSet("MEVSUITE_ESSAI_PLANTAGE")) {
-            erreurs::installe(false);
+            journal::installe(prefs::fichier_journal_erreurs(), a_propos::journal_erreurs(), false);
             plante();
         }
         QTemporaryDir conf;
@@ -4012,7 +4145,7 @@ private slots:
         QCOMPARE(enfant.exitStatus(), QProcess::CrashExit);
         const QStringList lignes = lit_texte(conf.filePath(u"mevcine.log"_s)).split(u'\n', Qt::SkipEmptyParts);
         QVERIFY2(lignes.size() >= 4, qUtf8Printable(lignes.join(u'\n')));
-        static const QRegularExpression entete(uR"(^\[\d{4}-\d\d-\d\d \d\d:\d\d:\d\d UTC\] MeVCine (\S+) \(C\+\+, Qt\)$)"_s);
+        static const QRegularExpression entete(uR"(^\[\d{4}-\d\d-\d\d \d\d:\d\d:\d\d UTC\] MeVCine (\S+) \(\S+ \S+\)$)"_s);
         const QRegularExpressionMatch m = entete.match(lignes[0]);
         QVERIFY2(m.hasMatch(), qUtf8Printable(lignes[0]));
         QCOMPARE(m.captured(1), a_propos::VERSION);
@@ -4028,7 +4161,7 @@ private slots:
         // exception que rien ne rattrape, dans un fil de calcul : le journal reçoit son message
         // (sous Windows, le gestionnaire de plantage la laisse repartir vers std::terminate)
         if (qEnvironmentVariableIsSet("MEVSUITE_ESSAI_EXCEPTION")) {
-            erreurs::installe(false);
+            journal::installe(prefs::fichier_journal_erreurs(), a_propos::journal_erreurs(), false);
             lance_dans_un_fil();
         }
         QTemporaryDir conf;

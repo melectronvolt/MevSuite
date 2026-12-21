@@ -75,6 +75,7 @@ qt_add_resources(mevcine_core langues
 # L'interface : la fenêtre principale et ses parties, partagées par le programme et les tests de
 # l'interface.
 add_library(mevcine_interface STATIC
+    ../commun/cadre_image.h
     ../commun/ecriture_image.cpp
     ../commun/coordonnees_auteur.cpp
     ../commun/presentation_demarrage.cpp
@@ -90,7 +91,7 @@ add_library(mevcine_interface STATIC
     src/app/demarrage.cpp src/app/demarrage.h
     src/app/dessin.cpp src/app/dessin.h
     src/app/dialogues.cpp src/app/dialogues.h
-    src/erreurs.cpp src/erreurs.h
+    ../commun/journal_erreurs.cpp ../commun/journal_erreurs.h
     src/app/guide.cpp src/app/guide.h
     src/app/icones.cpp src/app/icones.h
     src/app/onglet_coord.cpp src/app/onglet_coord.h

@@ -47,6 +47,9 @@ void App::etape_detection()
         affiche_statut(erreur, icones::Statut::Erreur);
         return;
     }
+    // L'image suivante se décode pendant l'analyse de celle-ci.
+    if (numero_image < derniere_image())
+        video->anticipe(numero_image + 1);
     detect::Image trame(*image);
     const double date = pointage.date(numero_image - 1);
     const bool image_de_depart = numero_image == image_motifs;

@@ -3,6 +3,7 @@
 #include "decoupage.h"
 
 #include "app.h"
+#include "cadre_image.h"
 #include "dessin.h"
 #include "format.h"
 #include "i18n.h"
@@ -11,61 +12,15 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
+#include <QTimer>
 #include <QVBoxLayout>
 
 #include <algorithm>
 #include <cmath>
+#include <set>
+#include <tuple>
 
-namespace {
-
-/// les parties du cadre que l'on peut saisir
-enum Prise : int { Gauche = 1, Droite = 2, Haut = 4, Bas = 8, Deplace = 16, Nouveau = 32 };
-/// distance, en points d'écran, à laquelle un bord du cadre se saisit
-constexpr double PRISE_BORD = 8.0;
-/// côté minimal du cadre, en pixels de l'image
-constexpr double COTE_MIN = 8.0;
-
-/// la partie du `cadre` sous le point `p` (tolérance `tol`, en pixels de l'image), 0 : aucune
-int prise_sous(const QRectF &cadre, Vecteur p, double tol)
-{
-    int prise = 0;
-    const bool face_y = p.y >= cadre.top() - tol && p.y <= cadre.bottom() + tol;
-    const bool face_x = p.x >= cadre.left() - tol && p.x <= cadre.right() + tol;
-    if (face_y && std::abs(p.x - cadre.left()) <= tol)
-        prise |= Gauche;
-    else if (face_y && std::abs(p.x - cadre.right()) <= tol)
-        prise |= Droite;
-    if (face_x && std::abs(p.y - cadre.top()) <= tol)
-        prise |= Haut;
-    else if (face_x && std::abs(p.y - cadre.bottom()) <= tol)
-        prise |= Bas;
-    if (!prise && cadre.contains(QPointF(p.x, p.y)))
-        prise = Deplace;
-    return prise;
-}
-
-Qt::CursorShape curseur_de_prise(int prise)
-{
-    if (prise == (Gauche | Haut) || prise == (Droite | Bas))
-        return Qt::SizeFDiagCursor;
-    if (prise == (Gauche | Bas) || prise == (Droite | Haut))
-        return Qt::SizeBDiagCursor;
-    if (prise & (Gauche | Droite))
-        return Qt::SizeHorCursor;
-    if (prise & (Haut | Bas))
-        return Qt::SizeVerCursor;
-    if (prise == Deplace)
-        return Qt::SizeAllCursor;
-    return Qt::CrossCursor;
-}
-
-/// un cadre aux bords sur des pixels entiers
-QRectF arrondi(const QRectF &r)
-{
-    return QRectF(QPointF(std::round(r.left()), std::round(r.top())), QPointF(std::round(r.right()), std::round(r.bottom())));
-}
-
-} // namespace
+using namespace Qt::StringLiterals;
 
 // ------------------------------------------------------------------------------------------------
 // App : le découpage
@@ -95,6 +50,77 @@ void App::termine_decoupage()
     m_edition_decoupage = false;
     m_prise = 0;
     va_a_image(index);
+    verifie_points_decoupes();
+}
+
+std::vector<Pointage::Cellule> App::points_hors_decoupage() const
+{
+    std::vector<Pointage::Cellule> points;
+    // Un mobile perdu ou absent n'a pas de position, mais sa ligne compte aussi dans l'intervalle pointé.
+    for (int i = 0; i < pointage.nombre_images(); ++i) {
+        if (i + 1 >= debut_decoupe() && i + 1 <= fin_decoupe())
+            continue;
+        for (int objet = 1; objet <= pointage.nombre_objets(); ++objet) {
+            if (pointage.point_de_l_objet(objet, i) || Pointage::absence_signalee(pointage.saisie(objet, i)))
+                points.emplace_back(i, objet);
+        }
+    }
+    return points;
+}
+
+void App::verifie_points_decoupes()
+{
+    if (decoupage_en_cours())
+        return;
+    const auto points = points_hors_decoupage();
+    if (points.empty()) {
+        m_intervalle_valide = {decoupage.debut, decoupage.fin};
+        return;
+    }
+    std::set<int> images;
+    for (const auto &[image, objet] : points)
+        images.insert(image);
+    Dialogue d{Dialogue::Type::Confirmation};
+    d.apres = Apres{Apres::Type::EffacerHorsDecoupage};
+    d.titre = trad("Garder les points hors du nouvel intervalle ?");
+    d.texte = trad("Vous avez choisi les images {} à {}. Nombre d'images déjà pointées en dehors : {}.",
+                   debut_decoupe(), fin_decoupe(), static_cast<int>(images.size()))
+        + u"\n\n"_s
+        + trad("Si vous gardez ces points, l'intervalle précédent est rétabli. Si vous les effacez, Ctrl+Z permet de les retrouver.");
+    d.bouton = trad("Effacer ces points");
+    d.refus = trad("Garder ces points");
+    dialogues.push_back(d);
+    QTimer::singleShot(0, this, &App::affiche_dialogues);
+}
+
+void App::efface_points_hors_decoupage()
+{
+    pointage.supprime_points(points_hors_decoupage());
+    m_intervalle_valide = {decoupage.debut, decoupage.fin};
+    objet_courant = 1;
+    if (etat == Etat::SerieEnCours)
+        passe_a_etat(Etat::Pointage);
+    affiche_statut(trad("Points effacés. Ctrl+Z permet de les retrouver."), icones::Statut::Reussite);
+}
+
+void App::retablit_intervalle()
+{
+    std::tie(decoupage.debut, decoupage.fin) = m_intervalle_valide;
+    elargit_decoupage_aux_points();
+    va_a_image(index);
+    affiche_statut(trad("Points gardés, images {} à {}", debut_decoupe(), fin_decoupe()), icones::Statut::Reussite);
+}
+
+void App::elargit_decoupage_aux_points()
+{
+    const auto premiere = pointage.image_initiale(), derniere = pointage.image_finale();
+    if (premiere && derniere) {
+        const int fin = fin_decoupe();
+        decoupage.debut = std::min(debut_decoupe(), *premiere);
+        if (*derniere > fin)
+            decoupage.fin = *derniere;
+    }
+    m_intervalle_valide = {decoupage.debut, decoupage.fin};
 }
 
 std::optional<QRectF> App::region_affichee() const
@@ -166,53 +192,30 @@ void App::va_a_image(int i)
 Qt::CursorShape App::curseur_decoupage(Vecteur p, double echelle) const
 {
     if (m_prise)
-        return curseur_de_prise(m_prise);
-    return curseur_de_prise(decoupage.cadre ? prise_sous(*decoupage.cadre, p, PRISE_BORD / echelle) : 0);
+        return cadre_image::curseur(m_prise);
+    const double tolerance = cadre_image::PRISE_BORD / echelle;
+    return cadre_image::curseur(decoupage.cadre ? cadre_image::prise_sous(*decoupage.cadre, {p.x, p.y}, tolerance) : 0);
 }
 
 void App::geste_decoupage(const Geste &g, const dessin::Vue &vue)
 {
-    const QRectF image(QPointF(0, 0), QSizeF(dimensions()));
-    const auto borne = [&](Vecteur p) {
-        return QPointF(std::clamp(p.x, 0.0, image.width()), std::clamp(p.y, 0.0, image.height()));
-    };
     using T = Geste::Type;
+    const QPointF origine(g.origine.x, g.origine.y), position(g.position.x, g.position.y);
     if (g.type == T::DebutGlisse) {
-        m_prise = decoupage.cadre ? prise_sous(*decoupage.cadre, g.origine, PRISE_BORD / vue.echelle) : 0;
+        const double tolerance = cadre_image::PRISE_BORD / vue.echelle;
+        m_prise = decoupage.cadre ? cadre_image::prise_sous(*decoupage.cadre, origine, tolerance) : 0;
         if (!m_prise)
-            m_prise = Nouveau;
+            m_prise = cadre_image::Nouveau;
         m_cadre_depart = decoupage.cadre.value_or(QRectF());
     } else if (g.type != T::Glisse && g.type != T::FinGlisse) {
         return;
     }
     if (!m_prise)
         return;
-    QRectF r;
-    if (m_prise == Nouveau) {
-        r = QRectF(borne(g.origine), borne(g.position)).normalized();
-    } else if (m_prise == Deplace) {
-        // le cadre glisse sans sortir de l'image
-        const QPointF delta(g.position.x - g.origine.x, g.position.y - g.origine.y);
-        r = m_cadre_depart.translated(delta);
-        r.moveLeft(std::clamp(r.left(), 0.0, std::max(0.0, image.width() - r.width())));
-        r.moveTop(std::clamp(r.top(), 0.0, std::max(0.0, image.height() - r.height())));
-    } else {
-        r = m_cadre_depart;
-        const QPointF p = borne(g.position);
-        if (m_prise & Gauche)
-            r.setLeft(p.x());
-        if (m_prise & Droite)
-            r.setRight(p.x());
-        if (m_prise & Haut)
-            r.setTop(p.y());
-        if (m_prise & Bas)
-            r.setBottom(p.y());
-        r = r.normalized();
-    }
-    decoupage.cadre = arrondi(r.intersected(image));
+    decoupage.cadre = cadre_image::glisse(m_prise, m_cadre_depart, origine, position, dimensions());
     if (g.type == T::FinGlisse) {
-        if (decoupage.cadre->width() < COTE_MIN || decoupage.cadre->height() < COTE_MIN) {
-            if (m_prise == Nouveau)
+        if (!cadre_image::assez_grand(*decoupage.cadre)) {
+            if (m_prise == cadre_image::Nouveau)
                 decoupage.cadre.reset();
             else
                 decoupage.cadre = m_cadre_depart;
@@ -269,8 +272,13 @@ void App::avance_lecture()
     const bool au_bout = index == fin_decoupe() || index >= nombre_images_video;
     change_image(au_bout ? debut_decoupe() : index + 1);
     rafraichit();
-    if (image.isNull())
+    if (image.isNull()) {
         arrete_lecture();
+        return;
+    }
+    // Décoder l'image suivante pendant que celle-ci s'affiche.
+    const bool fin = index == fin_decoupe() || index >= nombre_images_video;
+    video->anticipe(fin ? debut_decoupe() : index + 1);
 }
 
 // ------------------------------------------------------------------------------------------------

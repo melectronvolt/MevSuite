@@ -161,7 +161,7 @@ python3 -I scripts/site-aide.py
 | Fichier                                   | Rôle                                                        |
 |-------------------------------------------|-------------------------------------------------------------|
 | `src/main.cpp`                            | ligne de commande, lancement                                |
-| `src/erreurs.*`                           | erreurs internes : journal, boîte de message                |
+| `../commun/journal_erreurs.*`             | erreurs internes : journal, boîte de message                |
 | `src/app/app.*`                           | modes, état courant du pointage, gestes dans l’image, échelle et commandes de la fenêtre |
 | `src/app/saisie_pointage.cpp` | visée, clic sur un objet, correction, annulation et reprise |
 | `src/app/decoupage.cpp` | lecture de la vidéo, découpage (intervalle d’images et cadre), panneau de ses réglages |

@@ -156,6 +156,7 @@ void App::execute(const Apres &apres)
     case Apres::Type::OuvrirVideo: choisit_video(apres.chemin); break;
     case Apres::Type::OuvrirProjet: charge_projet_ui(); break;
     case Apres::Type::OuvrirFichier: ouvre_argument(apres.chemin); break;
+    case Apres::Type::EffacerHorsDecoupage: efface_points_hors_decoupage(); break;
     case Apres::Type::Quitter:
         fermeture_confirmee = true;
         QTimer::singleShot(0, this, &QWidget::close);
@@ -436,6 +437,8 @@ void App::charge_projet(const QString &fichier)
     pointage.echelle = echelle;
     actualise_saisie_etalon();
     const auto reprise = seance::restaure_mesures(*projet, pointage);
+    // Jusqu'à la version 0.6.4, un projet pouvait garder des points hors de l'intervalle choisi.
+    elargit_decoupage_aux_points();
     config.definit(u"lastvideo"_s, QDir::toNativeSeparators(chemin_video));
     // Les anciens projets ne distinguaient pas le repère initial d'un choix explicite.
     guide.reprend(echelle.est_definie(), c.valeur_entiere(u"origine_choisie"_s).value_or(1),

@@ -324,6 +324,7 @@ void App::change_mode(Mode m)
     if (mode == m)
         return;
 
+    const bool regle_la_video = simplifie() && guide.etape == Etape::Video;
     mode = m;
     arrete_lecture();
     if (m_edition_decoupage)
@@ -345,6 +346,8 @@ void App::change_mode(Mode m)
             onglet = Onglet::Pointage;
         if (etalon_en_attente)
             demande_longueur_etalon(guide.saisie_etalon);
+        if (regle_la_video)
+            verifie_points_decoupes();
     }
 }
 
@@ -544,6 +547,7 @@ void App::reinitialise_mesures(bool conserver_repere)
     arrete_lecture();
     if (!conserver_repere) {
         decoupage = Decoupage();
+        m_intervalle_valide = {1, 0};
         m_edition_decoupage = false;
         pointage.echelle = Echelle();
         remet_origine();
@@ -988,8 +992,14 @@ void App::geste(const Geste &g, const dessin::Vue &vue)
         }
     } else if (etat == Etat::Pointage || etat == Etat::SerieEnCours) {
         // on pointe au relâchement du bouton, même après un petit glissement
-        if ((g.type == T::Clic || g.type == T::FinGlisse) && pointage_ok() && dans_image(g.position))
-            clic_pointage(g.position);
+        if ((g.type == T::Clic || g.type == T::FinGlisse) && dans_image(g.position)) {
+            const auto a_rejoindre = image_a_rejoindre();
+            if (pointage_ok())
+                clic_pointage(g.position);
+            else if (saisie_permise() && a_rejoindre)
+                affiche_statut(trad("Les images pointées se suivent : allez à l'image {} pour continuer", *a_rejoindre),
+                               icones::Statut::Attention);
+        }
     }
     if (g.type == T::Glisse)
         // pendant un glissement, seule l'image change
@@ -1612,10 +1622,11 @@ void App::affiche_dialogues()
         } else {
             // pas de validation par Entrée : on perdrait des mesures d'une touche enfoncée par mégarde
             boite->setIcon(QMessageBox::Warning);
-            QPushButton *annuler = boite->addButton(trad("Annuler"), QMessageBox::RejectRole);
+            QPushButton *annuler = boite->addButton(d.refus.isEmpty() ? trad("Annuler") : d.refus, QMessageBox::RejectRole);
             QPushButton *confirmer = boite->addButton(d.bouton, QMessageBox::DestructiveRole);
             annuler->setIcon(icones::commande(icones::Commande::Fermer));
-            const auto commande = d.apres && d.apres->type == Apres::Type::ToutRecommencer ? icones::Commande::Supprimer
+            const bool efface = d.apres && (d.apres->type == Apres::Type::ToutRecommencer || d.apres->type == Apres::Type::EffacerHorsDecoupage);
+            const auto commande = efface ? icones::Commande::Supprimer
                                 : d.apres && d.apres->type == Apres::Type::Quitter ? icones::Commande::Quitter
                                 : icones::Commande::Suivant;
             confirmer->setIcon(icones::commande(commande));
@@ -1657,6 +1668,8 @@ void App::ferme_dialogue(bool ok)
         }
     } else if (ok && d.apres) {
         execute(*d.apres);
+    } else if (d.apres && d.apres->type == Apres::Type::EffacerHorsDecoupage) {
+        retablit_intervalle();
     }
     rafraichit();
     QTimer::singleShot(0, this, &App::affiche_dialogues);

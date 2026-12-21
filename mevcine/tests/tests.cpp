@@ -1077,14 +1077,6 @@ private slots:
         QVERIFY(!p.a_des_pointages());
     }
 
-    void dates_du_journal()
-    {
-        QCOMPARE(prefs::horodatage(0), u"1970-01-01 00:00:00 UTC"_s);
-        QCOMPARE(prefs::horodatage(951'782'400), u"2000-02-29 00:00:00 UTC"_s);
-        QCOMPARE(prefs::horodatage(1'700'000'000), u"2023-11-14 22:13:20 UTC"_s);
-        QCOMPARE(prefs::horodatage(1'792'000'000), u"2026-10-14 17:46:40 UTC"_s);
-    }
-
     // ------------------------------------------------------------ chemins
     void videos_de_telephone()
     {
@@ -1335,6 +1327,16 @@ private slots:
         QCOMPARE(tourne(img, 450), r);
         QVERIFY(!rotation_video(45));
         QVERIFY(tourne(img, 45).isNull());
+        // La rotation avance par carrés de 32 pixels : comparer à celle de Qt, bords incomplets compris.
+        for (const QSize taille : {QSize(1, 1), QSize(1, 70), QSize(32, 32), QSize(31, 33), QSize(97, 64), QSize(130, 75)}) {
+            QImage grande(taille, QImage::Format_RGB888);
+            for (int y = 0; y < taille.height(); ++y) {
+                for (int x = 0; x < taille.width(); ++x)
+                    grande.setPixel(x, y, qRgb(x, y, (x * 7 + y * 13) % 256));
+            }
+            for (int degres : {90, 180, 270})
+                QCOMPARE(tourne(grande, degres), grande.transformed(QTransform().rotate(degres)));
+        }
     }
 
     void lecture_video()
@@ -1353,9 +1355,29 @@ private slots:
             v.oublie_cache_et_flux();
             QVERIFY2(*v.image(i) == sequentielles[i - 1], qUtf8Printable(u"image %1"_s.arg(i)));
         }
+        // Une image préparée dans l'autre fil est la même, et la demande directe l'attend si besoin.
+        v.oublie_cache_et_flux();
+        v.anticipe(9);
+        v.attend_anticipation();
+        QVERIFY(v.en_cache(9) && !v.en_cache(8));
+        QCOMPARE(*v.image(9), sequentielles[8]);
+        v.anticipe(0);
+        v.anticipe(17);
+        v.oublie_cache_et_flux();
+        for (int tour = 0; tour < 3; ++tour) {
+            for (int i = 1; i <= 16; ++i) {
+                QCOMPARE(*v.image(i), sequentielles[i - 1]);
+                v.anticipe(i % 16 + 1);
+                if (i == 8) // la fenêtre peut demander une autre image, ou tourner la vidéo, à tout moment
+                    QCOMPARE(*v.image(3), sequentielles[2]);
+            }
+        }
+        v.anticipe(5);
         v.fixe_rotation(90);
         QCOMPARE(v.dimensions(), QSize(300, 400));
         QCOMPARE(v.image(1)->size(), QSize(300, 400));
+        QCOMPARE(v.image(5)->size(), QSize(300, 400));
+        v.anticipe(6); // la destruction du lecteur attend la fin de ce décodage
         v.fixe_rotation(45);
         QCOMPARE(v.rotation(), 90);
     }

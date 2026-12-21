@@ -1,6 +1,7 @@
 #include "onglet_pointage.h"
 
 #include "app.h"
+#include "cadre_image.h"
 #include "decoupage.h"
 #include "format.h"
 #include "i18n.h"
@@ -17,7 +18,6 @@
 #include <QLineEdit>
 #include <QMouseEvent>
 #include <QPainter>
-#include <QPainterPath>
 #include <QPushButton>
 #include <QSignalBlocker>
 #include <QSlider>
@@ -318,23 +318,7 @@ void ZoneVideo::dessine_sur_video(QPainter &p, const dessin::Vue &vue) const
     if (a.decoupage_en_cours() && a.decoupage.cadre) {
         const QRectF &c = *a.decoupage.cadre;
         const QRectF cadre = QRectF(vue.ecran({c.left(), c.top()}), vue.ecran({c.right(), c.bottom()})).normalized();
-        QPainterPath ombre;
-        ombre.setFillRule(Qt::OddEvenFill);
-        ombre.addRect(vue.rect);
-        ombre.addRect(cadre);
-        p.fillPath(ombre, QColor(0, 0, 0, 140));
-        p.setBrush(Qt::NoBrush);
-        p.setPen(QPen(Qt::black, 3.0));
-        p.drawRect(cadre);
-        p.setPen(QPen(Qt::white, 1.5, Qt::DashLine));
-        p.drawRect(cadre);
-        // les poignées : les coins et le milieu des bords
-        p.setPen(QPen(Qt::black, 1.0));
-        p.setBrush(Qt::white);
-        for (const QPointF &q : {cadre.topLeft(), cadre.topRight(), cadre.bottomLeft(), cadre.bottomRight(),
-                                 QPointF(cadre.center().x(), cadre.top()), QPointF(cadre.center().x(), cadre.bottom()),
-                                 QPointF(cadre.left(), cadre.center().y()), QPointF(cadre.right(), cadre.center().y())})
-            p.drawRect(QRectF(q - QPointF(3.5, 3.5), QSizeF(7.0, 7.0)));
+        cadre_image::dessine(p, vue.rect, cadre);
         dessin::texte(p, cadre.topLeft() + QPointF(8, -10), u"%1 × %2 px"_s.arg(qRound(c.width())).arg(qRound(c.height())),
                       12.0, Qt::white, QColor(0, 0, 0, 170), false);
     }

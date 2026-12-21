@@ -4,13 +4,11 @@
 #include "ecriture_fichier.h"
 
 #include <QCryptographicHash>
-#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QSaveFile>
 #include <QStandardPaths>
 #include <QStringList>
-#include <QTimeZone>
 
 #include <algorithm>
 #include <cmath>
@@ -273,11 +271,6 @@ QString fichier_conf()
 QString fichier_journal_erreurs()
 {
     return QDir(dossier_conf()).filePath(u"mevcine.log"_s);
-}
-
-QString horodatage(qint64 secondes)
-{
-    return QDateTime::fromSecsSinceEpoch(secondes, QTimeZone::UTC).toString(u"yyyy-MM-dd hh:mm:ss 'UTC'"_s);
 }
 
 std::expected<Config, QString> charge()

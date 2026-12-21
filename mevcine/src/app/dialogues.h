@@ -25,6 +25,8 @@ struct Apres {
         OuvrirProjet,
         /// ouvrir le fichier `chemin` (déposé sur la fenêtre, ou sauvegarde de secours)
         OuvrirFichier,
+        /// effacer les points placés hors des images choisies au découpage
+        EffacerHorsDecoupage,
         Quitter,
     };
     Type type;
@@ -47,6 +49,8 @@ struct Dialogue {
     QString titre = {};
     QString texte = {};
     QString bouton = {};
+    /// intitulé du bouton qui renonce (vide : « Annuler »)
+    QString refus = {};
     std::optional<Apres> apres = {};
     /// longueur proposée, et son unité (dialogue de l'échelle)
     QString saisie = {};
@@ -54,7 +58,10 @@ struct Dialogue {
 
     static Dialogue message(const QString &titre, const QString &texte)
     {
-        return {Type::Message, titre, texte};
+        Dialogue d{Type::Message};
+        d.titre = titre;
+        d.texte = texte;
+        return d;
     }
 };
 

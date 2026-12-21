@@ -3,6 +3,7 @@
 #include <QtConcurrent/QtConcurrentMap>
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <numeric>
 
@@ -55,6 +56,19 @@ float bt1886_inverse(float l)
 
 constexpr float MAX16 = 65535.0f;
 
+/// OOTF de HLG pour un écran de 1000 cd/m² (gamma du système 1,2), en multiples du blanc de référence
+float gain_hlg_exact(float luminance)
+{
+    return luminance > 0.0f ? CRETE_HLG / BLANC * std::pow(luminance, 0.2f) : 0.0f;
+}
+
+// Calculer cette puissance pour chaque pixel ralentissait la lecture. Elle est lue dans une table indexée
+// par les bits de poids fort du nombre : 2048 valeurs entre deux puissances de 2, donc une erreur relative
+// inférieure à 5·10⁻⁵, trop petite pour changer une couleur sur 8 bits de plus d'un niveau.
+constexpr int BITS_IGNORES = 12;
+constexpr std::uint32_t PREMIER_GAIN = std::bit_cast<std::uint32_t>(0x1p-34f) >> BITS_IGNORES;
+constexpr std::uint32_t DERNIER_GAIN = std::bit_cast<std::uint32_t>(1.0f) >> BITS_IGNORES;
+
 } // namespace
 
 const float MOBIUS_CRETE = CRETE_HLG / BLANC;
@@ -79,6 +93,22 @@ ConversionHdr::ConversionHdr(Transfert transfert)
         m_lineaire[i] = transfert == Transfert::Pq ? pq_eotf(e) / BLANC : hlg_inverse_oetf(e);
         m_oetf[i] = static_cast<uint8_t>(std::round(std::clamp(bt1886_inverse(e), 0.0f, 1.0f) * 255.0f));
     }
+    if (transfert == Transfert::Hlg) {
+        m_gain_hlg.resize(DERNIER_GAIN - PREMIER_GAIN + 1);
+        for (std::uint32_t i = 0; i < m_gain_hlg.size(); ++i) {
+            // le milieu de l'intervalle que représente cette case
+            const std::uint32_t bits = ((PREMIER_GAIN + i) << BITS_IGNORES) | (1u << (BITS_IGNORES - 1));
+            m_gain_hlg[i] = gain_hlg_exact(std::bit_cast<float>(bits));
+        }
+    }
+}
+
+float ConversionHdr::gain_hlg(float luminance) const
+{
+    const std::uint32_t i = std::bit_cast<std::uint32_t>(luminance) >> BITS_IGNORES;
+    if (i < PREMIER_GAIN || i > DERNIER_GAIN)
+        return gain_hlg_exact(luminance);
+    return m_gain_hlg[i - PREMIER_GAIN];
 }
 
 std::array<uint8_t, 3> ConversionHdr::pixel(const uint16_t *px) const
@@ -87,9 +117,7 @@ std::array<uint8_t, 3> ConversionHdr::pixel(const uint16_t *px) const
     for (int k = 0; k < 3; ++k)
         c[k] = m_lineaire[px[k]];
     if (m_transfert == Transfert::Hlg) {
-        // OOTF de HLG pour un écran de 1000 cd/m² (gamma du système 1,2)
-        const float ys = 0.2627f * c[0] + 0.6780f * c[1] + 0.0593f * c[2];
-        const float k = ys > 0.0f ? CRETE_HLG / BLANC * std::pow(ys, 0.2f) : 0.0f;
+        const float k = gain_hlg(0.2627f * c[0] + 0.6780f * c[1] + 0.0593f * c[2]);
         for (float &v : c)
             v *= k;
     }
@@ -103,7 +131,7 @@ std::array<uint8_t, 3> ConversionHdr::pixel(const uint16_t *px) const
     std::array<uint8_t, 3> res;
     for (int k = 0; k < 3; ++k) {
         const float v = std::clamp(rgb[k] * facteur, 0.0f, 1.0f);
-        res[k] = m_oetf[static_cast<size_t>(std::round(v * MAX16))];
+        res[k] = m_oetf[static_cast<size_t>(v * MAX16 + 0.5f)];
     }
     return res;
 }

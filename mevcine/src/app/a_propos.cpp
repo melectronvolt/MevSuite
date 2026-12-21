@@ -4,6 +4,7 @@
 #include "i18n.h"
 #include "icones.h"
 #include "prefs.h"
+#include "secours.h"
 
 #include <QApplication>
 #include <QDialogButtonBox>
@@ -22,6 +23,24 @@
 using namespace Qt::StringLiterals;
 
 namespace {
+
+QString message_erreur(const QString &cause, const QString &journal)
+{
+    QString texte = journal.isEmpty()
+        ? trad("MeVCine a rencontré une erreur interne et doit s'arrêter.\n\n{}\n\nLe détail n'a pas pu être "
+               "enregistré.",
+               cause)
+        : trad("MeVCine a rencontré une erreur interne et doit s'arrêter.\n\n{}\n\nLe détail est dans le "
+               "fichier :\n{}",
+               cause, journal);
+    // la sauvegarde automatique peut dater un peu (ou d'une séance précédente) : on ne promet pas
+    // qu'elle contient tout
+    if (!SecoursSeance::disponibles().isEmpty())
+        texte += u"\n\n"_s
+            + trad("Une sauvegarde automatique est disponible : relancez MeVCine, puis Fichier › Récupérer le "
+                   "travail précédent… Les toutes dernières modifications peuvent y manquer.");
+    return texte;
+}
 
 struct Composant {
     QString nom;
@@ -77,6 +96,11 @@ QFrame *separation(QWidget *parent)
 }
 
 } // namespace
+
+journal::Logiciel a_propos::journal_erreurs()
+{
+    return {NOM, VERSION, message_erreur};
+}
 
 QPixmap a_propos::icone()
 {

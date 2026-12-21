@@ -65,8 +65,6 @@ QString dossier_conf();
 QString fichier_conf();
 /// le journal des erreurs internes
 QString fichier_journal_erreurs();
-/// la date et l'heure (UTC) d'un instant compté en secondes depuis 1970, pour le journal des erreurs
-QString horodatage(qint64 secondes);
 
 /// lit la configuration sauvegardée, s'il y en a une
 std::expected<Config, QString> charge();

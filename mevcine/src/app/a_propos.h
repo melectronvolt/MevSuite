@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "journal_erreurs.h"
+
 #include <QDialog>
 #include <QPixmap>
 #include <QString>
@@ -16,6 +18,9 @@ inline const QString VERSION = QStringLiteral(MEVCINE_VERSION);
 
 /// le logo de MeVCine, en grand (256 points)
 QPixmap icone();
+
+/// Nom, version et message à afficher en cas d'erreur fatale.
+journal::Logiciel journal_erreurs();
 
 } // namespace a_propos
 

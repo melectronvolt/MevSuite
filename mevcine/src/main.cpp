@@ -18,7 +18,6 @@
 #include "app/app.h"
 #include "app/theme.h"
 #include "debogage.h"
-#include "erreurs.h"
 #include "i18n.h"
 #include "prefs.h"
 #include "video.h"
@@ -152,9 +151,10 @@ int main(int argc, char *argv[])
     i18n::choisit(prefs::langue(conf).value_or(i18n::langue_du_systeme()));
     theme::choisit(theme::depuis_texte(conf.valeur_texte(u"theme"_s).value_or(QString())));
     // relancé après un plantage : la boîte de dialogue seulement
-    if (erreurs::montre_plantage(QApplication::arguments()))
+    const journal::Logiciel logiciel = a_propos::journal_erreurs();
+    if (journal::montre_plantage(QApplication::arguments(), logiciel))
         return 0;
-    erreurs::installe();
+    journal::installe(prefs::fichier_journal_erreurs(), logiciel);
     const Arguments args = analyse_arguments(QApplication::arguments());
 
     App fenetre(args.fichier, args.mode);

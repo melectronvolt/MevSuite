@@ -21,12 +21,14 @@
 #include <QImage>
 #include <QSize>
 #include <QString>
+#include <QThreadPool>
 
 #include <atomic>
 #include <cstddef>
 #include <deque>
 #include <expected>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <unordered_map>
 #include <vector>
@@ -104,6 +106,14 @@ public:
 
     /// Récupère une image de la vidéo (numéro à partir de 1), tournée selon la rotation demandée.
     std::expected<QImage, QString> image(int index);
+    /// Prépare une image dans un autre fil, pour qu'elle soit déjà en cache quand on la demandera. Pendant la
+    /// lecture, la fenêtre dessine ainsi une image pendant que la suivante se décode. Sans effet si une
+    /// préparation est déjà en cours ; une erreur sera signalée par `image`.
+    void anticipe(int index);
+    /// pour les tests : attend la fin de la préparation en cours
+    void attend_anticipation() { m_fil.waitForDone(); }
+    /// pour les tests : l'image est-elle déjà décodée ?
+    bool en_cache(int index) const;
 
     /// pour les tests : oublie les images décodées et ferme le décodeur, pour un accès direct
     void oublie_cache_et_flux();
@@ -114,6 +124,8 @@ private:
     struct Flux;
 
     explicit LecteurVideo(const QString &chemin, InformationsVideo info);
+    /// Les fonctions suivantes demandent que `m_verrou` soit pris.
+    std::expected<QImage, QString> decode(int trame);
     void vide_cache();
     void met_en_cache(int trame, const QImage &img);
     QString m_chemin;
@@ -125,4 +137,9 @@ private:
     std::unordered_map<int, QImage> m_cache;
     std::deque<int> m_ordre_cache;
     qsizetype m_taille_cache = 0;
+    /// Protège le décodeur et le cache, partagés par la fenêtre et le fil de préparation.
+    mutable std::mutex m_verrou;
+    std::atomic_bool m_anticipation = false;
+    /// Un seul fil. Déclaré en dernier : il se termine avant la destruction du décodeur.
+    QThreadPool m_fil;
 };

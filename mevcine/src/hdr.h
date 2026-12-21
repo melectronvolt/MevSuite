@@ -55,6 +55,9 @@ private:
     /// valeur codée sur 16 bits → lumière linéaire (PQ : relative au blanc de référence ; HLG :
     /// lumière de la scène, de 0 à 1)
     std::vector<float> m_lineaire;
+    /// Gain du système HLG selon la luminance de la scène (voir `gain_hlg`).
+    std::vector<float> m_gain_hlg;
+    float gain_hlg(float luminance) const;
     /// lumière affichée de 0 à 1, sur 16 bits → valeur SDR sur 8 bits
     std::vector<uint8_t> m_oetf;
 };

@@ -284,6 +284,11 @@ public:
     void bascule_decoupage();
     /// le réglage du découpage est fini : la vue découpée s'affiche, l'image reste dans l'intervalle
     void termine_decoupage();
+    /// Les points placés hors des images choisies ne pourraient plus être continués : on propose de
+    /// les effacer, ou de revenir à l'intervalle précédent.
+    void verifie_points_decoupes();
+    void efface_points_hors_decoupage();
+    void retablit_intervalle();
     /// la partie de l'image affichée (rien : toute l'image)
     std::optional<QRectF> region_affichee() const;
     /// les bornes de l'intervalle choisi, numéros à partir de 1
@@ -310,7 +315,13 @@ public:
 
     // pointage
     bool image_affichee() const;
+    /// Un clic sur l'image affichée place un point.
     bool pointage_ok() const;
+    /// L'étape et l'état permettent de pointer, sans tenir compte des points déjà placés.
+    bool saisie_permise() const;
+    /// Les images pointées se suivent. Si l'image affichée est trop loin des points déjà placés,
+    /// renvoie celle où continuer.
+    std::optional<int> image_a_rejoindre() const;
     bool visee_assistee_active() const;
     std::optional<Vecteur> visee_proposee() const;
     /// la cible proposée prolonge seulement le mouvement : le mobile n'a pas été reconnu
@@ -557,6 +568,10 @@ private:
     QRectF m_cadre_depart;
     /// mode Expert : le bouton « Découper la vidéo » est enfoncé
     bool m_edition_decoupage = false;
+    /// début et fin du dernier découpage qui contenait tous les points
+    std::pair<int, int> m_intervalle_valide{1, 0};
+    std::vector<Pointage::Cellule> points_hors_decoupage() const;
+    void elargit_decoupage_aux_points();
     QTimer m_lecture;
     QTimer m_detection;
     QTimer m_secours;

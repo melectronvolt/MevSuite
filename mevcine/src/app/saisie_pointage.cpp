@@ -19,7 +19,7 @@ bool App::image_affichee() const
     return video && !image.isNull() && image_cle == std::pair{index, video->rotation()};
 }
 
-bool App::pointage_ok() const
+bool App::saisie_permise() const
 {
     if (!image_affichee() || !(etat == Etat::Pointage || etat == Etat::SerieEnCours) || choix_origine)
         return false;
@@ -28,10 +28,24 @@ bool App::pointage_ok() const
         return false;
     if (simplifie() && !guide.pointage_permis(refait.has_value()))
         return false;
-    const auto prem = pointage.image_initiale(), der = pointage.image_finale();
-    if (prem && der)
-        return index >= *prem - 1 && index - 1 <= *der;
     return true;
+}
+
+bool App::pointage_ok() const
+{
+    return saisie_permise() && !image_a_rejoindre();
+}
+
+std::optional<int> App::image_a_rejoindre() const
+{
+    const auto prem = pointage.image_initiale(), der = pointage.image_finale();
+    if (!prem || !der)
+        return std::nullopt;
+    if (index < *prem - 1)
+        return std::max(*prem - 1, premiere_image());
+    if (index > *der + 1)
+        return std::min(*der + 1, derniere_image());
+    return std::nullopt;
 }
 
 bool App::visee_assistee_active() const
@@ -298,6 +312,9 @@ void App::retire_mesure_avant()
     if (!annulation_possible())
         return;
     const auto der = pointage.annule_mesure(clic_en_cours());
+    // l'annulation d'un effacement peut rendre des points placés avant un découpage plus court
+    if (!decoupage_en_cours())
+        elargit_decoupage_aux_points();
     // on revient sur l'image dont on vient d'effacer le pointage
     if (der)
         change_image(*der);

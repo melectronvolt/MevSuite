@@ -1228,7 +1228,7 @@ msgstr "Redo the measurement"
 msgid "Refaire la mesure de l'image {}"
 msgstr "Redo the measurement of frame {}"
 
-#: src/erreurs.cpp:73
+#: src/app/a_propos.cpp
 msgid ""
 "MeVCine a rencontré une erreur interne et doit s'arrêter.\n"
 "\n"
@@ -1242,7 +1242,7 @@ msgstr ""
 "\n"
 "The details could not be saved."
 
-#: src/erreurs.cpp:76
+#: src/app/a_propos.cpp
 msgid ""
 "MeVCine a rencontré une erreur interne et doit s'arrêter.\n"
 "\n"
@@ -1258,13 +1258,9 @@ msgstr ""
 "Details are in the file:\n"
 "{}"
 
-#: src/erreurs.cpp:83
+#: src/app/a_propos.cpp
 msgid "Une sauvegarde automatique est disponible : relancez MeVCine, puis Fichier › Récupérer le travail précédent… Les toutes dernières modifications peuvent y manquer."
 msgstr "An automatic backup is available: restart MeVCine, then File › Recover previous work… The very latest changes may be missing from it."
-
-#: src/erreurs.cpp:89
-msgid "Erreur interne de MeVCine"
-msgstr "MeVCine internal error"
 
 #: src/export.cpp:63
 msgid "Mesures MeVCine — vidéo : {}"
@@ -1703,3 +1699,35 @@ msgstr "Frames {} to {}"
 #: src/app/onglet_pointage.cpp
 msgid "cadre de {} × {} px"
 msgstr "box of {} × {} px"
+
+#: src/app/app.cpp
+msgid "Les images pointées se suivent : allez à l'image {} pour continuer"
+msgstr "Marked frames follow one another: go to frame {} to continue"
+
+#: src/app/decoupage.cpp
+msgid "Garder les points hors du nouvel intervalle ?"
+msgstr "Keep the points outside the new range?"
+
+#: src/app/decoupage.cpp
+msgid "Vous avez choisi les images {} à {}. Nombre d'images déjà pointées en dehors : {}."
+msgstr "You selected frames {} to {}. Number of frames already marked outside this range: {}."
+
+#: src/app/decoupage.cpp
+msgid "Si vous gardez ces points, l'intervalle précédent est rétabli. Si vous les effacez, Ctrl+Z permet de les retrouver."
+msgstr "If you keep these points, the previous range is restored. If you delete them, Ctrl+Z brings them back."
+
+#: src/app/decoupage.cpp
+msgid "Effacer ces points"
+msgstr "Delete these points"
+
+#: src/app/decoupage.cpp
+msgid "Garder ces points"
+msgstr "Keep these points"
+
+#: src/app/decoupage.cpp
+msgid "Points effacés. Ctrl+Z permet de les retrouver."
+msgstr "Points deleted. Ctrl+Z brings them back."
+
+#: src/app/decoupage.cpp
+msgid "Points gardés, images {} à {}"
+msgstr "Points kept, frames {} to {}"
