@@ -337,6 +337,20 @@ const Tr FR = {
     .inputFailure = u"Capture interrompue. Vérifiez le microphone et son autorisation d’accès."_s,
     .emptyTake = u"Aucun échantillon enregistré."_s,
     .unsavedTake = u"Enregistrer la prise avant de la quitter ?"_s,
+    .secours = {
+        .commande = u"Récupérer une prise non enregistrée…"_s,
+        .titre = u"Prise non enregistrée"_s,
+        .explication = u"MeVSono s’est arrêté avant l’enregistrement de cette prise de son. Choisissez la prise à reprendre :"_s,
+        .recuperer = u"Récupérer"_s,
+        .supprimer = u"Supprimer"_s,
+        .plusTard = u"Plus tard"_s,
+        .formatDate = u"dd/MM/yyyy hh:mm"_s,
+        .annuler = u"Annuler"_s,
+        .confirmeSuppression = u"Supprimer définitivement cette prise ?\n%1"_s,
+        .recuperee = u"Prise récupérée. Enregistrez-la en WAV dans votre dossier de travail."_s,
+        .indisponible = u"Cette copie de secours n’est plus disponible."_s,
+        .echec = u"Copie de secours impossible : pensez à enregistrer la prise."_s,
+    },
     .outputChanged = u"Sortie audio : %1"_s,
 };
 
@@ -590,6 +604,20 @@ const Tr EN = {
     .inputFailure = u"Recording interrupted. Check the microphone connection and permission."_s,
     .emptyTake = u"No samples recorded."_s,
     .unsavedTake = u"Save the recording before leaving it?"_s,
+    .secours = {
+        .commande = u"Recover an unsaved recording…"_s,
+        .titre = u"Unsaved recording"_s,
+        .explication = u"MeVSono stopped before this recording was saved. Choose the recording to recover:"_s,
+        .recuperer = u"Recover"_s,
+        .supprimer = u"Delete"_s,
+        .plusTard = u"Later"_s,
+        .formatDate = u"d MMM yyyy hh:mm"_s,
+        .annuler = u"Cancel"_s,
+        .confirmeSuppression = u"Permanently delete this recording?\n%1"_s,
+        .recuperee = u"Recording recovered. Save it as WAV in your work folder."_s,
+        .indisponible = u"This recovery copy is no longer available."_s,
+        .echec = u"Could not write a recovery copy: remember to save the recording."_s,
+    },
     .outputChanged = u"Audio output: %1"_s,
 };
 

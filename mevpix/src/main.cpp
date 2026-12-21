@@ -15,6 +15,7 @@
 #include <QImageWriter>
 #include <QPainter>
 #include <QScreen>
+#include <QTimer>
 #include <QTemporaryDir>
 
 using namespace Qt::StringLiterals;
@@ -139,5 +140,8 @@ int main(int argc, char *argv[])
     else
         window.show();
     new EcranDemarrage(textes(lang), &window);
+    // Un double-clic sur une photo demande cette photo. La récupération reste alors dans le menu Fichier.
+    if (args.size() < 2)
+        QTimer::singleShot(0, &window, &FenetrePrincipale::propose_recuperation);
     return QApplication::exec();
 }

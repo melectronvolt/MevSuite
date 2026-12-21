@@ -24,8 +24,10 @@
 #include <QComboBox>
 #include <QFile>
 #include <QJsonArray>
+#include <QJsonDocument>
 #include <QLabel>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QLockFile>
 #include <QMenu>
 #include <QMenuBar>
@@ -42,6 +44,7 @@
 #include <QStatusBar>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QThreadPool>
 #include <QTimer>
 #include <QToolBar>
 #include <QToolButton>
@@ -544,6 +547,153 @@ private slots:
             QVERIFY(!delta->font().bold());
             QVERIFY(std::abs(delta->font().pointSizeF() - QApplication::font().pointSizeF()) < 0.01);
         }
+    }
+
+    void recadrage_avant_les_mesures()
+    {
+        for (const Lang lang : LANGUES) {
+            auto w = banc_essai(lang);
+            const Textes &t = textes(lang);
+            const QString code = u"_"_s + code_langue(lang);
+            const Seance &s = w->session();
+            auto *recadrer = action_barre_outils(*w, t.toolCrop);
+            QVERIFY(recadrer && !recadrer->isEnabled());
+            QVERIFY(charge(*w, mire));
+            // La photo s'ouvre sur l'étalonnage, comme avant. Le recadrage est seulement proposé.
+            QVERIFY(s.outil == Outil::Etalonner);
+            QVERIFY(w->findChild<QLabel *>(u"statusMessage"_s)->text().endsWith(t.cropSuggestion));
+            recadrer->trigger();
+            QVERIFY(s.outil == Outil::Recadrer && recadrer->isChecked());
+            auto *valider = w->findChild<QPushButton *>(u"validateCrop"_s);
+            auto *entiere = w->findChild<QPushButton *>(u"wholeImage"_s);
+            auto *taille = w->findChild<QLabel *>(u"cropSize"_s);
+            QVERIFY(valider->isVisible() && !valider->isEnabled() && !entiere->isEnabled());
+            QCOMPARE(taille->text(), t.noCrop);
+
+            // Un simple clic, puis un geste trop court, ne posent pas de cadre.
+            CanevasImage *canevas = w->canevas();
+            QTest::mouseClick(canevas, Qt::LeftButton, Qt::NoModifier, canevas->vue().vers_ecran({900, 300}).toPoint());
+            QVERIFY(!s.cadre);
+            glisse_sur_image(*w, {900, 300}, {903, 303});
+            QVERIFY(!s.cadre);
+
+            glisse_sur_image(*w, {500, 250}, {1600, 600});
+            QVERIFY(s.cadre);
+            const QRectF premier = *s.cadre;
+            QVERIFY(QLineF(premier.topLeft(), {500, 250}).length() < 3 && QLineF(premier.bottomRight(), {1600, 600}).length() < 3);
+            QCOMPARE(taille->text(), t.cropSize(qRound(premier.width()), qRound(premier.height())));
+            QVERIFY(valider->isEnabled() && entiere->isEnabled());
+
+            // Un bord, puis l'intérieur. Le cadre s'arrête au bord de la photo.
+            glisse_sur_image(*w, {premier.right(), premier.center().y()}, {1700, premier.center().y()});
+            QCOMPARE(s.cadre->topLeft(), premier.topLeft());
+            QVERIFY(std::abs(s.cadre->right() - 1700) < 3);
+            const QSizeF dimensions = s.cadre->size();
+            glisse_sur_image(*w, s.cadre->center(), s.cadre->center() + QPointF(-2000, 0));
+            QCOMPARE(s.cadre->left(), 0.0);
+            QCOMPARE(s.cadre->size(), dimensions);
+            raccourci(*w, QKeySequence::Undo);
+            raccourci(*w, QKeySequence::Undo);
+            QCOMPARE(*s.cadre, premier);
+            capture(w.get(), u"recadrage"_s + code);
+
+            // Échap pendant le geste rend le cadre précédent.
+            canevas->grab();
+            const QPointF debut = canevas->vue().vers_ecran({100, 100});
+            souris(canevas, QEvent::MouseButtonPress, debut, Qt::LeftButton, Qt::LeftButton);
+            souris(canevas, QEvent::MouseMove, debut + QPointF(60, 60), Qt::NoButton, Qt::LeftButton);
+            QVERIFY(*s.cadre != premier);
+            QTest::keyClick(w.get(), Qt::Key_Escape);
+            QCOMPARE(*s.cadre, premier);
+            souris(canevas, QEvent::MouseButtonRelease, debut + QPointF(60, 60), Qt::LeftButton, Qt::NoButton);
+
+            const double zoomEntier = canevas->vue().zoom();
+            QTest::mouseClick(valider, Qt::LeftButton);
+            QVERIFY(s.outil == Outil::Etalonner);
+            canevas->grab();
+            QVERIFY(canevas->vue().zoom() > 1.5 * zoomEntier);
+            const QRectF visible(canevas->vue().vers_ecran(premier.topLeft()), canevas->vue().vers_ecran(premier.bottomRight()));
+            QVERIFY(QRectF(canevas->rect()).contains(visible));
+            QVERIFY(w->findChild<QLabel *>(u"imageStatus"_s)->text().contains(t.croppedInfo(qRound(premier.width()), qRound(premier.height()))));
+            capture(w.get(), u"recadree"_s + code);
+
+            // Un tracé commence dans le cadre et s'arrête à son bord.
+            glisse_sur_image(*w, {200, 300}, {900, 300});
+            QVERIFY(!s.segmentEtalon);
+            glisse_sur_image(*w, {900, 300}, {5000, 300});
+            QVERIFY(s.segmentEtalon);
+            QCOMPARE(s.segmentEtalon->b.x(), premier.right());
+            raccourci(*w, QKeySequence::Undo);
+            QVERIFY(!s.segmentEtalon);
+
+            etalonne_et_mesure(*w, {});
+            QVERIFY(std::abs(s.etalonnage->unites_par_pixel() - 20.0 / 970.0) < 0.002 * 20.0 / 970.0);
+            QCOMPARE(s.mesures.size(), 1);
+            const Etalonnage echelle = *s.etalonnage;
+            const Segment mesure = s.mesures[0];
+
+            // L'image annotée ne garde que la zone utile, avec les tracés à leur place.
+            Seance copie = s;
+            const QImage annotee = image_annotee(copie, t, {true, 0, false, false});
+            QCOMPARE(annotee.size(), premier.size().toSize());
+            QCOMPARE(annotee.pixelColor((QPointF(1000, 530) - premier.topLeft()).toPoint()), QColor(Qt::black));
+
+            // On peut ensuite resserrer le cadre, malgré un tracé qui dépasse : rien n'est perdu.
+            recadrer->trigger();
+            auto *alerte = w->findChild<QLabel *>(u"cropOutside"_s);
+            QVERIFY(!alerte->isVisible());
+            glisse_sur_image(*w, {520, 580}, {1000, 270});
+            glisse_sur_image(*w, {1800, 700}, {1000, 270});
+            QVERIFY(alerte->isVisible());
+            capture(w.get(), u"recadrage_trace_coupe"_s + code);
+            canevas->setFocus();
+            QTest::keyClick(canevas, Qt::Key_Return);
+            QVERIFY(s.outil == Outil::Mesurer);
+            QCOMPARE(*s.etalonnage, echelle);
+            QCOMPARE(s.mesures[0], mesure);
+            capture(w.get(), u"recadree_trace_coupe"_s + code);
+            // L'extrémité gauche, hors du cadre, ne se laisse pas saisir par mégarde.
+            glisse_sur_image(*w, mesure.a, mesure.a + QPointF(0, 60));
+            QCOMPARE(s.mesures, QList<Segment>{mesure});
+
+            recadrer->trigger();
+            QTest::mouseClick(entiere, Qt::LeftButton);
+            QVERIFY(!s.cadre && !entiere->isEnabled());
+            recadrer->trigger();
+            QVERIFY(s.outil == Outil::Mesurer);
+            QVERIFY(!w->findChild<QLabel *>(u"imageStatus"_s)->text().contains(u'('));
+            // La barre d'outils garde ses cinq boutons et l'échelle dans la plus petite fenêtre.
+            w->resize(MIN_WINDOW);
+            capture(w.get(), u"petite_fenetre"_s + code);
+        }
+    }
+
+    void recadrage_garde_dans_la_seance()
+    {
+        const QString projet = dossier.filePath(u"recadree.mevpix"_s);
+        QFile::remove(projet);
+        auto w = banc_essai(Lang::Fr);
+        QVERIFY(charge(*w, mire));
+        const Textes &t = textes(Lang::Fr);
+        action_barre_outils(*w, t.toolCrop)->trigger();
+        glisse_sur_image(*w, {500, 250}, {1600, 600});
+        const QRectF cadre = *w->session().cadre;
+        chemin_sortie(*w, projet);
+        action_barre_outils(*w, t.saveSession)->trigger();
+        QTRY_VERIFY(!w->occupe());
+        QVERIFY(QFile::exists(projet) && !w->isWindowModified());
+        QVERIFY(charge(*w, mire));
+        QVERIFY(!w->session().cadre);
+        QVERIFY(charge(*w, projet));
+        QCOMPARE(*w->session().cadre, cadre);
+        // La photo complète est conservée : on peut encore agrandir le cadre plus tard.
+        QCOMPARE(w->session().image->rgb.size(), QSize(2148, 732));
+        QVERIFY(!w->isWindowModified());
+        action_barre_outils(*w, t.toolCrop)->trigger();
+        QTest::mouseClick(w->findChild<QPushButton *>(u"wholeImage"_s), Qt::LeftButton);
+        QVERIFY(w->isWindowModified());
+        raccourci(*w, QKeySequence::Undo);
+        QVERIFY(!w->isWindowModified());
     }
 
     void commandes_illustrees()
@@ -1261,6 +1411,101 @@ private slots:
         QCOMPARE(charge_image(copie).seance["mesures"].toArray().size(), 1);
     }
 
+    /// Une fenêtre détruite sans être fermée laisse sa copie de secours, comme après une coupure de courant.
+    void recuperation_apres_un_arret_brutal()
+    {
+        QTemporaryDir reglagesTemporaires;
+        const FichiersReglages fichiers{reglagesTemporaires.filePath(u"mevpix.ini"_s), {}};
+        const QDir secours(reglagesTemporaires.filePath(u"recuperation-mevpix"_s));
+        const auto copies = [&](const QString &filtre) {
+            return secours.entryList({filtre}, QDir::Files | QDir::Hidden);
+        };
+        Reglages reglages;
+        reglages.lang = Lang::Fr;
+        const Textes &t = textes(Lang::Fr);
+        const auto fenetre = [&] {
+            auto w = std::make_unique<FenetrePrincipale>(reglages, fichiers, QString());
+            w->resize(1280, 800);
+            w->show();
+            QTest::qWait(50);
+            return w;
+        };
+        const auto photo_ecrite = [&] { return copies(u"*.mevpix"_s).size() == 1; };
+
+        auto a = fenetre();
+        QVERIFY(charge(*a, mire));
+        QTest::qWait(2300);
+        QVERIFY2(copies(u"*"_s).isEmpty(), "une photo sans mesure n'a rien à récupérer");
+        glisse_sur_image(*a, {400, REFERENCE_Y}, {800, REFERENCE_Y});
+        action_barre_outils(*a, t.toolMeasure)->trigger();
+        glisse_sur_image(*a, {400, 300}, {800, 300});
+        QTRY_VERIFY_WITH_TIMEOUT(photo_ecrite() && copies(u"*.json"_s).size() == 1, 6000);
+        const QFileInfo photo(secours.filePath(copies(u"*.mevpix"_s).first()));
+        const QDateTime ecriture = photo.lastModified();
+        glisse_sur_image(*a, {400, 450}, {900, 450});
+        const Travail travail = a->session();
+        QCOMPARE(travail.mesures.size(), 2);
+        const auto mesures_copiees = [&] {
+            QFile f(secours.filePath(copies(u"*.json"_s).value(0)));
+            return f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll())["mesures"].toArray().size() : -1;
+        };
+        QTRY_COMPARE_WITH_TIMEOUT(mesures_copiees(), 2, 6000);
+        QCOMPARE(QFileInfo(photo.filePath()).lastModified(), ecriture); // la photo n'est pas réécrite
+
+        // La copie d'une fenêtre ouverte n'est pas proposée aux autres.
+        auto b = fenetre();
+        b->propose_recuperation();
+        QVERIFY(!b->occupe() && !b->session().image);
+        a.reset();
+
+        prochain_dialogue<QDialog>(*b, [&](QDialog *d) {
+            auto *liste = d->findChild<QListWidget *>();
+            QVERIFY(liste);
+            QCOMPARE(liste->count(), 1);
+            QVERIFY2(liste->item(0)->text().startsWith(QFileInfo(mire).fileName()), qPrintable(liste->item(0)->text()));
+            capture(d, u"recuperation_fr"_s);
+            d->accept();
+        }, u"recuperation"_s);
+        b->propose_recuperation();
+        QTRY_VERIFY(!b->occupe());
+        QVERIFY(b->session().image);
+        QCOMPARE(static_cast<const Travail &>(b->session()), travail);
+        QCOMPARE(b->session().image->rgb, charge_image(mire).image->rgb);
+        QVERIFY(b->isWindowModified());
+        QVERIFY(b->windowTitle().contains(QFileInfo(mire).fileName()));
+
+        // Enregistrée dans un dossier choisi, la séance n'a plus besoin de sa copie.
+        const QString destination = reglagesTemporaires.filePath(u"travail.mevpix"_s);
+        chemin_sortie(*b, destination);
+        action_barre_outils(*b, t.saveSession)->trigger();
+        QTRY_VERIFY(!b->occupe());
+        QVERIFY(!b->isWindowModified());
+        QCOMPARE(charge_image(destination).seance["mesures"].toArray().size(), 2);
+        QCOMPARE(copies(u"*"_s), QStringList());
+
+        // Un nouveau changement refait une copie, supprimée si l'élève abandonne en fermant.
+        glisse_sur_image(*b, {400, 600}, {900, 600});
+        QTRY_VERIFY_WITH_TIMEOUT(photo_ecrite() && mesures_copiees() == 3, 6000);
+        prochain_dialogue<QMessageBox>(*b, [&](QMessageBox *boite) {
+            for (auto *bouton : boite->buttons()) {
+                if (bouton->text() == t.discard)
+                    bouton->click();
+            }
+        }, u"confirmQuit"_s);
+        QVERIFY(b->close());
+        QThreadPool::globalInstance()->waitForDone();
+        QCOMPARE(copies(u"*"_s), QStringList());
+
+        // Une copie sans sa photo ne sert à rien : elle disparaît au lieu d'être proposée.
+        const QString reste = u"Photo -- 01234567-89ab-cdef-0123-456789abcdef.json"_s;
+        QFile f(secours.filePath(reste));
+        QVERIFY(f.open(QIODevice::WriteOnly) && f.write("{}") == 2);
+        f.close();
+        auto c = fenetre();
+        c->propose_recuperation();
+        QCOMPARE(copies(u"*"_s), QStringList());
+    }
+
     void chemins_de_seance_et_protection_du_travail()
     {
         QTemporaryDir dir;
@@ -1742,7 +1987,7 @@ private slots:
         QVERIFY(file.open(QIODevice::ReadOnly));
         const QStringList lines = QString::fromUtf8(file.readAll()).split(u'\n', Qt::SkipEmptyParts);
         QVERIFY2(lines.size() >= 4, qPrintable(lines.join(u'\n')));
-        QVERIFY(lines[0].startsWith(u"MeVPix "_s + about::VERSION));
+        QVERIFY(lines[0].contains(u" UTC] MeVPix "_s + about::VERSION));
 #ifdef Q_OS_WIN
         QCOMPARE(lines[1], u"Exception 0xC0000005 (EXCEPTION_ACCESS_VIOLATION)"_s);
 #else
@@ -1772,7 +2017,7 @@ private slots:
         QVERIFY(file.open(QIODevice::ReadOnly));
         const QStringList lines = QString::fromUtf8(file.readAll()).split(u'\n', Qt::SkipEmptyParts);
         QVERIFY2(lines.size() >= 2, qPrintable(lines.join(u'\n')));
-        QVERIFY(lines[0].startsWith(u"MeVPix "_s + about::VERSION));
+        QVERIFY(lines[0].contains(u" UTC] MeVPix "_s + about::VERSION));
         // journal écrit en mode texte : \r\n sous Windows
         QCOMPARE(lines[1].trimmed(), u"essai d'exception"_s);
     }

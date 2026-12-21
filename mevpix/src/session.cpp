@@ -1,5 +1,7 @@
 #include "session.h"
 
+#include <algorithm>
+
 using namespace Qt::StringLiterals;
 
 void Seance::memorise(Travail avant)
@@ -27,6 +29,7 @@ Segment *Seance::segment(CibleTrace cible)
     case CibleTrace::Mesure:
         return cible.indiceMesure >= 0 && cible.indiceMesure < mesures.size() ? &mesures[cible.indiceMesure] : nullptr;
     case CibleTrace::Coupe: return coupe ? &*coupe : nullptr;
+    case CibleTrace::Cadre: return nullptr;
     }
     return nullptr;
 }
@@ -53,6 +56,7 @@ void Seance::definit_image(std::shared_ptr<const ImageChargee> nouvelleImage)
 {
     image = std::move(nouvelleImage);
     outil = Outil::Etalonner;
+    cadre.reset();
     saisieLongueur.clear();
     segmentEtalon.reset();
     etalonnage.reset();
@@ -62,6 +66,27 @@ void Seance::definit_image(std::shared_ptr<const ImageChargee> nouvelleImage)
     curseurActif = 0;
     m_historique.clear();
     m_profilEnCache.reset();
+}
+
+QRectF Seance::zone_utile() const
+{
+    if (!image)
+        return {};
+    const QRectF entiere(QPointF(), image->taille());
+    return cadre ? cadre->intersected(entiere) : entiere;
+}
+
+QRectF Seance::zone_affichee() const
+{
+    return image && outil == Outil::Recadrer ? QRectF(QPointF(), image->taille()) : zone_utile();
+}
+
+bool Seance::traces_hors_du_cadre() const
+{
+    if (!cadre)
+        return false;
+    const auto depasse = [this](const Segment &segment) { return !cadre->contains(segment.a) || !cadre->contains(segment.b); };
+    return (segmentEtalon && depasse(*segmentEtalon)) || (coupe && depasse(*coupe)) || std::ranges::any_of(mesures, depasse);
 }
 
 std::pair<QString, double> Seance::facteur_unite() const

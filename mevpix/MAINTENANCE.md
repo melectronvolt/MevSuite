@@ -14,6 +14,7 @@ poignées tout en conservant cette valeur.
    `vers_image` convertit cette position en pixels de la photo en tenant compte du zoom et du
    déplacement de la vue. L’origine est le coin supérieur gauche. Un nouveau tracé commence dans
    la photo. Si la souris en sort pendant le geste, l’extrémité s’arrête au bord.
+   Un recadrage limite la partie visible et la zone des tracés, dans ce même repère de la photo entière.
    [Gestion de la souris](src/canvas.cpp) · [Conversion des coordonnées](src/view.h)
 2. **Le relâchement valide le segment.** Un `Segment` contient deux points, `a` et `b`.
    `longueur_px()` calcule leur distance, y compris pour une ligne oblique. Le canevas émet le
@@ -154,6 +155,7 @@ Le dernier mot de la commande désigne le cas à vérifier. Vous pouvez le rempl
 |---|---|
 | Déplacer une mesure sans redimensionner les autres lignes | `deplacement_actualise_une_seule_ligne` |
 | Déplacer l’image avec chacune des quatre flèches et la recentrer | `zoom_image_par_boutons` |
+| Recadrer, ajuster ou effacer le cadre sans changer les mesures | `recadrage_avant_les_mesures` |
 | Commencer un tracé dans la marge ou rapprocher les extrémités d’une coupe | `trace_dans_la_marge_et_coupe_trop_courte` |
 | Rouvrir une ancienne coupe dont les poignées se confondent | `ancienne_coupe_reparable` |
 | Comparer le PNG et le presse-papiers pour une photo ordinaire et une photo nommée `mire@2x.png` | `annotation_coupe_graphique_png_et_copie` |

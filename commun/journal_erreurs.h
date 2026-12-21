@@ -1,4 +1,5 @@
-// Dernier recours en cas d'erreur fatale. Le détail est écrit à côté des réglages.
+// Dernier recours en cas d'erreur fatale. Le détail est ajouté, avec la date et la pile d'appels, au
+// journal placé à côté des réglages.
 // Après un plantage, une seconde instance du logiciel affiche le message à l'utilisateur.
 #pragma once
 

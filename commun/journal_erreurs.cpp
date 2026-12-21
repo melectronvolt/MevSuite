@@ -12,6 +12,7 @@
 #include <QThread>
 
 #include <atomic>
+#include <chrono>
 #include <csignal>
 #include <cstdint>
 #include <cstdio>
@@ -47,22 +48,28 @@ QtMessageHandler g_ancienGestionnaire = nullptr;
 std::atomic_flag g_erreurEnCours = ATOMIC_FLAG_INIT;
 QString g_programmeRelance; // programme relancé pour montrer la boîte (vide : aucun)
 
-/// Première ligne du journal : logiciel, version, système.
+/// Au-delà de cette taille, le journal repart de zéro au démarrage suivant.
+constexpr qint64 TAILLE_MAX_JOURNAL = 1024 * 1024;
+
+/// Fin de la première ligne d'une erreur, après sa date : logiciel, version, système.
 QString en_tete()
 {
-    return u"%1 %2 (%3 %4)\n"_s.arg(g_logiciel.nom, g_logiciel.version, QSysInfo::productType(), QSysInfo::currentCpuArchitecture());
+    return u" %1 %2 (%3 %4)\n"_s.arg(g_logiciel.nom, g_logiciel.version, QSysInfo::productType(), QSysInfo::currentCpuArchitecture());
 }
 
-/// Écrit le journal (remplacé à chaque erreur) ; renvoie son chemin si l'écriture a réussi.
+char *ecrit_date(char *out);
+
+/// Ajoute l'erreur à la fin du journal ; renvoie son chemin si l'écriture a réussi.
 QString ecrit_journal(const QString &message)
 {
     if (g_cheminJournal.isEmpty())
         return {};
     QDir().mkpath(QFileInfo(g_cheminJournal).absolutePath());
     QFile file(g_cheminJournal);
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate | QIODevice::Text))
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Append | QIODevice::Text))
         return {};
-    const QString text = en_tete() + message + u'\n';
+    char date[64];
+    const QString text = QString::fromLatin1(date, ecrit_date(date) - date) + en_tete() + message + u"\n\n"_s;
     return ecrit_tout(file, text.toUtf8()) && file.flush() ? QDir::toNativeSeparators(g_cheminJournal) : QString();
 }
 
@@ -130,18 +137,35 @@ char *ecrit_texte(char *out, const char *text)
     return out;
 }
 
-/// Nombre en base 10 ou 16, sans zéro devant.
-char *ecrit_nombre(char *out, std::uint64_t value, unsigned base)
+/// Nombre en base 10 ou 16, complété par des zéros jusqu'à `largeur` chiffres.
+char *ecrit_nombre(char *out, std::uint64_t value, unsigned base, int largeur = 1)
 {
     char digits[24];
     int n = 0;
     do {
         digits[n++] = "0123456789ABCDEF"[value % base];
         value /= base;
-    } while (value);
+    } while (value || n < largeur);
     while (n)
         *out++ = digits[--n];
     return out;
+}
+
+/// « [aaaa-mm-jj hh:mm:ss UTC] ». Le calcul n'alloue rien : il sert aussi pendant un plantage.
+char *ecrit_date(char *out)
+{
+    using namespace std::chrono;
+    const auto maintenant = floor<seconds>(system_clock::now());
+    const auto jour = floor<days>(maintenant);
+    const year_month_day date{jour};
+    const hh_mm_ss heure{maintenant - jour};
+    out = ecrit_nombre(ecrit_texte(out, "["), static_cast<std::uint64_t>(static_cast<int>(date.year())), 10, 4);
+    out = ecrit_nombre(ecrit_texte(out, "-"), static_cast<unsigned>(date.month()), 10, 2);
+    out = ecrit_nombre(ecrit_texte(out, "-"), static_cast<unsigned>(date.day()), 10, 2);
+    out = ecrit_nombre(ecrit_texte(out, " "), static_cast<std::uint64_t>(heure.hours().count()), 10, 2);
+    out = ecrit_nombre(ecrit_texte(out, ":"), static_cast<std::uint64_t>(heure.minutes().count()), 10, 2);
+    out = ecrit_nombre(ecrit_texte(out, ":"), static_cast<std::uint64_t>(heure.seconds().count()), 10, 2);
+    return ecrit_texte(out, " UTC]");
 }
 
 #ifdef Q_OS_WIN
@@ -230,15 +254,18 @@ LONG WINAPI sur_exception(EXCEPTION_POINTERS *info)
         *cause = '\0';
         bool logged = false;
         const HANDLE file = g_cheminNatif.empty() ? INVALID_HANDLE_VALUE
-                                              : CreateFileW(g_cheminNatif.c_str(), GENERIC_WRITE, FILE_SHARE_READ, nullptr, CREATE_ALWAYS,
+                                              : CreateFileW(g_cheminNatif.c_str(), FILE_APPEND_DATA, FILE_SHARE_READ, nullptr, OPEN_ALWAYS,
                                                             FILE_ATTRIBUTE_NORMAL, nullptr);
         if (file != INVALID_HANDLE_VALUE) {
-            const bool written = ecrit_brut(file, g_header.constData(), static_cast<std::size_t>(g_header.size()))
+            char date[64];
+            const bool written = ecrit_brut(file, date, static_cast<std::size_t>(ecrit_date(date) - date))
+                && ecrit_brut(file, g_header.constData(), static_cast<std::size_t>(g_header.size()))
                 && ecrit_brut(file, g_cause, std::strlen(g_cause)) && ecrit_brut(file, "\n", 1);
             void *frames[62];
             const USHORT n = CaptureStackBackTrace(0, 62, frames, nullptr);
             for (USHORT i = 0; i < n; ++i)
                 ecrit_cadre_pile(file, frames[i]);
+            ecrit_brut(file, "\n", 1);
             logged = CloseHandle(file) != 0 && written;
         }
         if (!g_program.empty()) {
@@ -334,14 +361,17 @@ void sur_signal(int sig)
         cause = ecrit_texte(cause, nom_signal(sig));
         *ecrit_texte(cause, ")") = '\0';
         bool logged = false;
-        const int fd = g_cheminNatif.isEmpty() ? -1 : ::open(g_cheminNatif.constData(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
+        const int fd = g_cheminNatif.isEmpty() ? -1 : ::open(g_cheminNatif.constData(), O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC, 0644);
         if (fd >= 0) {
-            const bool written = ecrit_brut(fd, g_header.constData(), static_cast<std::size_t>(g_header.size()))
+            char date[64];
+            const bool written = ecrit_brut(fd, date, static_cast<std::size_t>(ecrit_date(date) - date))
+                && ecrit_brut(fd, g_header.constData(), static_cast<std::size_t>(g_header.size()))
                 && ecrit_brut(fd, g_cause, std::strlen(g_cause)) && ecrit_brut(fd, "\n", 1);
 #ifdef CRASH_BACKTRACE
             void *frames[64];
             backtrace_symbols_fd(frames, backtrace(frames, 64), fd);
 #endif
+            ecrit_brut(fd, "\n", 1);
             logged = ::close(fd) == 0 && written;
         }
         if (!g_program.isEmpty() && duplique_processus() == 0) {
@@ -417,8 +447,11 @@ void installe(const QString &cheminJournal, const Logiciel &logiciel, bool relan
 #endif
     g_ancienGestionnaire = qInstallMessageHandler(sur_message);
     g_header = en_tete().toUtf8();
-    if (!cheminJournal.isEmpty())
-        QDir().mkpath(QFileInfo(cheminJournal).absolutePath());
+    if (const QFileInfo journal(cheminJournal); !cheminJournal.isEmpty()) {
+        QDir().mkpath(journal.absolutePath());
+        if (journal.size() > TAILLE_MAX_JOURNAL)
+            QFile::remove(cheminJournal);
+    }
     g_programmeRelance = relance ? relance_programme() : QString();
     installe_gestion_plantages(cheminJournal, g_programmeRelance);
 }

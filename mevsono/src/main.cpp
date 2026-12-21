@@ -10,6 +10,7 @@
 #include <QFontDatabase>
 #include <QIcon>
 #include <QScreen>
+#include <QTimer>
 
 using namespace Qt::StringLiterals;
 
@@ -82,5 +83,8 @@ int main(int argc, char *argv[])
     MainWindow fenetre(reglages, fichiers, arguments.value(1));
     restaure_fenetre(fenetre, reglages);
     new Splash(textes(langue), &fenetre);
+    // Un double-clic sur un son demande ce son. La récupération reste alors dans le menu Fichier.
+    if (arguments.size() < 2)
+        QTimer::singleShot(0, &fenetre, &MainWindow::propose_recuperation);
     return QApplication::exec();
 }

@@ -2274,7 +2274,7 @@ mr.effacer_annotations("G")
         QVERIFY(file.open(QIODevice::ReadOnly));
         const QStringList lines = QString::fromUtf8(file.readAll()).split(u'\n', Qt::SkipEmptyParts);
         QVERIFY2(lines.size() >= 4, qPrintable(lines.join(u'\n')));
-        QVERIFY(lines[0].startsWith(u"MeVReg "_s + about::VERSION));
+        QVERIFY(lines[0].contains(u" UTC] MeVReg "_s + about::VERSION));
 #ifdef Q_OS_WIN
         QCOMPARE(lines[1], u"Exception 0xC0000005 (EXCEPTION_ACCESS_VIOLATION)"_s);
 #else
@@ -2304,7 +2304,7 @@ mr.effacer_annotations("G")
         QVERIFY(file.open(QIODevice::ReadOnly));
         const QStringList lines = QString::fromUtf8(file.readAll()).split(u'\n', Qt::SkipEmptyParts);
         QVERIFY2(lines.size() >= 2, qPrintable(lines.join(u'\n')));
-        QVERIFY(lines[0].startsWith(u"MeVReg "_s + about::VERSION));
+        QVERIFY(lines[0].contains(u" UTC] MeVReg "_s + about::VERSION));
         // journal écrit en mode texte : \r\n sous Windows
         QCOMPARE(lines[1].trimmed(), u"essai d'exception"_s);
     }

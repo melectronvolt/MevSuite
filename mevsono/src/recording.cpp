@@ -12,6 +12,7 @@
 #include <QPushButton>
 #include <QProgressBar>
 #include <QVBoxLayout>
+#include <QtConcurrent/QtConcurrentRun>
 
 #include <algorithm>
 #include <cmath>
@@ -136,20 +137,48 @@ void MainWindow::enregistre_son()
         affiche_statut(interrompue ? t.inputFailure : t.emptyTake, icons::Status::Warning);
         return;
     }
+    installe_prise(std::move(*son), interrompue);
+}
+
+void MainWindow::installe_prise(audio::Audio son, bool interrompue)
+{
+    const Tr &t = tr();
     // Un micro débranché laisse une prise partielle, utilisable jusqu'à la dernière trame reçue.
-    son->damaged = interrompue;
-    QString message = t.loaded(t.takeName, infos_son(t, *son));
-    if (son->truncated)
+    son.damaged = interrompue;
+    QString message = t.loaded(t.takeName, infos_son(t, son));
+    if (son.truncated)
         message += u" — "_s + t.truncated;
-    if (son->invalidSamples)
+    if (son.invalidSamples)
         message += u" — "_s + t.invalidSamples;
     if (interrompue)
         message += u" — "_s + t.inputFailure;
-    const bool avertissement = son->truncated || son->invalidSamples || interrompue;
-    auto apercu = ApercuSon::prepare(*son, m_session.params);
+    const bool avertissement = son.truncated || son.invalidSamples || interrompue;
+    auto apercu = ApercuSon::prepare(son, m_session.params);
     m_prise = m_priseModifiee = true;
-    installe_son(std::move(*son), std::move(apercu));
+    installe_son(std::move(son), std::move(apercu));
     affiche_statut(message, avertissement ? icons::Status::Warning : icons::Status::Success);
+    ecrit_copie_secours();
+}
+
+void MainWindow::ecrit_copie_secours()
+{
+    m_secours.oublie();
+    if (!m_secours.possible())
+        return;
+    if (!m_secours.reserve(tr().takeName)) {
+        affiche_statut(tr().secours.echec, icons::Status::Warning);
+        return;
+    }
+    // Une longue prise pèse des dizaines de mégaoctets : elle s'écrit dans un autre fil, qui partage les
+    // échantillons en lecture seule.
+    QtConcurrent::run([ecriture = m_secours.ecriture(), prise = m_session.loaded->audio] {
+        return ecriture.lance([&](const QString &chemin) { return audio::ecrit_wav(chemin, prise); });
+    }).onFailed([] { return false; }).then(this, [this, chemin = m_secours.chemin()](bool reussie) {
+        if (reussie || m_secours.chemin() != chemin)
+            return;
+        m_secours.oublie();
+        affiche_statut(tr().secours.echec, icons::Status::Warning);
+    });
 }
 
 bool MainWindow::sauvegarde_prise()
@@ -175,6 +204,7 @@ bool MainWindow::sauvegarde_prise()
         return false;
     }
     m_priseModifiee = false;
+    m_secours.oublie();
     const QFileInfo fichier(path);
     m_session.loaded->audio.name = fichier.fileName();
     m_session.params.lastDir = fichier.absolutePath();

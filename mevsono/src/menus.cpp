@@ -139,6 +139,11 @@ void MainWindow::construit_menus()
     m_menuFile->addAction(m_actOpen);
     m_actRecord = m_menuFile->addAction(icons::enregistrer(), QString(), this, &MainWindow::enregistre_son);
     m_actSaveTake = m_menuFile->addAction(icons::disquette(), QString(), this, [this] { sauvegarde_prise(); });
+    m_actRecuperer = m_menuFile->addAction(icons::commande(icons::Commande::Recuperer), QString(), this,
+                                           &MainWindow::propose_recuperation);
+    m_actRecuperer->setEnabled(false);
+    connect(m_menuFile, &QMenu::aboutToShow, this,
+            [this] { m_actRecuperer->setEnabled(!occupe() && !m_secours.cherche().isEmpty()); });
     m_actExportSpectrum->setIcon(m_actSaveTake->icon());
     m_actExportExtract->setIcon(m_actSaveTake->icon());
     m_menuAudio = menuBar()->addMenu(u"Audio"_s);
@@ -280,6 +285,7 @@ void MainWindow::retraduit_menus(const Tr &t)
 
     m_actRecord->setText(t.recordSound);
     m_actSaveTake->setText(t.saveTake);
+    m_actRecuperer->setText(t.secours.commande);
     m_actSaveTake->setIconText(t.saveTake);
     m_actDevices->setText(t.audioDevices);
     m_actAbout->setText(t.menuAbout);

@@ -57,11 +57,6 @@ void prepare_apercus(ImageChargee &photo, QImage niveau)
 
 } // namespace
 
-QPointF ImageChargee::borne(QPointF p) const
-{
-    return QPointF(std::clamp(p.x(), 0.0, double(rgb.width())), std::clamp(p.y(), 0.0, double(rgb.height())));
-}
-
 QStringList formats_image()
 {
     QStringList formats;
@@ -177,25 +172,26 @@ ResultatChargement charge_image(const QString &chemin)
     return resultat;
 }
 
-void VueImage::ajuste(QSizeF area, QSizeF imgSize)
+void VueImage::ajuste(QSizeF area, const QRectF &zone)
 {
-    const double zoom = std::min(area.width() / imgSize.width(), area.height() / imgSize.height()) * 0.98;
+    const double zoom = std::min(area.width() / zone.width(), area.height() / zone.height()) * 0.98;
     // Zone d'affichage réduite à rien (fenêtre minuscule, interface très agrandie) : zoom valide quand même.
     m_zoom = std::isfinite(zoom) && zoom > 0.0 ? std::min(zoom, ZOOM_MAX) : 1.0;
     m_zoomMini = std::min(m_zoom, ZOOM_MIN);
-    const QSizeF free = area - imgSize * m_zoom;
-    m_origineEcran = QPointF(free.width(), free.height()) / 2.0;
+    const QSizeF free = area - zone.size() * m_zoom;
+    m_origineEcran = QPointF(free.width(), free.height()) / 2.0 - zone.topLeft() * m_zoom;
     m_vueManuelle = false;
 }
 
-void VueImage::dispose(QSizeF area, QSizeF imgSize)
+void VueImage::dispose(QSizeF area, const QRectF &zone)
 {
     // Réajustement automatique quand la zone change de taille (fenêtre, panneau du profil).
-    if (m_ajustementDemande || (!m_vueManuelle && area != m_derniereTaille)) {
-        ajuste(area, imgSize);
+    if (m_ajustementDemande || zone != m_derniereZone || (!m_vueManuelle && area != m_derniereTaille)) {
+        ajuste(area, zone);
         m_ajustementDemande = false;
     }
     m_derniereTaille = area;
+    m_derniereZone = zone;
 }
 
 void VueImage::zoome_autour(QPointF pointer, double factor)
@@ -212,11 +208,11 @@ void VueImage::deplace_vue(QPointF delta)
     m_vueManuelle = true;
 }
 
-void VueImage::dessine_image(QPainter &painter, QSizeF area, const ImageChargee &img) const
+void VueImage::dessine_image(QPainter &painter, QSizeF area, const ImageChargee &img, const QRectF &zone) const
 {
     // Partie visible de l'image, en pixels de l'image.
     const QRectF visible = QRectF(vers_image(QPointF(0, 0)), vers_image(QPointF(area.width(), area.height())))
-                               .intersected(QRectF(QPointF(0, 0), img.taille()));
+                               .intersected(zone);
     if (visible.isEmpty())
         return;
     // Réduction la plus petite qui garde au moins un pixel d'image par pixel écran.

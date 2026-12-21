@@ -30,6 +30,7 @@
 #include <QHeaderView>
 #include <QLabel>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QMenu>
 #include <QMenuBar>
 #include <QMouseEvent>
@@ -45,6 +46,7 @@
 #include <QTemporaryDir>
 #include <QTableWidget>
 #include <QTest>
+#include <QThreadPool>
 #include <QToolBar>
 #include <QToolButton>
 #include <QWheelEvent>
@@ -1686,6 +1688,117 @@ private slots:
         capture(w->dialogue_reglages(), u"12_en_settings"_s);
     }
 
+    /// Une fenêtre détruite sans être fermée laisse sa prise, comme après une coupure de courant.
+    void recuperation_d_une_prise()
+    {
+        QTemporaryDir dossier;
+        const SettingsFiles fichiers{dossier.filePath(u"mevsono.ini"_s), {}};
+        const QDir secours(dossier.filePath(u"recuperation-mevsono"_s));
+        const auto copies = [&](const QString &filtre = u"*"_s) {
+            return secours.entryList({filtre}, QDir::Files | QDir::Hidden);
+        };
+        Settings reglages;
+        reglages.lang = Lang::Fr;
+        const Tr &t = textes(Lang::Fr);
+        const auto fenetre = [&] {
+            auto w = std::make_unique<MainWindow>(reglages, fichiers, QString());
+            w->resize(1280, 800);
+            w->show();
+            QTest::qWait(50);
+            return w;
+        };
+        const auto son = [&](double frequence) {
+            const QString chemin = dossier.filePath(u"source.wav"_s);
+            if (!audio::ecrit_wav(chemin, int(essais::RATE), {essais::sons_purs({{frequence, 0.5}}, 1)}))
+                return audio::Audio{};
+            std::atomic_bool annule = false;
+            return *audio::charge(chemin, &annule).audio;
+        };
+        /// Répond à la fenêtre de récupération, puis à la question éventuelle.
+        const auto repond = [&](MainWindow &w, const std::function<void(QDialog *)> &reponse) {
+            bool vue = false;
+            QTimer::singleShot(0, &w, [&] {
+                auto *d = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+                vue = d && d->objectName() == u"recuperation";
+                if (vue)
+                    reponse(d);
+                else if (d)
+                    d->reject();
+            });
+            w.propose_recuperation();
+            return vue;
+        };
+
+        auto a = fenetre();
+        auto a2 = fenetre();
+        const audio::Audio prise = son(440);
+        a->installe_prise(prise, false);
+        QTRY_COMPARE_WITH_TIMEOUT(copies(u"*.wav"_s).size(), 1, 6000);
+        // Une nouvelle prise remplace la copie de la précédente.
+        a->installe_prise(prise, false);
+        QThreadPool::globalInstance()->waitForDone();
+        QTRY_COMPARE_WITH_TIMEOUT(copies(u"*.wav"_s).size(), 1, 6000);
+        a2->installe_prise(son(880), false);
+        QTRY_COMPARE_WITH_TIMEOUT(copies(u"*.wav"_s).size(), 2, 6000);
+        QThreadPool::globalInstance()->waitForDone();
+
+        auto b = fenetre();
+        b->propose_recuperation(); // les deux prises sont encore ouvertes ailleurs
+        QVERIFY(!b->occupe() && !b->session().loaded);
+        a.reset();
+        a2.reset();
+        QVERIFY(repond(*b, [&](QDialog *d) {
+            auto *liste = d->findChild<QListWidget *>();
+            QVERIFY(liste);
+            QCOMPARE(liste->count(), 2);
+            capture(d, u"recuperation_fr"_s);
+            d->reject(); // plus tard
+        }));
+        QCOMPARE(copies(u"*.wav"_s).size(), 2);
+
+        // Supprimer la plus récente (880 Hz), après confirmation, puis récupérer l'autre.
+        QVERIFY(repond(*b, [&](QDialog *d) {
+            auto *liste = d->findChild<QListWidget *>();
+            const auto bouton = [](QWidget *parent, const QString &texte) {
+                const auto boutons = parent->findChildren<QPushButton *>();
+                return *std::ranges::find(boutons, texte, &QPushButton::text);
+            };
+            QTimer::singleShot(0, d, [&] {
+                auto *question = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+                QVERIFY(question && question->objectName() == u"confirmeSuppression");
+                bouton(question, t.secours.annuler)->click();
+            });
+            bouton(d, t.secours.supprimer)->click();
+            QCOMPARE(liste->count(), 2);
+            QTimer::singleShot(0, d, [&] {
+                bouton(QApplication::activeModalWidget(), t.secours.supprimer)->click();
+            });
+            bouton(d, t.secours.supprimer)->click();
+            QCOMPARE(liste->count(), 1);
+            QCOMPARE(copies(u"*.wav"_s).size(), 1);
+            d->accept();
+        }));
+        QTRY_VERIFY(!b->occupe());
+        QVERIFY(b->session().loaded);
+        const audio::Audio &reprise = b->session().loaded->audio;
+        QCOMPARE(reprise.name, t.takeName);
+        QCOMPARE(reprise.rate, prise.rate);
+        QCOMPARE(reprise.channels.front()->size(), prise.channels.front()->size());
+        QVERIFY(std::ranges::equal(*reprise.channels.front(), *prise.channels.front(),
+                                   [](float x, float y) { return std::abs(x - y) < 1e-4f; }));
+        QVERIFY(action(*b, t.saveTake)->isEnabled());
+
+        // Fermer en renonçant à la prise supprime la copie.
+        QTimer::singleShot(0, b.get(), [&] {
+            auto *question = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+            QVERIFY(question);
+            question->button(QMessageBox::Discard)->click();
+        });
+        QVERIFY(b->close());
+        QThreadPool::globalInstance()->waitForDone();
+        QCOMPARE(copies(), QStringList());
+    }
+
     // Plantage (accès mémoire invalide) : le journal reçoit la cause et la pile d'appels. L'essai se
     // relance lui-même, et c'est ce second programme qui plante.
     void journal_plantage()
@@ -1708,7 +1821,7 @@ private slots:
         QVERIFY(file.open(QIODevice::ReadOnly));
         const QStringList lines = QString::fromUtf8(file.readAll()).split(u'\n', Qt::SkipEmptyParts);
         QVERIFY2(lines.size() >= 4, qPrintable(lines.join(u'\n')));
-        QVERIFY(lines[0].startsWith(u"MeVSono "_s + about::VERSION));
+        QVERIFY(lines[0].contains(u" UTC] MeVSono "_s + about::VERSION));
 #ifdef Q_OS_WIN
         QCOMPARE(lines[1], u"Exception 0xC0000005 (EXCEPTION_ACCESS_VIOLATION)"_s);
 #else
@@ -1738,7 +1851,7 @@ private slots:
         QVERIFY(file.open(QIODevice::ReadOnly));
         const QStringList lines = QString::fromUtf8(file.readAll()).split(u'\n', Qt::SkipEmptyParts);
         QVERIFY2(lines.size() >= 2, qPrintable(lines.join(u'\n')));
-        QVERIFY(lines[0].startsWith(u"MeVSono "_s + about::VERSION));
+        QVERIFY(lines[0].contains(u" UTC] MeVSono "_s + about::VERSION));
         // journal écrit en mode texte : \r\n sous Windows
         QCOMPARE(lines[1].trimmed(), u"essai d'exception"_s);
     }

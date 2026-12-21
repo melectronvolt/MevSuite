@@ -16,6 +16,8 @@ namespace {
 constexpr size_t MAX_AUTOCORR = size_t(1) << 16;
 /// Nombre de positions de mesure par échantillon, pour situer le sommet de corrélation.
 constexpr size_t SUBDIVISIONS = 4;
+/// Profondeur du creux de ressemblance qui précède un sommet, sur une échelle où l'identité vaut 1.
+constexpr double CREUX_MIN = 0.1;
 
 constexpr size_t TAILLE_BLOC = 1024;
 constexpr size_t NB_ZONES = 64;
@@ -203,9 +205,15 @@ std::optional<double> periode_du_bloc(std::span<const float> bloc, double rate, 
         const double retard = double(indice) / SUBDIVISIONS;
         return correlation[indice].real() / r0 * double(n) / (double(n) - retard);
     };
+    // Tout près du décalage nul, le son ressemble encore à lui-même : le bruit y crée de petites bosses très
+    // hautes, qui passaient pour le premier sommet. Un motif ne se retrouve qu'après un vrai creux.
+    double creux = 1;
+    for (size_t l = 1; l < lagMin; ++l)
+        creux = std::min(creux, r(l));
     std::vector<size_t> localMax;
     for (size_t l = lagMin; l <= lagMax; ++l) {
-        if (r(l) > r(l - 1) && r(l) >= r(l + 1) && r(l) > 0.3)
+        creux = std::min(creux, r(l));
+        if (r(l) > r(l - 1) && r(l) >= r(l + 1) && r(l) > 0.3 && r(l) - creux > CREUX_MIN)
             localMax.push_back(l);
     }
     double highest = -std::numeric_limits<double>::infinity();
@@ -214,7 +222,15 @@ std::optional<double> periode_du_bloc(std::span<const float> bloc, double rate, 
     const auto found = std::ranges::find_if(localMax, [&](size_t l) { return r(l) >= 0.9 * highest; });
     if (found == localMax.end())
         return std::nullopt;
-    const size_t lag = *found;
+    // Le bruit découpe le flanc d'un sommet large en petites bosses, et la première peut atteindre 90 % de la
+    // hauteur maximale. Continuer alors jusqu'au sommet lui-même, tout proche.
+    size_t lag = *found;
+    for (size_t l : std::ranges::subrange(found, localMax.end())) {
+        if (double(l) > 1.1 * double(*found))
+            break;
+        if (r(l) > r(lag))
+            lag = l;
+    }
     const double a = r(lag - 1), b = r(lag), c = r(lag + 1);
     const double denom = a - 2.0 * b + c;
     const double delta = denom < 0.0 ? std::clamp(0.5 * (a - c) / denom, -0.5, 0.5) : 0.0;

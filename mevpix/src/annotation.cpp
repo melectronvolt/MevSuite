@@ -16,7 +16,10 @@ namespace {
 
 void annote_photo(QPainter &dessin, const Seance &seance, const Textes &tr, const OptionsAnnotation &options)
 {
-    const QSize taille = seance.image->rgb.size();
+    // Le dessin commence au coin du cadre, les tracés gardent les coordonnées de la photo entière.
+    const QRect zone = seance.zone_utile().toRect();
+    const QSize taille = zone.size();
+    const auto place = [&](QPointF p) { return p - zone.topLeft(); };
     const double style = std::max(0.4, std::min(taille.width() / 750.0, taille.height() / 280.0));
     QFont police = QApplication::font();
     police.setPixelSize(std::max(1, qRound(13 * style)));
@@ -24,8 +27,8 @@ void annote_photo(QPainter &dessin, const Seance &seance, const Textes &tr, cons
     dessin.setClipRect(QRect(QPoint(), taille));
     std::vector<EtiquetteImage> etiquettes;
     const auto trace = [&](const Segment &segment, QColor couleur, const QString &texte) {
-        dessine_segment(dessin, segment.a, segment.b, couleur, false, style);
-        etiquettes.push_back({segment.point_en(0.5), texte, couleur});
+        dessine_segment(dessin, place(segment.a), place(segment.b), couleur, false, style);
+        etiquettes.push_back({place(segment.point_en(0.5)), texte, couleur});
     };
     if (options.etalon && seance.segmentEtalon) {
         const QString longueur = texte_longueur(seance.segmentEtalon->longueur_px(), seance.etalonnage, tr.decimal);
@@ -47,10 +50,10 @@ void annote_photo(QPainter &dessin, const Seance &seance, const Textes &tr, cons
         QColor bande = COLOR_CUT;
         bande.setAlphaF(0.25f);
         if (seance.largeurBande > 1)
-            dessine_bande(dessin, segment.a, segment.b, segment.normale() * (seance.largeurBande / 2.0), bande);
-        dessine_segment(dessin, segment.a, segment.b, COLOR_CUT, false, style);
+            dessine_bande(dessin, place(segment.a), place(segment.b), segment.normale() * (seance.largeurBande / 2.0), bande);
+        dessine_segment(dessin, place(segment.a), place(segment.b), COLOR_CUT, false, style);
         for (int i : {0, 1}) {
-            const QPointF point = segment.point_en(seance.fractionsCurseurs[i]);
+            const QPointF point = place(segment.point_en(seance.fractionsCurseurs[i]));
             const QColor couleur = i == 0 ? COLOR_A : COLOR_B;
             dessin.setPen(QPen(Qt::black, style));
             dessin.setBrush(couleur);
@@ -68,11 +71,12 @@ QImage image_annotee(Seance &seance, const Textes &tr, const OptionsAnnotation &
     if (!seance.image || seance.image->rgb.isNull())
         return {};
     const QImage &source = seance.image->rgb;
+    const QRect zone = seance.zone_utile().toRect();
     const bool graphique = options.graphique && seance.coupe_mesurable();
-    const int largeur = graphique ? std::max(800, source.width()) : source.width();
+    const int largeur = graphique ? std::max(800, zone.width()) : zone.width();
     const double echelleGraphe = std::clamp(largeur / 800.0, 1.0, 3.0);
     const int hauteurGraphe = graphique ? qRound(260 * echelleGraphe) : 0;
-    const QSize composition(largeur, source.height() + hauteurGraphe);
+    const QSize composition(largeur, zone.height() + hauteurGraphe);
     const QSize taille = limite.isEmpty() ? composition : composition.scaled(limite, Qt::KeepAspectRatio).expandedTo({1, 1});
     QImage image(taille, QImage::Format_RGB32);
     if (image.isNull())
@@ -85,17 +89,17 @@ QImage image_annotee(Seance &seance, const Textes &tr, const OptionsAnnotation &
     dessin.scale(double(taille.width()) / largeur, double(taille.height()) / composition.height());
     dessin.setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
     dessin.save();
-    dessin.translate((largeur - source.width()) / 2, 0);
+    dessin.translate((largeur - zone.width()) / 2, 0);
     // Une photo nommée « mire@2x.png » porte un facteur d'affichage de 2 dans Qt.
     // La photo et les tracés occupent ici le même rectangle, mesuré en pixels d'origine.
-    dessin.drawImage(source.rect(), source, source.rect());
+    dessin.drawImage(QRect(QPoint(), zone.size()), source, zone);
     annote_photo(dessin, seance, tr, options);
     dessin.restore();
     if (graphique) {
         GraphiqueProfil graphe(seance);
         graphe.definit_traductions(&tr);
         graphe.resize(qRound(largeur / echelleGraphe), 230);
-        dessin.translate(0, source.height());
+        dessin.translate(0, zone.height());
         dessin.scale(echelleGraphe, echelleGraphe);
         graphe.render(&dessin);
         dessin.setPen(palette.color(QPalette::WindowText));

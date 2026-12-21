@@ -1,4 +1,4 @@
-// Zone image : affichage, navigation (molette, clic droit), tracé et modification des segments.
+// Zone image : affichage, navigation (molette, clic droit), recadrage, tracé et modification des segments.
 
 #pragma once
 
@@ -33,6 +33,8 @@ signals:
     void segment_trace(Segment seg);
     /// Indique quelle mesure, quel étalon ou quelle coupe vient de changer.
     void modifie(CibleTrace cible);
+    /// Entrée confirme le cadre pendant le recadrage.
+    void recadrage_valide();
     /// Le geste sur la coupe est terminé, le curseur actif peut être ajusté au clavier.
     void profil_selectionne();
     /// Le zoom de l'image a changé (molette, ajustement à la fenêtre) : pixels écran par pixel image.
@@ -57,11 +59,14 @@ private:
             Poignee,
             /// Déplacement du curseur A (0) ou B (1) le long de la ligne de coupe.
             Curseur,
+            /// Tracé, déplacement ou réglage d'un bord du cadre (`prise`).
+            Cadre,
         } nature;
         QPointF depart;
         CibleTrace cible{CibleTrace::Etalon};
         bool extremiteB = false;
         int indiceCurseur = 0;
+        int prise = 0;
     };
 
     /// Poignée (extrémité de segment ou curseur A/B) la plus proche de `pos`, si elle est assez
@@ -70,6 +75,9 @@ private:
     void glisse_vers(QPointF pos, bool aligner);
     void maj_forme_curseur(QPointF pos);
     void dessine_surcouches(QPainter &painter) const;
+    void dessine_recadrage(QPainter &painter) const;
+    /// Limite un point à la partie de l'image où l'on mesure.
+    QPointF borne_a_la_zone(QPointF p) const;
     void dispose_vue();
 
     Seance &m_seance;

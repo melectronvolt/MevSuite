@@ -434,6 +434,35 @@ private slots:
         }
     }
 
+    /// Le souffle d'un microphone crée de petites bosses au début de la courbe de ressemblance. Elles ne
+    /// doivent ni cacher la période d'un son grave, ni en donner une à un bruit seul.
+    void periode_d_un_son_bruite()
+    {
+        std::mt19937 hasard(1);
+        std::normal_distribution<double> souffle(0, 1);
+        const auto bruite = [&](std::vector<float> son, double niveau) {
+            for (float &x : son)
+                x += float(niveau * souffle(hasard));
+            return son;
+        };
+        for (double frequence : {60.6, 110., 220., 440., 1318.5}) {
+            const auto pur = sons_purs({{frequence, 0.4}, {2 * frequence, 0.2}, {3 * frequence, 0.13}, {4 * frequence, 0.08}}, 0.5);
+            for (double niveau : {0.01, 0.02, 0.05}) {
+                const auto son = bruite(pur, niveau);
+                const auto a = analyse(son, 0, son.size(), RATE, {}, {});
+                const QString cas = u"%1 Hz, souffle %2"_s.arg(frequence).arg(niveau);
+                QVERIFY2(a && a->fundamental && a->period, qPrintable(cas));
+                QVERIFY2(std::abs(*a->fundamental / frequence - 1) < 0.001, qPrintable(cas));
+                QVERIFY2(std::abs(*a->period * frequence - 1) < 0.005, qPrintable(cas));
+            }
+        }
+        for (double niveau : {0.01, 0.2}) {
+            const auto seul = bruite(std::vector<float>(size_t(RATE / 2)), niveau);
+            const auto a = analyse(seul, 0, seul.size(), RATE, {}, {});
+            QVERIFY(a && !a->fundamental && !a->period);
+        }
+    }
+
     void fondamentale_avec_deux_rangs_non_consecutifs()
     {
         for (double amplitude : {0.3, 0.6}) {

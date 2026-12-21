@@ -1,5 +1,7 @@
 #include "projet.h"
 
+#include "cadre_image.h"
+
 #include <QJsonArray>
 #include <QJsonDocument>
 
@@ -34,13 +36,17 @@ QByteArray donnees_seance(const ContenuSeance &seance)
     QJsonArray mesures;
     for (const Segment &segment : seance.mesures)
         mesures.append(coordonnees(segment));
+    const Outil outil = seance.outil == Outil::Recadrer ? Outil::Etalonner : seance.outil;
     QJsonObject donnees{
-        {"version", 1}, {"image", seance.image->name}, {"outil", int(seance.outil)}, {"mesures", mesures},
+        {"version", 1}, {"image", seance.image->name}, {"outil", int(outil)}, {"mesures", mesures},
         {"saisie", seance.saisieLongueur}, {"unite", int(seance.uniteSaisie)}, {"canal", int(seance.canal)},
         {"bande", seance.largeurBande}, {"A", seance.fractionsCurseurs[0]}, {"B", seance.fractionsCurseurs[1]}
     };
     if (seance.image->bitsSource > 8)
         donnees["bitsSource"] = seance.image->bitsSource;
+    // Une version de MeVPix antérieure au recadrage ignore ce champ et montre l'image entière.
+    if (seance.cadre)
+        donnees["cadre"] = coordonnees({seance.cadre->topLeft(), seance.cadre->bottomRight()});
     if (seance.coupe)
         donnees["coupe"] = coordonnees(*seance.coupe);
     if (seance.segmentEtalon)
@@ -85,6 +91,15 @@ bool restaure_seance(Seance &seance, const QJsonObject &donnees)
     lue.coupe = lit_segment(donnees["coupe"], taille);
     if ((donnees.contains("etalon") && !lue.segmentEtalon) || (donnees.contains("coupe") && !lue.coupe))
         return false;
+    if (donnees.contains("cadre")) {
+        const auto coins = lit_segment(donnees["cadre"], taille);
+        if (!coins)
+            return false;
+        const QRectF cadre(coins->a, coins->b);
+        if (!cadre_image::assez_grand(cadre))
+            return false;
+        lue.cadre = cadre;
+    }
     const QJsonArray mesures = donnees["mesures"].toArray();
     for (const auto &valeur : mesures) {
         const auto segment = lit_segment(valeur, taille);

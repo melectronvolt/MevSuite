@@ -171,9 +171,7 @@ QString texte_python(PyObject *o)
         PyErr_Clear();
         return {};
     }
-    Py_ssize_t n = 0;
-    const char *u = PyUnicode_AsUTF8AndSize(s, &n);
-    QString r = u ? QString::fromUtf8(u, n) : QString();
+    const QString r = texte_unicode(s);
     Py_DECREF(s);
     return r;
 }

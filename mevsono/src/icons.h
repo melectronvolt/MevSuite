@@ -21,7 +21,7 @@ QIcon disquette();
 
 enum class Commande {
     Peripheriques, ToutVoir, ZoomExtrait, MemoriserSpectre, RetirerSpectre,
-    Voie, Reglages, ModeSimple, ModeExpert, Notice, ChoisirPic, DetectionAuto
+    Voie, Reglages, ModeSimple, ModeExpert, Recuperer, Notice, ChoisirPic, DetectionAuto
 };
 QIcon commande(Commande commande);
 

@@ -302,6 +302,8 @@
 <dd>Click <strong>Refresh</strong> on the home screen or under <strong>Audio › Audio devices…</strong> Select both the microphone input and the headset output. If a list remains empty, check that the operating system recognises the device and allows microphone access.</dd>
 <dt>“Record a sound” is greyed out, or recording stopped unexpectedly.</dt>
 <dd>Recording requires an available input. If the microphone is disconnected while recording, MeVSono opens the audio received so far when it contains samples. You can save that part as WAV before reconnecting the microphone.</dd>
+<dt>The computer shut down before I saved the recording.</dt>
+<dd>Start MeVSono again: it offers to recover the recording. Click <strong>Recover</strong>, then save it as WAV. If you choose <strong>Later</strong>, you will find it under <strong>File › Recover an unsaved recording…</strong> A recording still in progress when the computer stopped is lost.</dd>
 <dt>The microphone meter stays low or shows “Full scale”.</dt>
 <dd>Check the selected input and the microphone gain. For repeated full-scale peaks, reduce the gain or move the microphone farther away. During analysis, “Full-scale plateaus” indicates flat peaks consistent with clipping in the extract.</dd>
 <dt>Playback is silent or stops when the headset is unplugged.</dt>
@@ -340,7 +342,7 @@ theme = light</code></pre>
 
 <section id="about">
 <h2>Support, version and licence</h2>
-<p>After an unexpected shutdown, the error message gives the path to <code>mevsono.log</code>. The log, next to <code>mevsono.ini</code>, holds the most recent error. When reporting a measurement problem, describe the recording, A–B interval, channel, mode and what appeared on screen. Include the operating system and the version shown under <strong>Help › About MeVSono…</strong> Attach the log if available.</p>
+<p>After an unexpected shutdown, the error message gives the path to <code>mevsono.log</code>. The log, next to <code>mevsono.ini</code>, keeps the date and details of each error. When reporting a measurement problem, describe the recording, A–B interval, channel, mode and what appeared on screen. Include the operating system and the version shown under <strong>Help › About MeVSono…</strong> Attach the log if available.</p>
 <p>MeVSono is free software by Rémi MEVAERE, distributed under the MIT licence. <strong>About MeVSono…</strong> lists the components, including Qt, Qt Multimedia and FFmpeg. <strong>About Qt…</strong> gives Qt’s licensing terms. On Windows, licences for the bundled libraries are in the <code>licences</code> folder beside the program.</p>
 <p>Contact the author at <a href="mailto:suite@sciences-physiques.net">suite@sciences-physiques.net</a>.</p>
 </section>

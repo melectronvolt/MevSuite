@@ -59,6 +59,9 @@ public:
     /// Vrai pendant la lecture d'une photo ou l'écriture d'une séance.
     bool occupe() const;
 
+    /// Propose les séances restées sans sauvegarde après un arrêt brutal.
+    void propose_recuperation();
+
     // Pour les essais de l'interface.
     CanevasImage *canevas() const { return m_canevas; }
     GraphiqueProfil *graphique() const { return m_graphique; }
@@ -95,6 +98,7 @@ private:
     /// Bouton de la page d'accueil plus grand que la normale (après un changement de texte ou de police).
     void dimensionne_bouton_accueil();
     QWidget *construit_panneau_lateral();
+    QWidget *construit_page_recadrage();
     QWidget *construit_page_etalonnage();
     QWidget *construit_page_mesures();
     QWidget *construit_page_profil();
@@ -103,6 +107,7 @@ private:
     void retraduit();
     /// Contenu qui dépend de l'état (outil, segments, étalonnage, profil…).
     void rafraichit();
+    void rafraichit_recadrage();
     void rafraichit_etalonnage();
     void trace_modifie(CibleTrace cible);
     void rafraichit_tableau_mesures();
@@ -141,14 +146,27 @@ private:
     ChoixAbandon confirme_abandon(const QString &message, const QString &nom);
     bool confirme_echelle_export();
     void exporte_annotation();
-    QAction *m_sauver = nullptr, *m_sauverSous = nullptr, *m_annoter = nullptr;
+    QAction *m_sauver = nullptr, *m_sauverSous = nullptr, *m_annoter = nullptr, *m_recuperer = nullptr;
     QString m_cheminSeance;
     QByteArray m_empreinteSeance;  ///< Contenu du .mevpix à la dernière ouverture ou sauvegarde réussie.
     Travail m_derniereSauvegarde;
     bool seance_modifiee() const;
     bool est_seance_courante(const QString &chemin) const;
     void apres_chargement();
-    void propose_ouverture(const QString &chemin, const ResultatChargement &result);
+    /// `secours` : copie de secours dont vient cette séance, vide pour un fichier ouvert normalement.
+    void propose_ouverture(const QString &chemin, const ResultatChargement &result, const QString &secours = {});
+
+    // Copie de secours : la photo une seule fois, puis les mesures après chaque changement.
+    /// Marque le titre de la fenêtre et prévoit une copie si le travail n'est pas enregistré.
+    void suit_modifications();
+    void ecrit_copie_secours();
+    void signale_echec_secours();
+    void oublie_copie_secours();
+    mevsuite::CopieSecours m_secours;
+    QTimer m_delaiSecours;
+    QByteArray m_mesuresSecourues;  ///< Dernières mesures écrites dans la copie.
+    bool m_echecSecoursSignale = false;
+    QString m_secoursRepris;  ///< Copie dont la photo se charge.
     std::optional<ContenuSeance> m_travailAEcrire;
     QString m_destinationEcriture;
     /// Une ouverture ou une fermeture demandée pendant l'écriture attend sa réussite.
@@ -158,6 +176,8 @@ private:
 
     // Segments
     void valide(const Segment &seg);
+    /// Passe à l'étape suivante avec le cadre tracé, ou avec l'image entière.
+    void valide_recadrage();
     void termine_saisie();
     void valide_etalonnage();
     void copie_mesures();
@@ -246,6 +266,7 @@ private:
     QAction *m_actManual = nullptr;
     QAction *m_actAbout = nullptr;
     QAction *m_actAboutQt = nullptr;
+    QAction *m_actionRecadrer = nullptr;
     QAction *m_actionEtalonner = nullptr;
     QAction *m_actionMesurer = nullptr;
     QAction *m_actionProfil = nullptr;
@@ -273,9 +294,18 @@ private:
     QLabel *m_infoZoom = nullptr;
 
     // Panneau latéral
+    QWidget *m_cropPage = nullptr;
     QWidget *m_calibratePage = nullptr;
     QWidget *m_measurePage = nullptr;
     QWidget *m_profilePage = nullptr;
+
+    QLabel *m_cropHeading = nullptr;
+    QLabel *m_cropHint = nullptr;
+    QLabel *m_cropSize = nullptr;
+    QLabel *m_cropNote = nullptr;
+    QLabel *m_cropOutside = nullptr;
+    QPushButton *m_validateCrop = nullptr;
+    QPushButton *m_wholeImage = nullptr;
 
     QLabel *m_calibHeading = nullptr;
     QLabel *m_calibStep1 = nullptr;

@@ -142,6 +142,7 @@ des mesures. Il donne aussi le fichier à ouvrir pour modifier un texte, une mes
   dans la colonne de gauche. `icons.cpp` dessine les pictogrammes des commandes et de la barre d’état.
 - `src/settings.cpp`, `settingsdialog.cpp`, `i18n.cpp`, `format.cpp` et `theme.cpp` gèrent les
   préférences, les langues, les nombres et le thème. `help.cpp` ouvre la notice embarquée,
+  `../commun/copie_secours.cpp` garde une copie de la prise non sauvegardée et propose de la récupérer.
   `about.cpp` fournit les informations sur MeVSono, et `../commun/journal_erreurs.cpp` écrit le journal
   `mevsono.log`. La présentation de démarrage est partagée avec la suite dans `../commun/`.
 - `assets/` contient les pages de la notice, leurs captures et les icônes. `exemples/`

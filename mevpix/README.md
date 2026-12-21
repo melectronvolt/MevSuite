@@ -51,11 +51,18 @@ La réouverture retrouve l’étalonnage, les mesures, l’outil, la coupe, le c
 Si le fichier a changé sur disque, **Enregistrer une copie…** conserve le travail de cette fenêtre
 dans un autre fichier. **Annuler** permet de poursuivre le travail en cours.
 
+## Recadrer la photo
+
+**Recadrer** garde à l’écran la seule zone à mesurer, agrandie. On trace un cadre, on l’ajuste par ses
+bords, ses coins ou son intérieur, puis on valide. La photo entière reste dans la séance : le cadre se
+modifie ou s’efface à tout moment, et l’étalonnage comme les mesures n’en dépendent pas. L’image
+annotée montre la zone recadrée.
+
 ## Zoom et lecture du profil
 
 - **Photo.** En bas à droite de l’image, les loupes **+** et **−** changent le zoom. Les quatre flèches
   déplacent la photo dans le sens indiqué. Maintenez une flèche pour poursuivre le déplacement.
-  **Ajuster à la fenêtre** recentre la photo entière. La molette et le pincement zooment autour du pointeur.
+  **Ajuster à la fenêtre** recentre la photo entière, ou la zone recadrée. La molette et le pincement zooment autour du pointeur.
   Le glissement avec le bouton droit ou central déplace la vue. À fort zoom, MeVPix affiche les pixels
   à leur pleine résolution.
 - **Graphique.** La molette zoome horizontalement, **Maj+molette** déplace la vue et le double-clic
@@ -181,6 +188,7 @@ vérifier un geste, une sauvegarde ou un export.
 | `app_outils.cpp`, `tableau_mesures.*` | Panneaux des trois outils, validation des gestes, lecture des curseurs et tableau des longueurs. |
 | `app_fichiers.cpp` | Ouverture en arrière-plan, commandes de sauvegarde, traitement des conflits et exports. |
 | `i18n.*`, `settings.*`, `theme.*`, `icons.*`, `style.h` | Langues, préférences, thème, pictogrammes et dessin. Une traduction manquante dans une table est signalée à la compilation avec GCC ou Clang. |
+| `../commun/copie_secours.*` | Copie de secours de la séance (photo, puis mesures à chaque changement) et fenêtre de récupération, partagées avec MeVSono. |
 | `about.*`, `../commun/journal_erreurs.*`, `help.*` | Accueil et licences, journal des erreurs fatales, ouverture des ressources HTML et CSS de `assets/help/`. |
 
 Sous Windows, [mevpix.rc.in](platform/mevpix.rc.in) ajoute l’icône et la version à l’exécutable.

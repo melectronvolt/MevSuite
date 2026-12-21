@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "copie_secours.h"
+
 #include <QString>
 #include <QStringList>
 
@@ -271,6 +273,7 @@ struct Tr {
     QString inputFailure;
     QString emptyTake;
     QString unsavedTake;
+    mevsuite::TextesSecours secours;
     QString outputChanged;
 };
 

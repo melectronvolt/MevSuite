@@ -385,6 +385,12 @@ QIcon commande(Commande commande)
                 p.drawLine(16, 15, 16, 12);
             }
             break;
+        case Commande::Recuperer:
+            p.drawArc(QRectF(4.5, 4.5, 15, 15), 154 * 16, -302 * 16);
+            p.drawPolyline(QPolygonF{{3, 4}, {4, 9}, {9, 8}});
+            p.setPen(bleu);
+            p.drawPolyline(QPolygonF{{12, 7.5}, {12, 12}, {15.5, 14}});
+            break;
         case Commande::Notice:
             p.drawPolygon(QPolygonF{{2, 4}, {8, 4}, {12, 6}, {16, 4}, {22, 4},
                                     {22, 18}, {16, 18}, {12, 20}, {8, 18}, {2, 18}});

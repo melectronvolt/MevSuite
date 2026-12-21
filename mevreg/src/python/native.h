@@ -28,6 +28,10 @@ struct HostOutput {
 
 /// Sortie du script en cours (le fil Python est seul à y accéder).
 HostOutput &sortie_hote();
+/// Texte d'une chaîne Python. Un caractère impossible à écrire en UTF-8 (la moitié d'une paire, comme
+/// `chr(0xD800)`) apparaît sous la forme \ud800, sans faire perdre le reste du texte ni laisser d'erreur
+/// en attente dans l'interpréteur.
+QString texte_unicode(PyObject *chaine);
 /// Copie les valeurs pour le script.
 PyObject *liste_reels(const std::vector<double> &v);
 /// Création du module, à déclarer avant le démarrage de l'interpréteur.

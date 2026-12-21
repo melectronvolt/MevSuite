@@ -69,6 +69,7 @@ void FenetrePrincipale::retraduit()
     m_presentation.traduit(m_lang == Lang::En);
     m_sauver->setText(t.saveSession);
     m_sauverSous->setText(t.saveSessionAs);
+    m_recuperer->setText(t.secours.commande);
     m_annoter->setText(tr().annotatedImage);
     m_actOpen->setText(t.openImage);
     // le bouton de la barre d'outils garde les points de suspension, comme l'accueil et le menu
@@ -85,6 +86,7 @@ void FenetrePrincipale::retraduit()
     m_actManual->setText(t.menuManual);
     m_actAbout->setText(t.menuAbout);
     m_actAboutQt->setText(t.menuAboutQt);
+    m_actionRecadrer->setText(t.toolCrop);
     m_actionEtalonner->setText(t.toolCalibrate);
     m_actionMesurer->setText(t.toolMeasure);
     m_actionProfil->setText(t.toolProfile);
@@ -104,6 +106,14 @@ void FenetrePrincipale::retraduit()
     m_welcomeDropHint->setText(t.welcomeDropHint);
     dimensionne_bouton_accueil();
     m_voileDepot->setText(t.dropHere);
+
+    m_cropHeading->setText(t.cropHeading);
+    m_cropHint->setText(t.cropHint);
+    m_cropNote->setText(t.cropNote);
+    m_cropOutside->setText(t.cropOutside);
+    definit_couleur_texte(m_cropOutside, couleur_attention(palette()));
+    m_validateCrop->setText(t.validateCrop);
+    m_wholeImage->setText(t.wholeImage);
 
     m_calibHeading->setText(t.calibHeading);
     m_calibStep1->setText(t.calibStep1);
@@ -141,7 +151,7 @@ void FenetrePrincipale::retraduit()
     m_exportCsv->setText(t.exportCsv);
 
     // couleurs des textes discrets (le thème a pu changer)
-    for (QWidget *label : {m_welcomeTagline, m_welcomeDropHint, m_noMeasure, m_cursorsHint})
+    for (QWidget *label : {m_welcomeTagline, m_welcomeDropHint, m_noMeasure, m_cursorsHint, m_cropNote})
         attenue(label);
     // En sombre, le style dessine le bord des champs (longueur, épaisseur, tableau) un peu plus foncé
     // que le fond de la fenêtre : sur le fond du panneau, il ne se voyait plus. Fond de référence plus
@@ -163,7 +173,7 @@ void FenetrePrincipale::rafraichit()
 
     const QString nom = m_cheminSeance.isEmpty() ? (s.image ? s.image->name : t.subtitle) : QFileInfo(m_cheminSeance).fileName();
     setWindowTitle(s.image ? u"%1 — %2[*]"_s.arg(about::NAME, nom) : u"%1 — %2"_s.arg(about::NAME, nom));
-    setWindowModified(seance_modifiee());
+    suit_modifications();
     const bool loaded = s.image != nullptr;
     if (loaded && m_pages->currentIndex() == 0) {
         m_pages->setCurrentIndex(1);
@@ -186,20 +196,23 @@ void FenetrePrincipale::rafraichit()
     m_annoter->setEnabled(loaded && !occupe());
     m_copyMeasures->setEnabled(loaded && !occupe());
     m_welcomeOpen->setEnabled(!occupe());
-    for (QAction *action : {m_actionEtalonner, m_actionMesurer, m_actionProfil, m_agrandirImage, m_reduireImage, m_ajusterImage})
+    for (QAction *action : {m_actionRecadrer, m_actionEtalonner, m_actionMesurer, m_actionProfil, m_agrandirImage, m_reduireImage, m_ajusterImage})
         action->setEnabled(loaded);
     for (QAction *action : m_actionsDeplacement)
         action->setEnabled(loaded);
     m_scaleAction->setVisible(loaded);
     m_scaleSeparator->setVisible(loaded);
     // sans image, aucun outil n'est montré enfoncé
+    m_actionRecadrer->setChecked(loaded && s.outil == Outil::Recadrer);
     m_actionEtalonner->setChecked(loaded && s.outil == Outil::Etalonner);
     m_actionMesurer->setChecked(loaded && s.outil == Outil::Mesurer);
     m_actionProfil->setChecked(loaded && s.outil == Outil::Profil);
+    m_cropPage->setVisible(s.outil == Outil::Recadrer);
     m_calibratePage->setVisible(s.outil == Outil::Etalonner);
     m_measurePage->setVisible(s.outil == Outil::Mesurer);
     m_profilePage->setVisible(s.outil == Outil::Profil);
 
+    rafraichit_recadrage();
     rafraichit_etalonnage();
 
     // Mesures
@@ -232,6 +245,17 @@ void FenetrePrincipale::rafraichit()
     ajuste_panneau_lateral();
     m_canevas->update();
     m_graphique->update();
+}
+
+void FenetrePrincipale::rafraichit_recadrage()
+{
+    const Textes &t = tr();
+    const auto &cadre = m_seance.cadre;
+    m_cropSize->setText(cadre ? t.cropSize(qRound(cadre->width()), qRound(cadre->height())) : t.noCrop);
+    definit_couleur_texte(m_cropSize, palette().color(cadre ? QPalette::WindowText : QPalette::PlaceholderText));
+    m_cropOutside->setVisible(m_seance.traces_hors_du_cadre());
+    m_validateCrop->setEnabled(cadre.has_value());
+    m_wholeImage->setEnabled(cadre.has_value());
 }
 
 void FenetrePrincipale::rafraichit_etalonnage()
@@ -277,8 +301,12 @@ void FenetrePrincipale::rafraichit_etalonnage()
 
 void FenetrePrincipale::trace_modifie(CibleTrace cible)
 {
-    setWindowModified(seance_modifiee());
+    suit_modifications();
     switch (cible.nature) {
+    case CibleTrace::Cadre:
+        rafraichit_recadrage();
+        rafraichit_infos_etat();
+        break;
     case CibleTrace::Etalon:
         rafraichit_etalonnage();
         break;
@@ -301,13 +329,20 @@ void FenetrePrincipale::rafraichit_infos_etat()
     if (!image)
         return;
     // nom de l'image (raccourci au milieu s'il est long) et ses dimensions
-    QString full = u"%1 · %2 × %3 px"_s.arg(image->name, QString::number(image->rgb.width()),
-                                                 QString::number(image->rgb.height()));
+    const QSize zone = m_seance.zone_utile().size().toSize();
+    const QString dimensions = m_seance.cadre
+        ? t.croppedInfo(zone.width(), zone.height())
+        : u"%1 × %2 px"_s.arg(QString::number(zone.width()), QString::number(zone.height()));
+    QString full = u"%1 · %2"_s.arg(image->name, dimensions);
     if (image->bitsSource > 8)
         full += u" · %1 → 8 bits"_s.arg(image->bitsSource);
     m_infoImage->setText(
         m_infoImage->fontMetrics().elidedText(full, Qt::ElideMiddle, std::max(width() / 3, 120)));
-    const QString detail = image->bitsSource > 8 ? full + u'\n' + t.depthConverted : full;
+    QString detail = full;
+    if (m_seance.cadre)
+        detail += u'\n' + t.croppedTip(image->rgb.width(), image->rgb.height());
+    if (image->bitsSource > 8)
+        detail += u'\n' + t.depthConverted;
     m_infoImage->setToolTip(Qt::convertFromPlainText(detail));
     const double pct = m_zoom * 100.0;
     m_infoZoom->setText(t.zoomInfo(pct >= 10.0 ? QString::number(std::lround(pct)) : texte_decimal(pct, 1, t.decimal)));

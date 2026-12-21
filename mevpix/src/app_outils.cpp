@@ -1,4 +1,4 @@
-// Commandes des trois outils et résultats affichés dans le panneau à gauche de la photo.
+// Commandes des quatre outils et résultats affichés dans le panneau à gauche de la photo.
 #include "app.h"
 
 #include "canvas.h"
@@ -69,14 +69,50 @@ QWidget *FenetrePrincipale::construit_panneau_lateral()
 {
     auto *panel = new QWidget;
     auto *layout = new QVBoxLayout(panel);
+    m_cropPage = construit_page_recadrage();
     m_calibratePage = construit_page_etalonnage();
     m_measurePage = construit_page_mesures();
     m_profilePage = construit_page_profil();
+    layout->addWidget(m_cropPage);
     layout->addWidget(m_calibratePage);
     layout->addWidget(m_measurePage);
     layout->addWidget(m_profilePage);
     layout->addStretch();
     return panel;
+}
+
+QWidget *FenetrePrincipale::construit_page_recadrage()
+{
+    auto *page = new QWidget;
+    auto *layout = new QVBoxLayout(page);
+    layout->setContentsMargins(0, 0, 0, 0);
+    m_cropHeading = enveloppe(page);
+    police_du_style(m_cropHeading, HEADING_SIZE, TITLE_WEIGHT);
+    m_cropHint = enveloppe(page);
+    m_cropSize = enveloppe(page);
+    m_cropSize->setObjectName(u"cropSize"_s);
+    m_cropOutside = enveloppe(page);
+    m_cropOutside->setObjectName(u"cropOutside"_s);
+    m_validateCrop = new QPushButton(page);
+    m_validateCrop->setObjectName(u"validateCrop"_s);
+    m_wholeImage = new QPushButton(page);
+    m_wholeImage->setObjectName(u"wholeImage"_s);
+    m_cropNote = enveloppe(page);
+    layout->addWidget(m_cropHeading);
+    layout->addWidget(m_cropHint);
+    layout->addSpacing(8);
+    layout->addWidget(m_cropSize);
+    layout->addWidget(m_cropOutside);
+    layout->addWidget(m_validateCrop);
+    layout->addWidget(m_wholeImage);
+    layout->addSpacing(8);
+    layout->addWidget(m_cropNote);
+    connect(m_validateCrop, &QPushButton::clicked, this, &FenetrePrincipale::valide_recadrage);
+    connect(m_wholeImage, &QPushButton::clicked, this, [this] {
+        m_seance.modifie([&] { m_seance.cadre.reset(); });
+        rafraichit();
+    });
+    return page;
 }
 
 QWidget *FenetrePrincipale::construit_page_etalonnage()
@@ -337,6 +373,8 @@ void FenetrePrincipale::valide(const Segment &seg)
     termine_saisie();
     Travail avant = m_seance;
     switch (m_seance.outil) {
+    case Outil::Recadrer: // le canevas modifie directement le cadre
+        return;
     case Outil::Etalonner:
         affiche_statut(t.calibDrawn(texte_nombre(seg.longueur_px(), 4, d)));
         m_seance.segmentEtalon = seg;
@@ -358,6 +396,15 @@ void FenetrePrincipale::valide(const Segment &seg)
     }
     m_seance.memorise(std::move(avant));
     rafraichit();
+}
+
+void FenetrePrincipale::valide_recadrage()
+{
+    const QSize taille = m_seance.zone_utile().size().toSize();
+    if (m_seance.cadre)
+        affiche_statut(tr().cropValidated(taille.width(), taille.height()), icons::Status::Success);
+    // Un cadre posé après l'étalonnage ramène directement aux mesures.
+    choisit_outil(m_seance.etalonnage ? Outil::Mesurer : Outil::Etalonner);
 }
 
 void FenetrePrincipale::termine_saisie()

@@ -19,6 +19,7 @@
     <li><a href="#presentation">Open an image or a session</a></li>
     <li><a href="#tp">Two practicals with images</a></li>
     <li><a href="#fenetre">The window and image zoom</a></li>
+    <li><a href="#recadrer">Crop the photo</a></li>
     <li><a href="#etapes">Calibrate and measure</a></li>
     <li><a href="#profil">Read an intensity profile</a></li>
     <li><a href="#seances">Save and resume a session</a></li>
@@ -49,6 +50,7 @@ To work on your own photo, click
 These commands open both images and <code>.mevpix</code> sessions.</p>
 <ul>
   <li>An <strong>image</strong> opens with the Calibrate tool selected and the real length field empty.
+  If the object takes up little of the picture, start by <a href="#recadrer">cropping the photo</a>.
   You can also go straight to Measure or Intensity profile and work in pixels.</li>
   <li>A <strong>session</strong> restores the image, tool, calibration, measurements and profile line
   you saved. The <code>.mevpix</code> file contains everything you need to resume on another computer.</li>
@@ -105,13 +107,13 @@ results with those of another pair.</p>
 
 <section id="fenetre">
 <h2>The window and image zoom</h2>
-<p>Use the toolbar to open a file, select <strong>Calibrate</strong>, <strong>Measure</strong> or
+<p>Use the toolbar to open a file, select <strong>Crop</strong>, <strong>Calibrate</strong>, <strong>Measure</strong> or
 <strong>Intensity profile</strong>, and read the current scale. The left panel shows the controls
 and results for the selected tool. Its lines appear on the image. Switching tools preserves
 the lines drawn with the other tools.</p>
 <div class="menus">
 <figure>
-  <a href="menu-fichier-en.png"><img src="menu-fichier-en.png" width="315" height="154" loading="lazy" alt="File menu with Open, Save session, Save session as, Annotated image, Presentation mode and Quit."></a>
+  <a href="menu-fichier-en.png"><img src="menu-fichier-en.png" width="315" height="179" loading="lazy" alt="File menu with Open, Save session, Save session as, Annotated image, Presentation mode and Quit."></a>
   <figcaption>File contains the commands for opening files, saving sessions and exporting an image.</figcaption>
 </figure>
 <figure>
@@ -122,7 +124,7 @@ the lines drawn with the other tools.</p>
 <h3 id="precision">Zoom and pan the image</h3>
 <p>The zoom and pan controls sit in the <strong>bottom-right corner of the image</strong>, above the graph
 when it is open. The <strong>+</strong> and <strong>−</strong> magnifiers zoom in and out around the
-centre of the view. <span class="btn">Fit to window</span> centres the whole image.</p>
+centre of the view. <span class="btn">Fit to window</span> centres the whole image, or the cropped area.</p>
 <figure>
   <a href="zoom-en.png"><img src="zoom-en.png" width="277" height="33" loading="lazy" alt="Plus and minus magnifiers, Fit to window, and left, right, up and down arrows."></a>
   <figcaption>Each click shifts the image by a tenth of the visible width or height.
@@ -134,6 +136,29 @@ easier to place. Lengths and profiles always use the coordinates of the original
 <p>The status bar shows the result of the last action on the left and the image name, dimensions
 and zoom on the right. The sun or moon and the flag to the right of the menus change the theme and
 language. To enlarge the text and buttons throughout the interface, press <kbd>Ctrl</kbd>+<kbd>+</kbd>.</p>
+</section>
+
+<section id="recadrer">
+<h2>Crop the photo</h2>
+<p>This step is optional. It keeps only the useful area on screen, enlarged, so that you can place
+points easily without zooming for each measurement.</p>
+<ol class="steps">
+  <li>Click <strong>Crop</strong>. With the left button, draw a frame around the area to measure.
+  Keep the object of known length inside it: ruler, scale bar or test pattern.</li>
+  <li>Adjust the frame if needed. Drag an edge or a corner, or move the whole frame from the inside.</li>
+  <li>Click <strong>Confirm cropping</strong>, or press <kbd>Enter</kbd> after clicking the photo.
+  The chosen area fills the window. Move on to calibration.</li>
+</ol>
+<figure>
+  <a href="recadrage-en.png"><img src="recadrage-en.png" width="1280" height="800" loading="lazy" alt="Frame drawn around the two bars of the test image, with the rest of the photo darkened."></a>
+  <figcaption>The rest of the photo darkens while you adjust the frame.</figcaption>
+</figure>
+<p>The photo itself is not cut. Click <strong>Crop</strong> again to change the frame, or to go
+<strong>Back to the whole image</strong>. The calibration and measurements stay the same. You can
+therefore also calibrate on the whole photo first, then crop to the detail you want to measure.</p>
+<p>If a line extends beyond the frame, MeVPix tells you. Its length stays in the table. Enlarge the
+frame to see it in full again. The session keeps the frame and the complete photo. The annotated image
+shows only the cropped area.</p>
 </section>
 
 <section id="etapes">
@@ -243,7 +268,7 @@ again to include that measurement in the file.</p>
 a different name to keep both versions. <strong>Cancel</strong> takes you back to your work.
 If a save is already in progress, you can also try again in a moment.</p>
 <p>A session contains the full-resolution working image, the reference line, the length and unit
-you entered, the confirmed scale, the measurements and the selected tool. It also stores the
+you entered, the confirmed scale, the measurements, the frame and the selected tool. It also stores the
 profile line, channel, width and positions of A and B. On reopening, the image fits the window
 and the graph shows the entire profile.</p>
 <p>An asterisk in the window title marks unsaved changes. Zooming, panning and switching tools leave
@@ -339,6 +364,7 @@ and export each figure separately.</p>
     <tr><td>Save the session</td><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td></tr>
     <tr><td>Save under a new name</td><td>File › Save session as… (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> where shown in the menu)</td></tr>
     <tr><td>Draw a line or move an end handle</td><td>Drag with the left button. Hold <kbd>Shift</kbd> for a horizontal or vertical line</td></tr>
+    <tr><td>Confirm cropping</td><td><kbd>Enter</kbd> after clicking the photo</td></tr>
     <tr><td>Confirm calibration</td><td><kbd>Enter</kbd> in the length field</td></tr>
     <tr><td>Cancel the current drag</td><td><kbd>Esc</kbd></td></tr>
     <tr><td>Undo the last edit</td><td><kbd>Ctrl</kbd>+<kbd>Z</kbd>. While typing in the length field, this undoes text edits</td></tr>
@@ -388,6 +414,10 @@ and export each figure separately.</p>
   <dt>MeVPix could not save my session.</dt>
   <dd>The status bar identifies the file. Choose <strong>File › Save session as…</strong> and
   select a folder where you have write access.</dd>
+  <dt>The computer shut down before I saved.</dt>
+  <dd>Start MeVPix again: it offers to recover the session. Click <strong>Recover</strong>, then save it in
+  your folder. If you choose <strong>Later</strong>, you will find it under
+  <strong>File › Recover an unsaved session…</strong> The last two seconds of work may be missing.</dd>
 </dl>
 </section>
 
@@ -454,7 +484,7 @@ and the two practical images are bundled with MeVPix and work offline. The progr
 files available in <code>mevpix-help</code> in your personal cache. If the cache cannot be used,
 it uses a private temporary folder. The status bar shows the path of the page it opened.</p>
 <p>After a fatal error, the message gives the path to <code>mevpix.log</code> if the log could be
-written. This file sits alongside your personal settings and describes the most recent fatal error.
+written. This file sits alongside your personal settings and keeps the date and details of each fatal error.
 When reporting a problem, include the version, operating system and action you took. Attach the log
 if available.</p>
 <p>Contact Rémi MEVAERE at <a href="mailto:suite@sciences-physiques.net">suite@sciences-physiques.net</a>.

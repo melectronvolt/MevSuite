@@ -10,7 +10,7 @@
 
 namespace icons {
 
-enum class Commande { Ouvrir, Enregistrer, EnregistrerSous, ImageAnnotee, Quitter, Notice, Etalonner, Mesurer, Profil };
+enum class Commande { Ouvrir, Enregistrer, EnregistrerSous, ImageAnnotee, Quitter, Recuperer, Notice, Recadrer, Etalonner, Mesurer, Profil };
 QIcon commande(Commande commande);
 
 /// Thème clair (soleil) ou sombre (lune).

@@ -51,6 +51,17 @@ void MainWindow::charge_chemin(const QString &path)
     rafraichit();
 }
 
+void MainWindow::propose_recuperation()
+{
+    if (occupe())
+        return;
+    const auto chemin = m_secours.propose(this, tr().secours);
+    if (!chemin || occupe())
+        return;
+    m_secoursRepris = *chemin;
+    charge_chemin(*chemin);
+}
+
 void MainWindow::prepare_chargement(std::optional<audio::Audio> sonDejaLu)
 {
     m_loader.setFuture(QtConcurrent::run([chemin = m_loadingPath, reglages = m_session.params,
@@ -69,6 +80,7 @@ void MainWindow::prepare_chargement(std::optional<audio::Audio> sonDejaLu)
 void MainWindow::apres_chargement()
 {
     if (m_cancelLoad) {
+        m_secoursRepris.clear();
         // Si l'élève renonce à fermer la fenêtre, il retrouve sa prise et peut ouvrir un autre son.
         m_loadingPath.clear();
         affiche_statut(m_statutAvantChargement);
@@ -81,6 +93,7 @@ void MainWindow::apres_chargement()
         chargement = m_loader.future().takeResult();
     } catch (...) {
         m_loadingPath.clear();
+        m_secoursRepris.clear();
         affiche_statut(t.unexpectedError, icons::Status::Error);
         rafraichit();
         return;
@@ -92,6 +105,7 @@ void MainWindow::apres_chargement()
         return;
     }
     const QString chemin = std::exchange(m_loadingPath, QString());
+    const bool recuperation = !std::exchange(m_secoursRepris, QString()).isEmpty();
     if (!result.audio) {
         QString reason = result.message;
         switch (result.error) {
@@ -109,11 +123,21 @@ void MainWindow::apres_chargement()
         rafraichit();
         return;
     }
-    m_prise = m_priseModifiee = false;
-    m_session.params.lastDir = QFileInfo(chemin).absolutePath();
-    m_appliedParams.lastDir = m_session.params.lastDir;
-    reglages_modifies();
-    QString status = t.loaded(result.audio->name, infos_son(t, *result.audio));
+    if (recuperation) {
+        if (!m_secours.reprend(chemin)) {
+            affiche_statut(t.secours.indisponible, icons::Status::Warning);
+            rafraichit();
+            return;
+        }
+        result.audio->name = t.takeName;
+    } else {
+        m_secours.oublie();
+        m_session.params.lastDir = QFileInfo(chemin).absolutePath();
+        m_appliedParams.lastDir = m_session.params.lastDir;
+        reglages_modifies();
+    }
+    m_prise = m_priseModifiee = recuperation;
+    QString status = recuperation ? t.secours.recuperee : t.loaded(result.audio->name, infos_son(t, *result.audio));
     const bool truncated = result.audio->truncated, damaged = result.audio->damaged,
                invalid = result.audio->invalidSamples;
     if (truncated)

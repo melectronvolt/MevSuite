@@ -20,6 +20,7 @@
 #include <QDragEnterEvent>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QJsonDocument>
 #include <QLabel>
 #include <QMessageBox>
 #include <QMimeData>
@@ -30,10 +31,15 @@
 #include <QtConcurrent/QtConcurrentRun>
 
 #include <cmath>
+#include <utility>
 
 using namespace Qt::StringLiterals;
 
 namespace {
+
+/// Attente avant de copier un changement, puis avant de réessayer si le disque refuse (millisecondes).
+constexpr int DELAI_SECOURS = 2000;
+constexpr int DELAI_APRES_ECHEC = 30000;
 
 QString choisit_fichier_sortie(QWidget *parent, const QString &titre, const QString &suggestion,
                               const QString &filtre, const QString &suffixe,
@@ -126,6 +132,7 @@ void FenetrePrincipale::apres_chargement()
     if (m_fermetureEnCours || m_travailAEcrire || m_cheminChargement.isEmpty() || !m_lecture.isFinished())
         return;
     const QString chemin = std::exchange(m_cheminChargement, {});
+    const QString secours = std::exchange(m_secoursRepris, {});
     ResultatChargement result;
     try {
         // En cas d'annulation, la photo et ses réductions sont libérées à la sortie.
@@ -149,10 +156,18 @@ void FenetrePrincipale::apres_chargement()
         rafraichit();
         return;
     }
-    propose_ouverture(chemin, result);
+    if (!secours.isEmpty()) {
+        // La photo est accompagnée des mesures prises au début de la copie. Les dernières sont à côté.
+        QFile mesures(secours);
+        if (mesures.open(QIODevice::ReadOnly)) {
+            if (const auto dernieres = QJsonDocument::fromJson(mesures.readAll()).object(); !dernieres.isEmpty())
+                result.seance = dernieres;
+        }
+    }
+    propose_ouverture(chemin, result, secours);
 }
 
-void FenetrePrincipale::propose_ouverture(const QString &chemin, const ResultatChargement &result)
+void FenetrePrincipale::propose_ouverture(const QString &chemin, const ResultatChargement &result, const QString &secours)
 {
     const Textes &t = tr();
     Seance seance;
@@ -175,30 +190,49 @@ void FenetrePrincipale::propose_ouverture(const QString &chemin, const ResultatC
             return;
         }
         if (choix == ChoixAbandon::Enregistrer) {
-            m_apresSauvegarde = [this, chemin, result] {
+            m_apresSauvegarde = [this, chemin, result, secours] {
                 // Si l'on vient de sauver dans le fichier demandé, sa version en mémoire est périmée.
                 if (est_seance_courante(chemin))
                     charge_chemin(chemin);
                 else
-                    propose_ouverture(chemin, result);
+                    propose_ouverture(chemin, result, secours);
             };
             enregistre_projet();
             return;
         }
     }
+    const bool recuperation = !secours.isEmpty();
+    if (recuperation && !m_secours.reprend(secours)) {
+        affiche_statut(t.secours.indisponible, icons::Status::Warning);
+        rafraichit();
+        return;
+    }
     if (projet)
         m_seance = std::move(seance);
     else
         m_seance.definit_image(result.image);
-    m_cheminSeance = projet ? chemin : QString();
-    m_empreinteSeance = result.empreinteSeance;
-    m_derniereSauvegarde = m_seance;
-    m_dernierDossier = QFileInfo(chemin).absolutePath();
-    reglages_modifies();
+    if (recuperation) {
+        // L'élève doit choisir où enregistrer ce travail : il compte comme jamais enregistré.
+        m_cheminSeance.clear();
+        m_empreinteSeance.clear();
+        m_derniereSauvegarde = {};
+        m_mesuresSecourues = donnees_seance(m_seance);
+    } else {
+        oublie_copie_secours();
+        m_cheminSeance = projet ? chemin : QString();
+        m_empreinteSeance = result.empreinteSeance;
+        m_derniereSauvegarde = m_seance;
+        m_dernierDossier = QFileInfo(chemin).absolutePath();
+        reglages_modifies();
+    }
     m_canevas->demande_ajustement();
     m_graphique->reinitialise_vue();
     rafraichit_tableau_mesures();
-    affiche_statut(t.imageLoaded(result.image->name, result.image->rgb.width(), result.image->rgb.height()));
+    const QString ouverte = t.imageLoaded(result.image->name, result.image->rgb.width(), result.image->rgb.height());
+    if (recuperation)
+        affiche_statut(t.secours.recuperee, icons::Status::Success);
+    else
+        affiche_statut(projet ? ouverte : ouverte + u' ' + t.cropSuggestion);
     rafraichit();
 }
 
@@ -344,6 +378,8 @@ void FenetrePrincipale::apres_sauvegarde(const ResultatSauvegarde &resultat)
         m_empreinteSeance = resultat.empreinte;
         m_derniereSauvegarde = *m_travailAEcrire;
         m_dernierDossier = original.absolutePath();
+        if (!seance_modifiee())
+            oublie_copie_secours();
         reglages_modifies();
         affiche_statut(t.savedFile.arg(QDir::toNativeSeparators(m_cheminSeance)), icons::Status::Success);
         termine_sauvegarde(true);
@@ -387,6 +423,76 @@ void FenetrePrincipale::termine_sauvegarde(bool reussie)
     // La photo demandée a pu finir de se charger pendant la confirmation de fermeture.
     if (!m_cheminChargement.isEmpty() && m_lecture.isFinished())
         QTimer::singleShot(0, this, &FenetrePrincipale::apres_chargement);
+}
+
+// ---------------------------------------------------------------- copie de secours
+
+void FenetrePrincipale::suit_modifications()
+{
+    const bool modifiee = seance_modifiee();
+    setWindowModified(modifiee);
+    // Après un échec, le délai plus long déjà en cours est respecté.
+    if (modifiee && m_secours.possible() && !m_delaiSecours.isActive())
+        m_delaiSecours.start(DELAI_SECOURS);
+}
+
+void FenetrePrincipale::ecrit_copie_secours()
+{
+    if (!m_seance.image || (!m_secours.reservee() && !seance_modifiee()))
+        return;
+    if (!m_secours.reservee()) {
+        if (!m_secours.reserve(m_seance.image->name)) {
+            signale_echec_secours();
+            return;
+        }
+        // La photo ne change pas. Elle s'écrit une seule fois, dans un autre fil.
+        QtConcurrent::run([ecriture = m_secours.ecriture_annexe(), depart = ContenuSeance(m_seance)] {
+            return ecriture.lance([&](const QString &chemin) { return enregistre_seance(chemin, depart).reussie(); });
+        }).onFailed([] { return false; }).then(this, [this, chemin = m_secours.chemin()](bool reussie) {
+            if (m_secours.chemin() != chemin)
+                return;
+            if (reussie)
+                m_echecSecoursSignale = false;
+            else
+                signale_echec_secours();
+        });
+    }
+    const QByteArray mesures = donnees_seance(m_seance);
+    if (mesures == m_mesuresSecourues)
+        return;
+    QSaveFile fichier(m_secours.chemin());
+    if (!fichier.open(QIODevice::WriteOnly) || !ecrit_tout(fichier, mesures) || !fichier.commit()) {
+        signale_echec_secours();
+        return;
+    }
+    m_mesuresSecourues = mesures;
+}
+
+void FenetrePrincipale::signale_echec_secours()
+{
+    m_secours.oublie();
+    m_mesuresSecourues.clear();
+    if (!std::exchange(m_echecSecoursSignale, true))
+        affiche_statut(tr().secours.echec, icons::Status::Warning);
+    m_delaiSecours.start(DELAI_APRES_ECHEC);
+}
+
+void FenetrePrincipale::oublie_copie_secours()
+{
+    m_delaiSecours.stop();
+    m_secours.oublie();
+    m_mesuresSecourues.clear();
+}
+
+void FenetrePrincipale::propose_recuperation()
+{
+    if (occupe())
+        return;
+    const auto copie = m_secours.propose(this, tr().secours);
+    if (!copie || occupe())
+        return;
+    m_secoursRepris = *copie;
+    charge_chemin(m_secours.annexe_de(*copie));
 }
 
 FenetrePrincipale::ChoixAbandon FenetrePrincipale::confirme_abandon(const QString &message, const QString &nom)
@@ -580,6 +686,7 @@ void FenetrePrincipale::closeEvent(QCloseEvent *event)
         return;
     }
     m_cheminChargement.clear();
+    oublie_copie_secours();
     ecrit_reglages();
     event->accept();
 }

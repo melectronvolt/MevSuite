@@ -360,6 +360,25 @@ mr.ouvrir("G")
         QVERIFY(out.error->message.contains(u"ZeroDivisionError"_s));
     }
 
+    /// Un demi-caractère UTF-16 ne s'écrit pas en UTF-8 : le reste du texte est gardé, et le script suivant
+    /// s'exécute normalement.
+    void textes_impossibles_a_ecrire()
+    {
+        ScriptOutput out = lance(u"print('avant', chr(0xD800), 'après')\nprint('é 😀')\n"_s);
+        QVERIFY2(!out.error, qPrintable(out.error ? out.error->message : QString()));
+        QCOMPARE(out.stdoutText, u"avant \\ud800 après\né 😀\n"_s);
+        out = lance(u"raise ValueError('mesure ' + chr(0xDCE9) + ' refusée')  # erreur attendue\n"_s);
+        QVERIFY(out.error);
+        QVERIFY2(out.error->message.contains(u"mesure \\udce9 refusée"_s), qPrintable(out.error->message));
+        out = lance(u"import matplotlib.pyplot as plt\nplt.plot([1, 2], [3, 4])\nplt.title('t' + chr(0xD800))\nplt.show()\nprint('fin')\n"_s);
+        QVERIFY2(!out.error, qPrintable(out.error ? out.error->message : QString()));
+        QCOMPARE(out.stdoutText, u"fin\n"_s);
+        out = lance(u"import mevreg as mr\nmr.creer('a' + chr(0xD800), [1, 2, 3])\nprint('fin')\n"_s);
+        out = lance(u"print(1 + 1)\n"_s);
+        QVERIFY(!out.error);
+        QCOMPARE(out.stdoutText, u"2\n"_s);
+    }
+
     void numpy_et_document_isoles()
     {
         const auto out = lance(uR"py(import numpy as np, sys, mevreg as mr

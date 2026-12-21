@@ -105,7 +105,8 @@ QPixmap logo(int side, qreal ratio)
 } // namespace
 
 FenetrePrincipale::FenetrePrincipale(const Reglages &settings, const FichiersReglages &files, const QString &startupPath)
-    : m_langChoice(settings.lang)
+    : m_secours(files.user, u"mevpix"_s, u".json"_s, u".mevpix"_s)
+    , m_langChoice(settings.lang)
     , m_lang(resout_langue(settings.lang))
     , m_theme(settings.theme)
     , m_fichiersReglages(files)
@@ -185,6 +186,7 @@ FenetrePrincipale::FenetrePrincipale(const Reglages &settings, const FichiersReg
     m_voileDepot->hide();
 
     connect(m_canevas, &CanevasImage::segment_trace, this, &FenetrePrincipale::valide);
+    connect(m_canevas, &CanevasImage::recadrage_valide, this, &FenetrePrincipale::valide_recadrage);
     connect(m_canevas, &CanevasImage::profil_selectionne, this, [this] { m_graphique->setFocus(Qt::MouseFocusReason); });
     connect(m_canevas, &CanevasImage::modifie, this, &FenetrePrincipale::trace_modifie);
     connect(m_canevas, &CanevasImage::zoom_change, this, [this](double zoom) {
@@ -192,7 +194,7 @@ FenetrePrincipale::FenetrePrincipale(const Reglages &settings, const FichiersReg
         rafraichit_infos_etat();
     });
     connect(m_graphique, &GraphiqueProfil::curseurs_deplaces, this, [this] {
-        setWindowModified(seance_modifiee());
+        suit_modifications();
         m_canevas->update();
         rafraichit_curseurs();
     });
@@ -200,6 +202,8 @@ FenetrePrincipale::FenetrePrincipale(const Reglages &settings, const FichiersReg
     m_delaiReglages.setSingleShot(true);
     m_delaiReglages.setInterval(1000);
     connect(&m_delaiReglages, &QTimer::timeout, this, &FenetrePrincipale::ecrit_reglages);
+    m_delaiSecours.setSingleShot(true);
+    connect(&m_delaiSecours, &QTimer::timeout, this, &FenetrePrincipale::ecrit_copie_secours);
 
     // Échap : abandonne le tracé en cours, où que soit le focus.
     connect(new QShortcut(Qt::Key_Escape, this), &QShortcut::activated, this, [this] {
@@ -274,6 +278,14 @@ void FenetrePrincipale::construit_actions()
     m_actAboutQt->setMenuRole(QAction::AboutQtRole);
     connect(m_actAboutQt, &QAction::triggered, qApp, &QApplication::aboutQt);
 
+    m_actionRecadrer = new QAction(icons::commande(icons::Commande::Recadrer), QString(), this);
+    m_actionRecadrer->setCheckable(true);
+    connect(m_actionRecadrer, &QAction::triggered, this, [this] {
+        if (m_seance.outil == Outil::Recadrer)
+            valide_recadrage();
+        else
+            choisit_outil(Outil::Recadrer);
+    });
     m_actionEtalonner = new QAction(icons::commande(icons::Commande::Etalonner), QString(), this);
     m_actionEtalonner->setCheckable(true);
     connect(m_actionEtalonner, &QAction::triggered, this, [this] { choisit_outil(Outil::Etalonner); });
@@ -301,6 +313,10 @@ void FenetrePrincipale::construit_menus()
     m_sauverSous = m_menuFile->addAction(icons::commande(icons::Commande::EnregistrerSous), QString(), this, [this] { enregistre_projet(true); });
     m_sauverSous->setShortcut(QKeySequence::SaveAs);
     m_annoter = m_menuFile->addAction(icons::commande(icons::Commande::ImageAnnotee), QString(), this, &FenetrePrincipale::exporte_annotation);
+    m_recuperer = m_menuFile->addAction(icons::commande(icons::Commande::Recuperer), QString(), this, &FenetrePrincipale::propose_recuperation);
+    m_recuperer->setEnabled(false);
+    connect(m_menuFile, &QMenu::aboutToShow, this,
+            [this] { m_recuperer->setEnabled(!occupe() && !m_secours.cherche().isEmpty()); });
     m_menuFile->addSeparator();
     m_menuFile->addAction(&m_presentation);
     connect(&m_presentation, &QAction::toggled, this, &FenetrePrincipale::applique_agrandissement);
@@ -327,6 +343,7 @@ void FenetrePrincipale::construit_barre_outils()
     m_toolbar->setContextMenuPolicy(Qt::PreventContextMenu);
     m_toolbar->addAction(m_actOpen);
     m_toolbar->addSeparator();
+    m_toolbar->addAction(m_actionRecadrer);
     m_toolbar->addAction(m_actionEtalonner);
     m_toolbar->addAction(m_actionMesurer);
     m_toolbar->addSeparator();

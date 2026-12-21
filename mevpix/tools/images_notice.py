@@ -18,6 +18,7 @@ def main():
             fichiers[nom] = f"{outils}_{langue}_{nom}"
         for nom in ("menu-fichier", "menu-aide", "zoom", "sauvegarde", "echelle", "annotation"):
             fichiers[nom] = f"{nom}-{langue}"
+        fichiers["recadrage"] = f"recadrage_{langue}"
         for nom, source in fichiers.items():
             copyfile(captures / f"{source}.png", destination / f"{nom}-{langue}.png")
 

@@ -27,6 +27,7 @@ endif()
 # Code sans widgets (géométrie, profil, chargement des images, réglages, traductions, notice) :
 # partagé par le programme et les tests.
 add_library(mevpix_core STATIC
+    ../commun/cadre_image.h
     ../commun/ecriture_fichier.h
     ../commun/ecriture_nombres.cpp ../commun/ecriture_nombres.h
     ../commun/ecriture_image.cpp
@@ -51,7 +52,7 @@ endif()
 # Notice d'utilisation, écrite sur le disque au clic sur « Aide ».
 set(captures_notice)
 foreach(langue IN ITEMS fr en)
-    foreach(vue IN ITEMS accueil menu-fichier menu-aide zoom etalonnage mesure profil sauvegarde echelle annotation)
+    foreach(vue IN ITEMS accueil menu-fichier menu-aide zoom recadrage etalonnage mesure profil sauvegarde echelle annotation)
         list(APPEND captures_notice assets/help/${vue}-${langue}.png)
     endforeach()
 endforeach()
@@ -79,6 +80,7 @@ qt_add_resources(mevpix_core essais
 # programme et les essais de l'interface.
 add_library(mevpix_ui STATIC
     ../commun/coordonnees_auteur.cpp
+    ../commun/copie_secours.cpp ../commun/copie_secours.h
     ../commun/presentation_demarrage.cpp
     ../commun/mode_presentation.cpp ../commun/mode_presentation.h
     ../commun/theme_bureau.cpp ../commun/theme_bureau.h

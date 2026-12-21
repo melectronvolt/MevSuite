@@ -66,6 +66,7 @@ protected:
 MainWindow::MainWindow(const Settings &settings, const SettingsFiles &files, const QString &startupPath)
     : m_lang(resout_langue(settings.lang))
     , m_files(files)
+    , m_secours(files.user, u"mevsono"_s, u".wav"_s)
     , m_saved(settings)
     , m_windowSize(settings.windowSize)
     , m_maximized(settings.maximized)
@@ -641,6 +642,7 @@ void MainWindow::closeEvent(QCloseEvent *event)
         return;
     }
     m_player.arrete();
+    m_secours.oublie();
     ecrit_reglages();
     event->accept();
 }

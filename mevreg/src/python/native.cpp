@@ -97,13 +97,23 @@ QString modifie_donnees(Document &doc, const QJsonObject &o)
     return {};
 }
 
-namespace {
-QString en_qstring(PyObject *s)
+QString texte_unicode(PyObject *chaine)
 {
     Py_ssize_t n = 0;
-    const char *u = PyUnicode_AsUTF8AndSize(s, &n);
-    return u ? QString::fromUtf8(u, n) : QString();
+    if (const char *u = PyUnicode_AsUTF8AndSize(chaine, &n))
+        return QString::fromUtf8(u, n);
+    PyErr_Clear();
+    PyObject *octets = PyUnicode_AsEncodedString(chaine, "utf-8", "backslashreplace");
+    if (!octets) {
+        PyErr_Clear();
+        return {};
+    }
+    const QString texte = QString::fromUtf8(PyBytes_AS_STRING(octets), PyBytes_GET_SIZE(octets));
+    Py_DECREF(octets);
+    return texte;
 }
+
+namespace {
 
 PyObject *depuis_qstring(const QString &s)
 {
@@ -166,16 +176,16 @@ PyObject *lit_document(PyObject *, PyObject *args)
         return names;
     }
     if (!std::strcmp(op, "verifie")) {
-        const QString n = en_qstring(name);
+        const QString n = texte_unicode(name);
         const Grandeur *q = doc.par_nom(n);
         const QString e = q && q->est_calculee() ? u"Grandeur calculée : %1"_s.arg(n)
                                                  : doc.verifie_nom(n, q ? std::optional<QId>(q->id) : std::nullopt);
         if (!e.isEmpty()) return erreur_python(PyExc_ValueError, e);
         Py_RETURN_NONE;
     }
-    if (const auto *q = doc.par_nom(en_qstring(name)))
+    if (const auto *q = doc.par_nom(texte_unicode(name)))
         return !std::strcmp(op, "unite") ? depuis_qstring(q->unit) : liste_reels(q->values);
-    return erreur_python(PyExc_KeyError, u"Pas de grandeur « %1 »"_s.arg(en_qstring(name)));
+    return erreur_python(PyExc_KeyError, u"Pas de grandeur « %1 »"_s.arg(texte_unicode(name)));
 }
 
 /// `grandeur("v", v, "m/s")` : crée ou remplace une grandeur du document.
@@ -185,7 +195,7 @@ PyObject *grandeur(PyObject *, PyObject *args)
     const char *unit = "";
     if (!PyArg_ParseTuple(args, "UO|s", &nameO, &values, &unit))
         return nullptr;
-    const QString name = en_qstring(nameO);
+    const QString name = texte_unicode(nameO);
     if (!expr::est_nom_valide(name) || expr::est_nom_fonction(name))
         return erreur_python(PyExc_ValueError, u"« %1 » n’est pas un nom de grandeur valable"_s.arg(name));
     std::vector<double> column;
@@ -307,12 +317,12 @@ PyObject *lire_csv(PyObject *, PyObject *args)
         return nullptr;
     QString text;
     if (contents == Py_None) {
-        QFile f(en_qstring(pathO));
+        QFile f(texte_unicode(pathO));
         if (!f.open(QIODevice::ReadOnly))
-            return erreur_python(PyExc_FileNotFoundError, u"Fichier introuvable ou illisible : %1"_s.arg(en_qstring(pathO)));
+            return erreur_python(PyExc_FileNotFoundError, u"Fichier introuvable ou illisible : %1"_s.arg(texte_unicode(pathO)));
         text = csv::decode_texte(f.readAll());
     } else if (PyUnicode_Check(contents)) {
-        text = en_qstring(contents);
+        text = texte_unicode(contents);
     } else {
         return PyErr_Format(PyExc_TypeError, "texte CSV attendu");
     }
@@ -372,7 +382,7 @@ PyObject *grandeur_auto(PyObject *, PyObject *args)
     PyObject *nameO = nullptr, *values = nullptr;
     if (!PyArg_ParseTuple(args, "UO", &nameO, &values))
         return nullptr;
-    const QString name = en_qstring(nameO);
+    const QString name = texte_unicode(nameO);
     auto &q = sortie_hote().quantities;
     if (!expr::est_nom_valide(name) || expr::est_nom_fonction(name) || std::any_of(q.begin(), q.end(), [&](const NamedValues &v) { return v.name == name; }))
         Py_RETURN_NONE;
@@ -398,7 +408,7 @@ bool tampon_liste(PyObject *list, std::vector<std::vector<double>> &out)
 
 bool figure_de(PyObject *desc, PyObject *bufs, FigureMsg &out)
 {
-    const QJsonDocument d = QJsonDocument::fromJson(en_qstring(desc).toUtf8());
+    const QJsonDocument d = QJsonDocument::fromJson(texte_unicode(desc).toUtf8());
     if (!d.isObject()) {
         PyErr_SetString(PyExc_RuntimeError, "description de figure invalide");
         return false;
@@ -429,7 +439,7 @@ PyObject *enregistre_figure(PyObject *, PyObject *args)
     FigureMsg f;
     if (!figure_de(desc, bufs, f))
         return nullptr;
-    f.savefig = en_qstring(path);
+    f.savefig = texte_unicode(path);
     sortie_hote().figures.push_back(std::move(f));
     Py_RETURN_NONE;
 }
@@ -440,7 +450,7 @@ PyObject *dessin(PyObject *, PyObject *args)
     PyObject *desc = nullptr, *bufs = nullptr;
     if (!PyArg_ParseTuple(args, "UO", &desc, &bufs))
         return nullptr;
-    const QJsonDocument d = QJsonDocument::fromJson(en_qstring(desc).toUtf8());
+    const QJsonDocument d = QJsonDocument::fromJson(texte_unicode(desc).toUtf8());
     QString err;
     auto dd = d.isObject() ? drawing::Desc::depuis_json(d.object(), &err) : std::nullopt;
     if (!dd) {
@@ -475,7 +485,7 @@ PyObject *carte(PyObject *, PyObject *args)
     if (!names)
         return nullptr;
     for (Py_ssize_t i = 0; i < PySequence_Fast_GET_SIZE(names) && static_cast<size_t>(i) < values.size(); ++i)
-        params.emplace_back(en_qstring(PySequence_Fast_GET_ITEM(names, i)), values[i]);
+        params.emplace_back(texte_unicode(PySequence_Fast_GET_ITEM(names, i)), values[i]);
     Py_DECREF(names);
     // les paramètres du document sont aussi utilisables
     for (const auto &[n, v] : sortie_hote().document.valeurs_parametres()) {
@@ -484,7 +494,7 @@ PyObject *carte(PyObject *, PyObject *args)
     }
     QString err;
     std::optional<std::vector<double>> v;
-    const QString expression = en_qstring(exprO);
+    const QString expression = texte_unicode(exprO);
     Py_BEGIN_ALLOW_THREADS
     v = drawing::evalue_carte(expression, bounds[0], bounds[1], bounds[2], bounds[3], static_cast<int>(nx), static_cast<int>(ny), params, &err);
     Py_END_ALLOW_THREADS
@@ -529,7 +539,7 @@ PyObject *source(PyObject *, PyObject *args)
     if (!PyArg_ParseTuple(args, "U", &nameO))
         return nullptr;
     bool package = false;
-    const QString path = chemin_source(en_qstring(nameO), &package);
+    const QString path = chemin_source(texte_unicode(nameO), &package);
     if (path.isEmpty())
         Py_RETURN_NONE;
     QFile f(path);

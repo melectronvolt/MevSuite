@@ -19,6 +19,7 @@
     <li><a href="#presentation">Ouvrir une image ou une séance</a></li>
     <li><a href="#tp">Deux TP avec leurs images</a></li>
     <li><a href="#fenetre">La fenêtre et le zoom</a></li>
+    <li><a href="#recadrer">Recadrer la photo</a></li>
     <li><a href="#etapes">Étalonner et mesurer</a></li>
     <li><a href="#profil">Lire un profil d’intensité</a></li>
     <li><a href="#seances">Enregistrer et reprendre une séance</a></li>
@@ -49,7 +50,8 @@ appuyez sur <kbd>Ctrl</kbd>+<kbd>O</kbd> ou déposez un fichier sur la fenêtre.
 une photo et une séance <code>.mevpix</code>.</p>
 <ul>
   <li>Une <strong>image</strong> ouvre un nouveau travail avec l’outil Étalonner. Le champ de longueur
-  réelle est vide. Vous pouvez aussi passer directement à Mesurer ou au Profil d’intensité et travailler en pixels.</li>
+  réelle est vide. Si l’objet à mesurer occupe peu de place, commencez par <a href="#recadrer">recadrer la photo</a>.
+  Vous pouvez aussi passer directement à Mesurer ou au Profil d’intensité et travailler en pixels.</li>
   <li>Une <strong>séance</strong> rouvre l’image qu’elle contient avec l’outil, l’étalonnage,
   les mesures et la coupe enregistrés. Le fichier <code>.mevpix</code> suffit pour reprendre sur un autre poste.</li>
 </ul>
@@ -105,13 +107,13 @@ dossier de TP, puis ouvrez-le dans MeVPix. Chaque élève peut conserver ses poi
 
 <section id="fenetre">
 <h2>La fenêtre et le zoom</h2>
-<p>La barre d’outils permet d’ouvrir un fichier, de choisir <strong>Étalonner</strong>, <strong>Mesurer</strong>
+<p>La barre d’outils permet d’ouvrir un fichier, de choisir <strong>Recadrer</strong>, <strong>Étalonner</strong>, <strong>Mesurer</strong>
 ou <strong>Profil d’intensité</strong> et de lire l’échelle courante. Le panneau de gauche présente les
 commandes et les résultats de l’outil choisi. Ses tracés apparaissent sur la photo. Changer d’outil
 conserve les tracés des autres outils.</p>
 <div class="menus">
 <figure>
-  <a href="menu-fichier-fr.png"><img src="menu-fichier-fr.png" width="313" height="154" loading="lazy" alt="Menu Fichier montrant Ouvrir, Enregistrer, Enregistrer sous, Image annotée, Mode présentation et Quitter."></a>
+  <a href="menu-fichier-fr.png"><img src="menu-fichier-fr.png" width="348" height="179" loading="lazy" alt="Menu Fichier montrant Ouvrir, Enregistrer, Enregistrer sous, Image annotée, Mode présentation et Quitter."></a>
   <figcaption>Fichier regroupe les commandes d’ouverture, de sauvegarde et d’export de l’image.</figcaption>
 </figure>
 <figure>
@@ -122,7 +124,7 @@ conserve les tracés des autres outils.</p>
 <h3 id="precision">Agrandir l’image et la déplacer</h3>
 <p>Les commandes se trouvent <strong>en bas à droite de l’image</strong>, au-dessus du graphique lorsqu’il
 est ouvert. La loupe <strong>+</strong> agrandit le centre de la vue, la loupe <strong>−</strong> le réduit.
-<span class="btn">Ajuster à la fenêtre</span> recentre l’image entière.</p>
+<span class="btn">Ajuster à la fenêtre</span> recentre l’image entière, ou la zone recadrée.</p>
 <figure>
   <a href="zoom-fr.png"><img src="zoom-fr.png" width="307" height="33" loading="lazy" alt="Loupes + et −, bouton Ajuster à la fenêtre et flèches gauche, droite, haut et bas."></a>
   <figcaption>Un clic décale la photo d’un dixième de la largeur ou de la hauteur visible.
@@ -135,6 +137,30 @@ toujours calculés dans les coordonnées de la photo d’origine.</p>
 <p>La barre d’état indique le résultat de la dernière opération à gauche, le nom de l’image, ses dimensions
 et le zoom à droite. Le soleil ou la lune et le drapeau, à droite des menus, changent le thème et la langue.
 Pour agrandir les textes et les boutons de toute l’interface, utilisez <kbd>Ctrl</kbd>+<kbd>+</kbd>.</p>
+</section>
+
+<section id="recadrer">
+<h2>Recadrer la photo</h2>
+<p>Cette étape est facultative. Elle garde à l’écran la seule zone utile, agrandie, pour pointer plus
+facilement sans zoomer à chaque mesure.</p>
+<ol class="steps">
+  <li>Cliquez sur <strong>Recadrer</strong>. Avec le bouton gauche, tracez un cadre autour de la zone à
+  mesurer. Gardez dedans l’objet de longueur connue : règle, échelle ou mire.</li>
+  <li>Si besoin, ajustez le cadre. Tirez un bord ou un coin, ou déplacez le cadre entier en le prenant
+  par l’intérieur.</li>
+  <li>Cliquez sur <strong>Valider le recadrage</strong>, ou appuyez sur <kbd>Entrée</kbd> après un clic
+  sur la photo. La zone choisie remplit la fenêtre. Passez à l’étalonnage.</li>
+</ol>
+<figure>
+  <a href="recadrage-fr.png"><img src="recadrage-fr.png" width="1280" height="800" loading="lazy" alt="Cadre tracé autour des deux barres de la mire, le reste de la photo est assombri."></a>
+  <figcaption>Le reste de la photo s’assombrit pendant le réglage du cadre.</figcaption>
+</figure>
+<p>La photo n’est pas coupée. Cliquez de nouveau sur <strong>Recadrer</strong> pour changer le cadre,
+ou pour <strong>Revenir à toute l’image</strong>. L’étalonnage et les mesures ne changent pas.
+Vous pouvez donc aussi étalonner d’abord sur la photo entière, puis recadrer sur le détail à mesurer.</p>
+<p>Si un tracé dépasse du cadre, MeVPix le signale. Sa longueur reste dans le tableau. Pour le revoir en
+entier, agrandissez le cadre. La séance garde le cadre et la photo complète. L’image annotée ne montre
+que la zone recadrée.</p>
 </section>
 
 <section id="etapes">
@@ -243,7 +269,7 @@ sur une copie, choisissez <strong>Fichier › Enregistrer la séance sous…</st
 permet de choisir un autre nom et de garder les deux versions. <strong>Annuler</strong> vous ramène
 à votre travail. Si un enregistrement est en cours, vous pouvez aussi réessayer un peu plus tard.</p>
 <p>Une séance contient l’image de travail en pleine résolution, l’étalon tracé, la longueur et l’unité saisies,
-l’échelle validée, les mesures et l’outil sélectionné. Pour le profil, elle conserve la coupe, le canal,
+l’échelle validée, les mesures, le cadre et l’outil sélectionné. Pour le profil, elle conserve la coupe, le canal,
 l’épaisseur et les positions A et B. À la réouverture, l’image s’ajuste à la fenêtre et le graphique
 retrouve la vue complète.</p>
 <p>Un astérisque dans le titre signale les modifications à enregistrer. Zoomer, déplacer la vue ou
@@ -337,6 +363,7 @@ sélectionnez une mesure par son numéro et exportez les figures séparément.</
     <tr><td>Enregistrer la séance</td><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td></tr>
     <tr><td>Enregistrer sous un autre nom</td><td>Fichier › Enregistrer la séance sous… (<kbd>Ctrl</kbd>+<kbd>Maj</kbd>+<kbd>S</kbd> si affiché dans le menu)</td></tr>
     <tr><td>Tracer un segment ou déplacer une poignée</td><td>Glisser avec le bouton gauche. Maintenir <kbd>Maj</kbd> pour un segment horizontal ou vertical</td></tr>
+    <tr><td>Valider le recadrage</td><td><kbd>Entrée</kbd> après un clic sur la photo</td></tr>
     <tr><td>Valider l’étalonnage</td><td><kbd>Entrée</kbd> dans le champ de longueur</td></tr>
     <tr><td>Abandonner le tracé ou le déplacement en cours</td><td><kbd>Échap</kbd></td></tr>
     <tr><td>Annuler la dernière modification</td><td><kbd>Ctrl</kbd>+<kbd>Z</kbd>. Pendant la saisie, le champ gère l’annulation du texte</td></tr>
@@ -386,6 +413,11 @@ sélectionnez une mesure par son numéro et exportez les figures séparément.</
   <dt>L’enregistrement de ma séance a échoué.</dt>
   <dd>Le message de la barre d’état indique le fichier concerné. Utilisez
   <strong>Fichier › Enregistrer la séance sous…</strong> pour choisir un dossier où vous pouvez écrire.</dd>
+  <dt>L’ordinateur s’est éteint avant l’enregistrement.</dt>
+  <dd>Relancez MeVPix : il propose de reprendre la séance. Cliquez sur <strong>Récupérer</strong>, puis
+  enregistrez-la dans votre dossier. Avec <strong>Plus tard</strong>, vous la retrouvez dans
+  <strong>Fichier › Récupérer une séance non enregistrée…</strong> Les deux dernières secondes de travail
+  peuvent manquer.</dd>
 </dl>
 </section>
 
@@ -453,7 +485,7 @@ et les images des deux TP sont intégrées à MeVPix et fonctionnent hors connex
 les met à disposition dans <code>mevpix-help</code> dans le cache personnel, ou dans un dossier temporaire privé
 si le cache est inaccessible. La barre d’état donne le chemin de la page ouverte.</p>
 <p>En cas d’erreur fatale, le message indique le chemin de <code>mevpix.log</code> si le journal
-a pu être écrit. Ce fichier, situé à côté des réglages personnels, décrit la dernière erreur.
+a pu être écrit. Ce fichier, situé à côté des réglages personnels, garde la date et le détail de chaque erreur.
 Pour signaler un problème, indiquez la version, le système et l’action effectuée. Joignez le journal s’il est disponible.</p>
 <p>Vous pouvez contacter Rémi MEVAERE à <a href="mailto:suite@sciences-physiques.net">suite@sciences-physiques.net</a>.
 MeVPix est distribué sous licence MIT. <strong>Aide › À propos de MeVPix…</strong> présente les

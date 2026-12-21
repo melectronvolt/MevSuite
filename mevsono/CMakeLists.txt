@@ -78,6 +78,7 @@ qt_add_resources(mevsono_core sons_de_tp
 # et les essais de l'interface.
 add_library(mevsono_ui STATIC
     ../commun/coordonnees_auteur.cpp
+    ../commun/copie_secours.cpp ../commun/copie_secours.h
     ../commun/presentation_demarrage.cpp
     ../commun/mode_presentation.cpp ../commun/mode_presentation.h
     ../commun/theme_bureau.cpp ../commun/theme_bureau.h

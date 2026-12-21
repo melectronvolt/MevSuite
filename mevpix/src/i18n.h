@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "copie_secours.h"
 #include "profile.h"
 
 #include <QString>
@@ -55,6 +56,7 @@ struct Textes {
 
     // Barre d'outils
     QString openImage;
+    QString toolCrop;
     QString toolCalibrate;
     QString toolMeasure;
     QString toolProfile;
@@ -81,6 +83,8 @@ struct Textes {
     QString unsupportedFormat;
     QString incompleteJpeg;
     QString (*imageLoaded)(const QString &, int, int);
+    /// Suite proposée après l'ouverture d'une photo.
+    QString cropSuggestion;
     QString (*settingsFailed)(const QString &);
     QString settingsBusy;
     /// Dossier qui n'a pas pu être créé (réglages, notice).
@@ -101,6 +105,21 @@ struct Textes {
     QString dropHere;
     QString (*calibTag)(const QString &);
     QString (*measureTag)(int, const QString &);
+
+    // Recadrage
+    QString cropHeading;
+    QString cropHint;
+    /// (largeur, hauteur) du cadre en pixels.
+    QString (*cropSize)(int, int);
+    QString noCrop;
+    QString cropNote;
+    QString cropOutside;
+    QString validateCrop;
+    QString wholeImage;
+    QString (*cropValidated)(int, int);
+    /// Dimensions affichées à droite de la barre d'état, et bulle d'aide avec celles de la photo.
+    QString (*croppedInfo)(int, int);
+    QString (*croppedTip)(int, int);
 
     // Étalonnage
     QString calibHeading;
@@ -181,6 +200,7 @@ struct Textes {
     QString allMeasurements;
     QString copyAnnotation;
     QString saveSessionAs;
+    mevsuite::TextesSecours secours;
     QString discard;
     QString pendingScale;
     QString newScale;

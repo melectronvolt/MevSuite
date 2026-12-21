@@ -58,6 +58,9 @@ public:
     /// Lit un son dans un fil de fond (`busy` pendant la lecture).
     void charge_chemin(const QString &path);
 
+    /// Un son est en cours de chargement.
+    bool occupe() const;
+
     // Pour les essais de l'interface.
     const Session &session() const { return m_session; }
     const Analyzer &analyseur() const { return m_analyzer; }
@@ -70,6 +73,10 @@ public:
     std::vector<dsp::Harmonic> harmoniques() const;
     /// Position de lecture sur le signal (secondes), pendant la lecture ou la pause.
     std::optional<double> tete_lecture() const;
+    /// Installe un son venu du microphone et en garde une copie de secours.
+    void installe_prise(audio::Audio son, bool interrompue);
+    /// Propose les prises restées sans sauvegarde après un arrêt brutal.
+    void propose_recuperation();
     /// Bornes horizontales imposées au graphique du signal.
     void montre_signal(double t0, double t1);
 
@@ -148,7 +155,6 @@ private:
     void prepare_chargement(std::optional<audio::Audio> sonDejaLu = std::nullopt);
     void apres_chargement();
     void installe_son(audio::Audio audio, ApercuSon apercu);
-    bool occupe() const;
 
     // Analyse
     void analyse_intervalle();
@@ -161,6 +167,7 @@ private:
     void montre_peripheriques();
     void enregistre_son();
     bool sauvegarde_prise();
+    void ecrit_copie_secours();
     bool confirme_remplacement();
     void joue();
     void bascule_lecture();
@@ -226,6 +233,9 @@ private:
     Lang m_lang;
     QTranslator m_qtTranslator;
     SettingsFiles m_files;
+    mevsuite::CopieSecours m_secours;
+    /// Copie de secours en cours de chargement.
+    QString m_secoursRepris;
     Settings m_saved;
     QTimer m_saveTimer;
     /// L'échec d'enregistrement des réglages n'est signalé qu'une fois.
@@ -276,6 +286,7 @@ private:
     QAction *m_actDevices = nullptr;
     QAction *m_actRecord = nullptr;
     QAction *m_actSaveTake = nullptr;
+    QAction *m_actRecuperer = nullptr;
     QAction *m_memorise = nullptr;
     QAction *m_oublie = nullptr;
     QAction *m_normalise = nullptr;

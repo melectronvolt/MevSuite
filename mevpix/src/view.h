@@ -8,6 +8,7 @@
 #include <QImage>
 #include <QJsonObject>
 #include <QPointF>
+#include <QRectF>
 #include <QSizeF>
 #include <QString>
 #include <QStringList>
@@ -28,8 +29,6 @@ struct ImageChargee {
 
     QSizeF taille() const { return QSizeF(rgb.size()); }
     double diagonale_px() const { return longueur({double(rgb.width()), double(rgb.height())}); }
-    /// Ramène un point dans les limites de l'image.
-    QPointF borne(QPointF p) const;
 };
 
 /// Résultat du chargement d'une image : l'image, ou la raison de l'échec.
@@ -55,15 +54,17 @@ public:
     QPointF vers_ecran(QPointF p) const { return m_origineEcran + p * m_zoom; }
     QPointF vers_image(QPointF s) const { return (s - m_origineEcran) / m_zoom; }
 
-    /// Réajuste l'image à la zone si elle l'a demandé, ou si l'élève n'a pas encore navigué.
-    void dispose(QSizeF area, QSizeF imgSize);
+    /// Réajuste la partie `zone` de l'image à la zone d'affichage : à la demande, quand cette partie
+    /// change, ou si l'élève n'a pas encore navigué.
+    void dispose(QSizeF area, const QRectF &zone);
     void demande_ajustement() { m_ajustementDemande = true; }
     void zoome_autour(QPointF pointer, double factor);
     void deplace_vue(QPointF delta);
-    void dessine_image(QPainter &painter, QSizeF area, const ImageChargee &img) const;
+    /// Dessine la partie `zone` de l'image.
+    void dessine_image(QPainter &painter, QSizeF area, const ImageChargee &img, const QRectF &zone) const;
 
 private:
-    void ajuste(QSizeF area, QSizeF imgSize);
+    void ajuste(QSizeF area, const QRectF &zone);
 
     double m_zoom = 1.0;
     double m_zoomMini = 0.02;
@@ -73,6 +74,7 @@ private:
     /// Vrai dès que l'élève a zoomé ou déplacé l'image : on ne réajuste plus automatiquement.
     bool m_vueManuelle = false;
     QSizeF m_derniereTaille;
+    QRectF m_derniereZone;
 };
 
 /// Segment entouré de noir pour rester visible sur n'importe quel fond. `scale` : agrandissement de l'interface.

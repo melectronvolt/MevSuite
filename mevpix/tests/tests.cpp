@@ -15,6 +15,8 @@
 #include <QDir>
 #include <QFile>
 #include <QImageReader>
+#include <QJsonArray>
+#include <QJsonDocument>
 #include <QImageWriter>
 #include <QLockFile>
 #include <QPainter>
@@ -812,19 +814,108 @@ private slots:
         QVERIFY(lecture.image && lecture.image->apercus.front().width() < mire.width());
         VueImage vue;
         const QSize taille(64, 16);
-        vue.dispose(taille, mire.size());
+        const QRectF entiere(QPointF(), lecture.image->taille());
+        vue.dispose(taille, entiere);
         QVERIFY(vue.vers_ecran({0, 0}).x() >= 0);
         QVERIFY(vue.vers_ecran({16384, 0}).x() <= taille.width());
         vue.zoome_autour({32, 8}, 4 / vue.zoom());
         QImage rendu(taille, QImage::Format_RGB32);
         rendu.fill(Qt::red);
         QPainter p(&rendu);
-        vue.dessine_image(p, taille, *lecture.image);
+        vue.dessine_image(p, taille, *lecture.image, entiere);
         p.end();
         for (int x = 8186; x <= 8198; ++x) {
             const QPoint pixel = vue.vers_ecran({x + 0.5, 4.5}).toPoint();
             QCOMPARE(rendu.pixelColor(pixel), mire.pixelColor(x, 4));
         }
+    }
+
+    /// La vue s'ajuste au cadre et ne montre rien autour. Les coordonnées restent celles de la photo.
+    void vue_limitee_au_cadre()
+    {
+        auto photo = std::make_shared<ImageChargee>();
+        photo->rgb = fabrique_image(200, 100, [](int x, int y) {
+            return x >= 120 && x < 160 && y >= 20 && y < 60 ? Qt::green : Qt::red;
+        }).convertToFormat(QImage::Format_RGB888);
+        const QRectF zone(120, 20, 40, 40);
+        const QSize taille(300, 200);
+        VueImage vue;
+        vue.dispose(taille, QRectF(QPointF(), photo->taille()));
+        const double zoomEntier = vue.zoom();
+        vue.zoome_autour({10, 10}, 3);
+        // Un nouveau cadre recentre la vue, même après un zoom manuel.
+        vue.dispose(taille, zone);
+        QVERIFY(vue.zoom() > 2 * zoomEntier);
+        QCOMPARE(vue.vers_ecran(zone.center()), QPointF(150, 100));
+        QImage rendu(taille, QImage::Format_RGB32);
+        rendu.fill(Qt::blue);
+        QPainter p(&rendu);
+        vue.dessine_image(p, taille, *photo, zone);
+        p.end();
+        for (int y = 0; y < rendu.height(); ++y) {
+            for (int x = 0; x < rendu.width(); ++x)
+                QVERIFY(rendu.pixelColor(x, y).red() == 0);
+        }
+        QCOMPARE(rendu.pixelColor(150, 100), QColor(Qt::green));
+        QCOMPARE(rendu.pixelColor(5, 100), QColor(Qt::blue));
+        // Le zoom choisi ensuite par l'élève reste en place tant que le cadre ne change pas.
+        vue.zoome_autour({150, 100}, 2);
+        const double zoomChoisi = vue.zoom();
+        vue.dispose(taille, zone);
+        QCOMPARE(vue.zoom(), zoomChoisi);
+    }
+
+    void cadre_garde_mesures_et_etalonnage()
+    {
+        auto photo = std::make_shared<ImageChargee>();
+        photo->name = u"photo.png"_s;
+        photo->rgb = QImage(400, 300, QImage::Format_RGB888);
+        photo->rgb.fill(Qt::white);
+        Seance s;
+        QVERIFY(s.zone_utile().isEmpty());
+        s.definit_image(photo);
+        QCOMPARE(s.zone_utile(), QRectF(0, 0, 400, 300));
+        s.etalonnage = Etalonnage{10, 100, Unite::Millimetre};
+        s.mesures = {Segment{{100, 100}, {200, 100}}};
+        s.coupe = Segment{{110, 120}, {190, 120}};
+        const Profil avant = *s.profil();
+        s.outil = Outil::Recadrer;
+        s.modifie([&] { s.cadre = QRectF(90, 80, 150, 100); });
+        // Pendant le réglage, toute l'image reste visible. Le cadre s'applique avec les autres outils.
+        QCOMPARE(s.zone_affichee(), QRectF(0, 0, 400, 300));
+        QCOMPARE(s.zone_utile(), QRectF(90, 80, 150, 100));
+        QVERIFY(!s.traces_hors_du_cadre());
+        QCOMPARE(s.profil()->intensites, avant.intensites);
+
+        const QByteArray json = donnees_seance(s);
+        const QJsonObject donnees = QJsonDocument::fromJson(json).object();
+        QCOMPARE(donnees["outil"].toInt(), int(Outil::Etalonner));
+        Seance reprise;
+        reprise.image = photo;
+        QVERIFY(restaure_seance(reprise, donnees));
+        QCOMPARE(static_cast<const Travail &>(reprise), static_cast<const Travail &>(s));
+        QCOMPARE(reprise.zone_affichee(), QRectF(90, 80, 150, 100));
+
+        // Une séance sans cadre vient d'une version précédente. Un cadre impossible est refusé.
+        QJsonObject variante = donnees;
+        variante.remove("cadre");
+        QVERIFY(restaure_seance(reprise, variante) && !reprise.cadre);
+        for (const QJsonArray &cadre : {QJsonArray{90, 80, 401, 100}, QJsonArray{90, 80, 50, 100}, QJsonArray{90, 80, 92, 82},
+                                        QJsonArray{90, 80}, QJsonArray{-1, 0, 100, 100}, QJsonArray{"a", 0, 100, 100}}) {
+            variante["cadre"] = cadre;
+            QVERIFY(!restaure_seance(reprise, variante));
+            QVERIFY(!reprise.cadre);
+        }
+
+        s.modifie([&] { s.cadre = QRectF(150, 80, 100, 100); });
+        QVERIFY(s.traces_hors_du_cadre());
+        QVERIFY(s.annule());
+        QCOMPARE(*s.cadre, QRectF(90, 80, 150, 100));
+        QVERIFY(s.annule());
+        QVERIFY(!s.cadre);
+        s.cadre = QRectF(90, 80, 150, 100);
+        s.definit_image(photo);
+        QVERIFY(!s.cadre);
     }
 
     void profondeur_source_conservee_en_seance()

@@ -302,6 +302,8 @@
 <dd>Sur l’accueil ou dans <strong>Audio › Périphériques audio…</strong>, cliquez sur <strong>Actualiser</strong>. Choisissez à la fois le micro en entrée et le casque en sortie. Si la liste reste vide, vérifiez que le système voit l’appareil et autorise l’accès au micro.</dd>
 <dt>« Enregistrer un son » est grisé, ou la prise s’est interrompue.</dt>
 <dd>La commande demande une entrée disponible. Si le micro a été retiré pendant la prise, le logiciel ouvre la partie reçue lorsqu’elle contient des échantillons. Vous pouvez la sauvegarder en WAV avant de reconnecter le micro.</dd>
+<dt>L’ordinateur s’est éteint avant la sauvegarde de la prise.</dt>
+<dd>Relancez MeVSono : il propose de reprendre la prise. Cliquez sur <strong>Récupérer</strong>, puis enregistrez-la en WAV. Avec <strong>Plus tard</strong>, vous la retrouvez dans <strong>Fichier › Récupérer une prise non enregistrée…</strong> Un enregistrement encore en cours au moment de l’arrêt est perdu.</dd>
 <dt>La barre du micro reste basse, ou indique « Pleine échelle ».</dt>
 <dd>Vérifiez l’entrée choisie et le gain du microphone. En cas de pleine échelle répétée, réduisez le gain ou éloignez le micro. Pendant l’analyse, « Sommets à pleine échelle » signale des plateaux compatibles avec un écrêtage dans l’extrait.</dd>
 <dt>La lecture est silencieuse ou s’arrête au retrait du casque.</dt>
@@ -340,7 +342,7 @@ theme = light</code></pre>
 
 <section id="apropos">
 <h2>Assistance, version et licence</h2>
-<p>En cas de fermeture imprévue, le message indique où a été écrit <code>mevsono.log</code>. Le journal, à côté de <code>mevsono.ini</code>, conserve la dernière erreur. Pour signaler un problème de mesure, précisez le fichier ou la prise, l’intervalle A–B, la voie, le mode et ce qui apparaît à l’écran. Indiquez aussi le système et la version donnée dans <strong>Aide › À propos de MeVSono…</strong> Joignez le journal s’il est disponible.</p>
+<p>En cas de fermeture imprévue, le message indique où a été écrit <code>mevsono.log</code>. Le journal, à côté de <code>mevsono.ini</code>, garde la date et le détail de chaque erreur. Pour signaler un problème de mesure, précisez le fichier ou la prise, l’intervalle A–B, la voie, le mode et ce qui apparaît à l’écran. Indiquez aussi le système et la version donnée dans <strong>Aide › À propos de MeVSono…</strong> Joignez le journal s’il est disponible.</p>
 <p>MeVSono est un logiciel libre de Rémi MEVAERE, distribué sous licence MIT. La fenêtre <strong>À propos de MeVSono…</strong> présente les composants, dont Qt, Qt Multimedia et FFmpeg. <strong>À propos de Qt…</strong> donne les conditions de licence de Qt. Sous Windows, les licences des bibliothèques livrées se trouvent dans <code>licences</code>, à côté du programme.</p>
 <p>Pour contacter l’auteur, écrivez à <a href="mailto:suite@sciences-physiques.net">suite@sciences-physiques.net</a>.</p>
 </section>
