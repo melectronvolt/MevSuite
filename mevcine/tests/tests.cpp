@@ -1361,6 +1361,13 @@ private slots:
         v.attend_anticipation();
         QVERIFY(v.en_cache(9) && !v.en_cache(8));
         QCOMPARE(*v.image(9), sequentielles[8]);
+        // Une image demandée avant l'oubli ne revient pas dans le cache après lui.
+        for (int i = 0; i < 20; ++i) {
+            v.anticipe(9);
+            v.oublie_cache_et_flux();
+            v.attend_anticipation();
+            QVERIFY(!v.en_cache(9));
+        }
         v.anticipe(0);
         v.anticipe(17);
         v.oublie_cache_et_flux();

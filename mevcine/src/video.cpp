@@ -597,6 +597,7 @@ void LecteurVideo::vide_cache()
 
 void LecteurVideo::oublie_cache_et_flux()
 {
+    attend_anticipation(); // une image demandée avant l'appel ne doit pas revenir dans le cache après
     const std::lock_guard verrou(m_verrou);
     vide_cache();
     m_flux.reset();
