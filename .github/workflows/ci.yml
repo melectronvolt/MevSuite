@@ -91,6 +91,39 @@ jobs:
             build/rendus-tests
           if-no-files-found: ignore
 
+  # Mêmes essais, avec les contrôles de mémoire et de calcul de Clang : un débordement ou un objet utilisé
+  # après sa destruction arrête l'essai. Ils ont déjà porté sur la branche main quand une étiquette est posée.
+  memoire:
+    name: Contrôles de mémoire (${{ matrix.app }})
+    if: github.server_url == 'https://github.com' && !startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-24.04
+    container: fedora:45
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [mevpix, mevcine, mevreg, mevsono]
+    env:
+      # Les fuites annoncées viennent de Qt, de Python et des polices, pas des logiciels.
+      ASAN_OPTIONS: detect_leaks=0
+      UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
+    steps:
+      - uses: actions/checkout@v7
+      - name: Outils
+        run: |
+          dnf install -y -q "https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-$(rpm -E %fedora).noarch.rpm"
+          dnf install -y -q --allowerasing \
+            cmake ninja-build clang compiler-rt \
+            qt6-qtbase-devel qt6-qtsvg-devel qt6-qtmultimedia-devel qt6-qtimageformats \
+            python3-devel python3-numpy ffmpeg ffmpeg-devel dejavu-sans-fonts
+      - name: Compilation
+        run: |
+          cmake -S ${{ matrix.app }} -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_CXX_COMPILER=clang++ \
+            -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer"
+          cmake --build build
+      - name: Tests
+        run: ctest --test-dir build --output-on-failure --timeout 1500
+
   windows:
     name: Windows x64 (${{ matrix.app }})
     if: github.server_url == 'https://github.com'

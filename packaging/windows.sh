@@ -52,8 +52,8 @@ verifie_libheif_msys2() {
 }
 OPTIONS=()
 if [ "$APP" = mevcine ] || [ "$APP" = mevsono ]; then
-    FFMPEG_WINDOWS=ffmpeg-n$FFMPEG_VERSION-latest-win64-lgpl-shared-$FFMPEG_VERSION
-    archive=$(telecharge_ffmpeg "$FFMPEG_WINDOWS.zip")
+    FFMPEG_WINDOWS=$(nom_ffmpeg win64)
+    archive=$(telecharge_ffmpeg win64 zip)
     FFMPEG_DIR=$BUILD/$FFMPEG_WINDOWS
     mkdir -p "$BUILD"
     unzip -qo "$archive" -d "$BUILD"

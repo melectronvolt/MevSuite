@@ -11,12 +11,17 @@ mkdir -p "$DIST" "$CACHE"
 DIST=$(cd "$DIST" && pwd)
 CACHE=$(cd "$CACHE" && pwd)
 
-# ffmpeg LGPL de BtbN (https://github.com/BtbN/FFmpeg-Builds) pour Linux et Windows.
-# L'empreinte est vérifiée avec le fichier checksums.sha256 publié à côté.
-FFMPEG_URL=https://github.com/BtbN/FFmpeg-Builds/releases/download/latest
-# Utilisée par appimage.sh et windows.sh qui chargent ce fichier.
-# shellcheck disable=SC2034
+# ffmpeg LGPL de BtbN (https://github.com/BtbN/FFmpeg-Builds) pour Linux et Windows. L'état est figé : deux
+# fabrications de la même version contiennent le même ffmpeg. BtbN garde deux ans l'état du dernier jour de
+# chaque mois et seulement deux semaines les autres. Pour en changer, reprendre ces quatre valeurs sur la page
+# de l'état choisi (les empreintes sont dans son fichier checksums.sha256).
+FFMPEG_URL=https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-11-30-12-45
 FFMPEG_VERSION=9.1
+FFMPEG_ETAT=n9.1-7-gb19b76de55
+declare -A FFMPEG_SHA256=(
+    [linux64.tar.xz]=aa4a7da5ba80ffa819dd4eed785a40a5b3e28b513d72e48670208ec8f2afbbfc
+    [win64.zip]=6a8af335105d39a89a4314b03d913e5e2d37a54301ba3c88e9d4a02b04fdced7
+)
 
 # libheif (photos HEIC de MeVPix), compilée avec son seul décodeur HEVC, libde265, pour Windows et l'AppImage
 LIBHEIF_VERSION=1.23.7
@@ -73,18 +78,17 @@ telecharge() {
     fi
 }
 
-# télécharge l'archive ffmpeg $1 de BtbN, vérifiée par son checksums.sha256 ; affiche son chemin
+# nom du dossier contenu dans l'archive ffmpeg de la plateforme $1 (linux64, win64)
+nom_ffmpeg() {
+    echo "ffmpeg-$FFMPEG_ETAT-$1-lgpl-shared-$FFMPEG_VERSION"
+}
+
+# télécharge l'archive ffmpeg de la plateforme $1, au format $2 (tar.xz, zip) ; affiche son chemin
 telecharge_ffmpeg() {
-    local archive=$1 dossier=$CACHE/ffmpeg attendu
-    mkdir -p "$dossier" || return 1
-    curl -fsSL --retry 3 -o "$dossier/checksums.sha256" "$FFMPEG_URL/checksums.sha256" || return 1
-    attendu=$(awk -v f="$archive" '$2 == f { print $1 }' "$dossier/checksums.sha256")
-    if [ -z "$attendu" ]; then
-        echo "Archive absente de la liste de BtbN : $archive" >&2
-        return 1
-    fi
-    telecharge "$FFMPEG_URL/$archive" "$dossier/$archive" "$attendu" || return 1
-    echo "$dossier/$archive"
+    local archive
+    archive=$(nom_ffmpeg "$1").$2
+    telecharge "$FFMPEG_URL/$archive" "$CACHE/ffmpeg/$archive" "${FFMPEG_SHA256[$1.$2]}" || return 1
+    echo "$CACHE/ffmpeg/$archive"
 }
 
 # bibliothèque standard de Python ($1 : dossier lib/python3.X) copiée dans $2, sans les tests, les

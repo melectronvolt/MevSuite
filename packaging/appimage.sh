@@ -59,8 +59,8 @@ BUILD=$CACHE/$APP-appimage
 APPDIR=$BUILD/AppDir
 OPTIONS=()
 if [ "$APP" = mevcine ]; then
-    FFMPEG_LINUX=ffmpeg-n$FFMPEG_VERSION-latest-linux64-lgpl-shared-$FFMPEG_VERSION
-    archive=$(telecharge_ffmpeg "$FFMPEG_LINUX.tar.xz")
+    FFMPEG_LINUX=$(nom_ffmpeg linux64)
+    archive=$(telecharge_ffmpeg linux64 tar.xz)
     mkdir -p "$BUILD"
     tar -xJf "$archive" -C "$BUILD"
     FFMPEG_DIR=$BUILD/$FFMPEG_LINUX
