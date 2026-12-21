@@ -31,6 +31,7 @@ Les changements visibles des logiciels de MevSuite, du plus récent au plus anci
 
 - Un script Python qui affiche un caractère impossible à écrire garde le reste de son texte, et le
   script suivant s’exécute normalement.
+- Un script qui remplace une fonction de base de Python (`len`, `print`…) ne gêne plus le suivant.
 
 ### MeVSono
 

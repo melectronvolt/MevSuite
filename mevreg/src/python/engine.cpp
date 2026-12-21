@@ -62,6 +62,16 @@ if not hasattr(np, "trapezoid"):
 if not hasattr(np, "trapz"):
     np.trapz = np.trapezoid
 
+_noms_de_base = dict(builtins.__dict__)
+
+def _retablit_les_bases():
+    """Tous les scripts partagent les fonctions de base de Python (len, print…). Un script qui en remplace une
+    dans le module builtins ne doit gêner ni MeVReg ni le script suivant."""
+    bases = builtins.__dict__
+    for nom in [n for n in bases if n not in _noms_de_base]:
+        del bases[nom]
+    bases.update(_noms_de_base)
+
 def _pas_d_input(*args, **kwargs):
     raise RuntimeError("input() n'est pas disponible : utilisez plutôt un paramètre réglable par curseur")
 
@@ -102,6 +112,7 @@ def _capturer(g, depart, precedentes):
         _mevreg._auto(name, value)
 
 def _mevreg_run(code, grandeurs, parametres, dossier):
+    _retablit_les_bases() # un arrêt demandé au mauvais moment a pu empêcher de le faire
     sortie = io.StringIO()
     flux_initiaux = sys.stdout, sys.stderr
     sys.stdout = sys.stderr = sortie
@@ -126,7 +137,10 @@ def _mevreg_run(code, grandeurs, parametres, dossier):
         for nom, valeur in parametres:
             variables[nom] = valeur
         mevreg._debut(dossier, precedentes)
-        exec(compile(code, "<script>", "exec"), variables)
+        try:
+            exec(compile(code, "<script>", "exec"), variables)
+        finally:
+            _retablit_les_bases()
         _capturer(variables, valeurs_initiales, precedentes)
         plt._envoyer_figures()
     except BaseException as exc:

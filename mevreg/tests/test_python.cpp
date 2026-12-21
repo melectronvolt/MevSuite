@@ -360,6 +360,17 @@ mr.ouvrir("G")
         QVERIFY(out.error->message.contains(u"ZeroDivisionError"_s));
     }
 
+    void fonctions_de_base_retablies()
+    {
+        ScriptOutput out = lance(u"import builtins\nbuiltins.len = None\nbuiltins.inconnu = 3\nx = [1, 2]\nprint('fin')\n"_s);
+        QVERIFY2(!out.error, qPrintable(out.error ? out.error->message : QString()));
+        QCOMPARE(out.stdoutText, u"fin\n"_s);
+        QCOMPARE(out.quantities.size(), size_t(1));
+        out = lance(u"import builtins\nprint(len([1, 2]), hasattr(builtins, 'inconnu'))\n"_s);
+        QVERIFY2(!out.error, qPrintable(out.error ? out.error->message : QString()));
+        QCOMPARE(out.stdoutText, u"2 False\n"_s);
+    }
+
     /// Un demi-caractère UTF-16 ne s'écrit pas en UTF-8 : le reste du texte est gardé, et le script suivant
     /// s'exécute normalement.
     void textes_impossibles_a_ecrire()
