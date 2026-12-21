@@ -2,6 +2,47 @@
 
 Les changements visibles des logiciels de MevSuite, du plus récent au plus ancien.
 
+## [0.6.5] — 2026-12-22
+
+### Toute la suite
+
+- Le journal des erreurs garde les erreurs successives, avec leur date. MeVPix, MeVReg et MeVSono ne
+  gardaient que la dernière.
+
+### MeVPix
+
+- On peut recadrer la photo avant de mesurer : le nouvel outil « Recadrer » garde à l’écran la seule
+  zone utile, agrandie. Tracez un cadre, ajustez ses bords ou ses coins, puis validez. L’étalonnage, les
+  mesures et le profil ne changent pas, et « Revenir à toute l’image » rétablit la photo entière.
+- La séance garde le cadre et la photo complète. L’image annotée ne montre que la zone recadrée.
+- Après une panne, MeVPix propose de reprendre la séance qui n’était pas enregistrée. On la retrouve
+  aussi dans « Fichier › Récupérer une séance non enregistrée… ».
+
+### MeVCine
+
+- La lecture est fluide avec les vidéos de téléphone en 4K, en HDR ou filmées en hauteur, même sur un
+  ordinateur modeste : l’image suivante se prépare pendant que la fenêtre affiche la précédente.
+- Le suivi automatique prépare lui aussi l’image suivante à l’avance.
+- Changer le découpage après avoir pointé ne bloque plus le pointage. Si des points se trouvent sur des
+  images retirées, MeVCine propose de les effacer ou de garder le découpage précédent.
+- Un clic refusé parce que l’image est trop loin de la précédente l’explique dans la barre d’état.
+
+### MeVReg
+
+- Un script Python qui affiche un caractère impossible à écrire garde le reste de son texte, et le
+  script suivant s’exécute normalement.
+
+### MeVSono
+
+- La période d’un son grave un peu bruité est de nouveau mesurée. Le bruit du microphone pouvait la
+  faire disparaître alors que la fondamentale était trouvée.
+- Après une panne, MeVSono propose de reprendre une prise de son qui n’était pas sauvegardée. On la
+  retrouve aussi dans « Fichier › Récupérer une prise non enregistrée… ».
+
+### Installation
+
+- Le ffmpeg joint à MeVCine et MeVSono est une version figée, vérifiée par son empreinte.
+
 ## [0.6.4] — 2026-12-20
 
 ### MeVCine

@@ -16,7 +16,7 @@ les archives portables et leurs sommes de contrôle sont distribués dans les re
 | **MeVReg** | traiter les données d'un TP : tableur de grandeurs, graphes, modélisation, incertitudes, Python intégré | français | MIT |
 | **MeVSono** | analyser un son : signal, mesure de la période, spectre, fondamentale et harmoniques | français, anglais | MIT |
 
-Les quatre logiciels partagent des conventions d’interface et portent le numéro de version 0.6.4.
+Les quatre logiciels partagent des conventions d’interface et portent le numéro de version 0.6.5.
 Les nouveautés de cette version figurent dans le
 [journal des modifications](CHANGELOG.md).
 
@@ -100,7 +100,7 @@ https://github.com/melectronvolt/MevSuite/releases/latest/download/SHA256SUMS.tx
 
 Chaque version et ses notes sont dans les
 [Releases](https://github.com/melectronvolt/MevSuite/releases). Chaque fichier y est
-publié deux fois : avec son numéro de version (`MeVCine-0.6.4-windows-x64-setup.exe`), pour
+publié deux fois : avec son numéro de version (`MeVCine-0.6.5-windows-x64-setup.exe`), pour
 garder une version précise, et sans (`MeVCine-windows-x64-setup.exe`), pour les liens ci-dessus.
 
 ## Installer
@@ -150,8 +150,8 @@ et le ffmpeg du système.
   `https://github.com/melectronvolt/MevSuite/releases/latest/download/<fichier sans version>`
   (adresses complètes dans « Télécharger »). Pour connaître le numéro de la dernière version :
   `https://api.github.com/repos/melectronvolt/MevSuite/releases/latest` renvoie un JSON dont le
-  champ `tag_name` le donne (`v0.6.4`) ; sans l'API, l'adresse
-  `https://github.com/melectronvolt/MevSuite/releases/latest` redirige vers `…/releases/tag/v0.6.4`.
+  champ `tag_name` le donne (`v0.6.5`) ; sans l'API, l'adresse
+  `https://github.com/melectronvolt/MevSuite/releases/latest` redirige vers `…/releases/tag/v0.6.5`.
 - **Réglages imposés (MeVPix, MeVSono).** Un fichier `<logiciel>.ini` à côté du programme sous
   Windows, ou `/etc/MeVSuite/<logiciel>.ini` sous Linux, peut imposer des valeurs au démarrage.
   Pour MeVPix sous Linux, si ce fichier est absent, le programme cherche aussi à côté de l’exécutable.
@@ -171,6 +171,9 @@ action en cours n’utilise cette touche. Dans MeVCine, **F11** seul reste rése
   formats d’image correspond aux lecteurs installés sur le poste.
 - **Réglages** : un seul dossier pour les quatre logiciels, `~/.config/MeVSuite/` sous Linux,
   `%APPDATA%\MeVSuite\` sous Windows, avec un fichier par logiciel (`mevpix.ini`…).
+- **Travail non enregistré** : après une panne, chaque logiciel propose de reprendre le travail en cours
+  (menu Fichier, « Récupérer… »). La copie de secours est dans ce même dossier ; elle est supprimée dès que
+  le travail est enregistré ou abandonné.
 - **Erreurs** : après une erreur imprévue ou un plantage, le logiciel note la cause dans son journal
   (`mevpix.log`, `mevcine.log`, `mevreg.log`, `mevsono.log`, dans ce même dossier) et dit où le
   trouver. Joindre ce fichier à un signalement : suite@sciences-physiques.net.
