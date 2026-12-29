@@ -2,6 +2,13 @@
 
 Les changements visibles des logiciels de MevSuite, du plus récent au plus ancien.
 
+## Non publié
+
+### MeVCine
+
+- Ouvrir une autre vidéo après avoir commencé un pointage, puis choisir « Continuer sans enregistrer »,
+  ne fait plus planter le logiciel.
+
 ## [0.6.5] — 2026-12-22
 
 ### Toute la suite

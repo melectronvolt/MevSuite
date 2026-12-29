@@ -1594,6 +1594,9 @@ void App::affiche_dialogues()
     // ni caché derrière le plein écran
     quitte_plein_ecran();
     const Dialogue &d = dialogues.front();
+    // La réponse est traitée au tour suivant de la boucle d'événements (QueuedConnection) : elle peut
+    // ouvrir un sélecteur de fichiers ou une vidéo, donc d'autres boucles, pendant lesquelles la boîte
+    // serait détruite alors que Qt n'a pas fini d'y traiter le clic. ferme_dialogue la détruit ensuite.
     if (d.type == Dialogue::Type::Echelle) {
         auto *boite = new DialogueEchelle(d.saisie, d.unite, d.texte, this);
         connect(boite, &QDialog::finished, this, [this, boite](int r) {
@@ -1602,7 +1605,7 @@ void App::affiche_dialogues()
                 valide_longueur_etalon(boite->longueur().metres());
             }
             ferme_dialogue(r == QDialog::Accepted);
-        });
+        }, Qt::QueuedConnection);
         m_boite = boite;
     } else {
         auto *boite = new QMessageBox(this);
@@ -1645,16 +1648,17 @@ void App::affiche_dialogues()
             if (boite->checkBox() && !dialogues.empty() && dialogues.front().apres)
                 dialogues.front().apres->conserver_repere = boite->checkBox()->isChecked();
             ferme_dialogue(role == QMessageBox::AcceptRole || role == QMessageBox::DestructiveRole);
-        });
+        }, Qt::QueuedConnection);
         m_boite = boite;
     }
-    m_boite->setAttribute(Qt::WA_DeleteOnClose);
     m_boite->setWindowModality(Qt::WindowModal);
     m_boite->open();
 }
 
 void App::ferme_dialogue(bool ok)
 {
+    if (m_boite)
+        m_boite->deleteLater();
     m_boite = nullptr;
     if (dialogues.empty())
         return;

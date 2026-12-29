@@ -809,6 +809,57 @@ private slots:
         }
     }
 
+    /// « Continuer sans enregistrer » puis choisir une autre vidéo : la boîte de confirmation reste
+    /// entière tant que Qt traite le clic, même si l'action ouvre d'autres boucles d'événements
+    void autre_video_apres_confirmation()
+    {
+        auto app = fenetre(outils::mire(16), Mode::Expert);
+        App &a = *app;
+        const bool sans_dialogues_natifs = QApplication::testAttribute(Qt::AA_DontUseNativeDialogs);
+        QApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
+        const auto retablit = qScopeGuard([=] {
+            QApplication::setAttribute(Qt::AA_DontUseNativeDialogs, sans_dialogues_natifs);
+        });
+        const QString autre = temporaire(u"autre-video.avi"_s);
+        QVERIFY(QFile::copy(outils::mire(16), autre));
+        a.lance_pointage();
+        clic_image(a, {60, 115});
+        QCOMPARE(a.pointage.nb_images_pointees(), 1);
+
+        a.choisit_video_dossier_prefere();
+        QTRY_VERIFY(qobject_cast<QMessageBox *>(a.dialogue_affiche()));
+        const QPointer<QDialog> boite = a.dialogue_affiche();
+        QPointer<QAbstractButton> continuer = bouton(a, u"Continuer sans enregistrer"_s);
+        QVERIFY(continuer);
+        bool clic_en_traitement = false, choisi = false, action_pendant_le_clic = false;
+        QTimer minuterie;
+        connect(&minuterie, &QTimer::timeout, app.get(), [&] {
+            auto *choix = qobject_cast<QFileDialog *>(QApplication::activeModalWidget());
+            if (!choix || choisi)
+                return;
+            choisi = true;
+            action_pendant_le_clic = clic_en_traitement;
+            QTimer::singleShot(5000, choix, &QDialog::reject);
+            choix->setDirectory(QFileInfo(autre).absolutePath());
+            if (auto *nom = choix->findChild<QLineEdit *>(u"fileNameEdit"_s))
+                nom->setText(QFileInfo(autre).fileName());
+            QMetaObject::invokeMethod(choix, "accept", Qt::QueuedConnection);
+        });
+        minuterie.start(20);
+        // le clic arrive par la boucle d'événements, comme celui de la souris
+        QTimer::singleShot(0, app.get(), [&] {
+            clic_en_traitement = true;
+            QTest::mouseClick(continuer, Qt::LeftButton);
+            clic_en_traitement = false;
+        });
+        QTRY_VERIFY_WITH_TIMEOUT(choisi && !clic_en_traitement && a.fichier_video == autre, 15000);
+        // l'action attend que le clic soit entièrement traité
+        QVERIFY(!action_pendant_le_clic);
+        QTRY_VERIFY(!boite);
+        QVERIFY(!a.dialogue_affiche());
+        QCOMPARE(a.pointage.nb_images_pointees(), 0);
+    }
+
     /// La page sans vidéo (ouvrir une vidéo) est épurée et tient sans chevauchement dans la fenêtre à
     /// sa taille minimale, dans chaque langue et dans chaque thème
     void pages_d_accueil_a_la_taille_minimale()
