@@ -1377,12 +1377,16 @@ private slots:
         QCOMPARE(a.pointage.image_finale(), 10);
         QCOMPARE(a.index, 11);
 
-        // un pointage hors des images voisines est refusé
-        a.change_image(20);
+        // un pointage plus loin laisse un trou, et s'annule comme les autres
+        a.va_a_image(20);
         a.rafraichit();
         clic_image(a, {100, 100});
+        QCOMPARE(a.pointage.image_finale(), 20);
+        QCOMPARE(a.pointage.nb_images_pointees(), 11);
+        QVERIFY(clique(a, u"Annuler le dernier point (Ctrl+Z)"_s));
+        QCOMPARE(a.index, 20);
         QCOMPARE(a.pointage.image_finale(), 10);
-        a.change_image(11);
+        a.va_a_image(11);
         a.rafraichit();
 
         // les trajectoires, avec les vecteurs vitesse
@@ -2553,7 +2557,8 @@ private slots:
         QVERIFY(!a.decoupage_en_cours());
         QVERIFY(affiche(a, u"Images 3 à 6 · cadre de 240 × 140 px"_s));
         QCOMPARE(a.region_affichee(), QRectF(20, 60, 240, 140));
-        QCOMPARE(a.index, 6);
+        // le pointage commencera sur la première image choisie
+        QCOMPARE(a.index, 3);
         QVERIFY(clique(a, u"Démarrer le pointage"_s));
         a.va_a_image(1);
         a.rafraichit();
@@ -2630,12 +2635,6 @@ private slots:
             QCOMPARE(a.pointage.nb_images_pointees(), 5);
             QCOMPARE(a.debut_decoupe(), 1);
             QCOMPARE(a.fin_decoupe(), 28);
-            // Loin des points, le clic est refusé avec l'image où continuer.
-            a.va_a_image(20);
-            a.rafraichit();
-            clic_image(a, {100, 115});
-            QCOMPARE(a.pointage.nb_images_pointees(), 5);
-            QVERIFY2(a.statut.contains(u"allez à l'image 8"_s), qUtf8Printable(a.statut));
             a.va_a_image(8);
             a.rafraichit();
             clic_image(a, {100, 115});
@@ -3169,6 +3168,152 @@ private slots:
         theme::choisit(Qt::ColorScheme::Light);
     }
 
+    /// Le réglage du découpage finit sur la dernière image choisie ; le pointage commence sur la première
+    void pointage_au_debut_de_l_intervalle_data()
+    {
+        QTest::addColumn<bool>("simplifie");
+        QTest::newRow("simplifié") << true;
+        QTest::newRow("expert") << false;
+    }
+
+    void pointage_au_debut_de_l_intervalle()
+    {
+        QFETCH(bool, simplifie);
+        auto app = fenetre(outils::mire(16), simplifie ? Mode::Simplifie : Mode::Expert);
+        App &a = *app;
+        a.pointage.echelle = {{0, 0}, {100, 0}, 1.0};
+        if (simplifie) {
+            a.guide.origine_choisie = a.guide.axes_choisis = true;
+            a.va_a_l_etape(Etape::Video);
+        } else {
+            a.bascule_decoupage();
+        }
+        QVERIFY(a.decoupage_en_cours());
+        a.va_a_image(4);
+        a.fixe_debut();
+        a.va_a_image(12);
+        a.fixe_fin();
+        a.rafraichit();
+        QCOMPARE(a.index, 12);
+        if (simplifie)
+            a.va_a_l_etape(Etape::Origine);
+        else
+            a.bascule_decoupage();
+        QCOMPARE(a.index, 4);
+        // une autre image a pu servir à placer l'origine ou l'étalon
+        a.va_a_image(9);
+        if (simplifie)
+            a.va_a_l_etape(Etape::Pointage);
+        else
+            a.lance_pointage();
+        a.rafraichit();
+        QCOMPARE(a.index, 4);
+        clic_image(a, {84, 115});
+        QCOMPARE(a.pointage.image_initiale(), 4);
+        QCOMPARE(a.index, 5);
+        // une fois des points posés, arrêter et reprendre ne ramène pas au début
+        clic_image(a, {92, 115});
+        if (simplifie) {
+            a.va_a_l_etape(Etape::Echelle);
+            a.va_a_l_etape(Etape::Pointage);
+        } else {
+            a.arrete_pointage();
+            a.lance_pointage();
+        }
+        QCOMPARE(a.index, 6);
+    }
+
+    /// Une image inexploitable se passe avec Page ↓ ou la glissière ; on peut y revenir, et le projet
+    /// garde le trou
+    void passe_une_image_inexploitable_data()
+    {
+        QTest::addColumn<bool>("simplifie");
+        QTest::newRow("simplifié") << true;
+        QTest::newRow("expert") << false;
+    }
+
+    void passe_une_image_inexploitable()
+    {
+        QFETCH(bool, simplifie);
+        auto app = fenetre(outils::mire(16), simplifie ? Mode::Simplifie : Mode::Expert);
+        App &a = *app;
+        a.pointage.echelle = {{0, 0}, {100, 0}, 1.0};
+        if (simplifie) {
+            a.guide.origine_choisie = a.guide.axes_choisis = true;
+            a.va_a_l_etape(Etape::Pointage);
+        } else {
+            a.lance_pointage();
+        }
+        a.rafraichit();
+        clic_image(a, {60, 115});
+        clic_image(a, {68, 115});
+        QCOMPARE(a.index, 3);
+        QTest::keyClick(zone(a), Qt::Key_PageDown);
+        QCOMPARE(a.index, 4);
+        clic_image(a, {84, 115});
+        QCOMPARE(a.index, 5);
+        // un saut plus long, par la glissière
+        for (auto *g : a.findChildren<QSlider *>())
+            if (g->isVisible())
+                g->setValue(10);
+        QCOMPARE(a.index, 10);
+        clic_image(a, {132, 115});
+        QCOMPARE(a.pointage.images_mesurees(), (std::vector<int>{0, 1, 3, 9}));
+        rendu(a, simplifie ? u"35_image_passee"_s : u"52_expert_image_passee"_s);
+        // les dates sont celles des images, et aucune vitesse n'enjambe un trou
+        const auto lignes = a.pointage.lignes_export();
+        QCOMPARE(lignes.size(), 4u);
+        QVERIFY(std::abs(lignes[2].t - 3 * a.pointage.delta_t) < 1e-12);
+        QVERIFY(std::abs(lignes[3].t - 9 * a.pointage.delta_t) < 1e-12);
+        QVERIFY(!a.pointage.vitesse_px(1, 1) && !a.pointage.vitesse_px(1, 3));
+        // le projet rouvert a les mêmes trous
+        const QString projet = temporaire(simplifie ? u"trous-simplifie.mevcine"_s : u"trous-expert.mevcine"_s);
+        a.ecrit_projet(projet);
+        a.charge_projet(projet);
+        a.rafraichit();
+        QVERIFY(a.dialogues.empty());
+        QCOMPARE(a.pointage.images_mesurees(), (std::vector<int>{0, 1, 3, 9}));
+        // l'image passée se pointe plus tard
+        if (!simplifie)
+            a.lance_pointage();
+        a.va_a_image(3);
+        a.rafraichit();
+        clic_image(a, {76, 115});
+        QCOMPARE(a.pointage.images_mesurees(), (std::vector<int>{0, 1, 2, 3, 9}));
+        QVERIFY(a.pointage.vitesse_px(1, 1));
+    }
+
+    /// Avec deux objets, l'un d'eux peut être caché : l'image se quitte après le premier clic
+    void passe_un_objet_cache()
+    {
+        auto app = fenetre(outils::mire(16), Mode::Expert);
+        App &a = *app;
+        a.nombre_objets_demandes = 2;
+        a.ajuste_nombre_objets();
+        a.lance_pointage();
+        a.rafraichit();
+        clic_image(a, {60, 115});
+        QCOMPARE(a.etat, Etat::SerieEnCours);
+        QTest::keyClick(zone(a), Qt::Key_PageDown);
+        QCOMPARE(a.index, 2);
+        QCOMPARE(a.etat, Etat::Pointage);
+        QCOMPARE(a.objet_courant, 1);
+        clic_image(a, {68, 115});
+        clic_image(a, {200, 50});
+        QCOMPARE(a.index, 3);
+        QVERIFY(a.pointage.point_de_l_objet(1, 0) && !a.pointage.point_de_l_objet(2, 0));
+        QVERIFY(a.pointage.point_de_l_objet(1, 1) && a.pointage.point_de_l_objet(2, 1));
+        // de retour sur l'image incomplète, le clic attendu est celui de l'objet qui manque
+        a.va_a_image(1);
+        a.rafraichit();
+        QCOMPARE(a.objet_courant, 2);
+        const auto premier = a.pointage.point_de_l_objet(1, 0);
+        clic_image(a, {192, 50});
+        QVERIFY(a.pointage.point_de_l_objet(2, 0).has_value());
+        QCOMPARE(a.pointage.point_de_l_objet(1, 0), premier);
+        QCOMPARE(a.index, 2);
+    }
+
     void origine_axes_rotation_et_deux_objets()
     {
         auto app = fenetre(outils::mire(16), Mode::Expert);
@@ -3397,6 +3542,48 @@ private slots:
         // le cadre garde l'objet à la même place pendant tout son déplacement
         QCOMPARE(r->taille, QSize(199, 499));
         QCOMPARE(r->decalage, Vecteur(100, 50));
+    }
+
+    /// 60 images par seconde choisies sur le téléphone, 60000/1001 dans la vidéo : le champ affiche
+    /// 59,94, l'infobulle explique l'écart, et la cadence exacte reste celle des calculs
+    void cadence_nominale_du_telephone()
+    {
+        const auto telephone = outils::video_test(
+            u"telephone-60.mp4"_s, {u"-f"_s, u"lavfi"_s, u"-i"_s, u"testsrc2=s=320x240:r=60000/1001:d=1"_s, u"-c:v"_s, u"libx264"_s,
+                                    u"-metadata"_s, u"com.android.capture.fps=60.000000"_s, u"-movflags"_s, u"use_metadata_tags"_s});
+        if (!telephone)
+            QSKIP("libx264 absent");
+        auto app = fenetre(*telephone, Mode::Expert);
+        App &a = *app;
+        const double exacte = 60000.0 / 1001.0;
+        QVERIFY(!a.video->info.cadence_capture);
+        QCOMPARE(a.video->info.cadence_nominale, 60.0);
+        QCOMPARE(a.saisie_cadence, u"59,94"_s);
+        QCOMPARE(a.cadence_prise_de_vue, exacte);
+        QLineEdit *cadence = nullptr;
+        for (auto *champ : a.findChildren<QLineEdit *>()) {
+            if (champ->isVisible() && champ->text() == a.saisie_cadence)
+                cadence = champ;
+        }
+        QVERIFY(cadence);
+        QVERIFY2(cadence->toolTip().contains(u"annonce 60 images"_s), qUtf8Printable(cadence->toolTip()));
+        // valider sans rien changer, ou changer de langue, garde la cadence exacte
+        cadence->setFocus();
+        QTest::keyClick(cadence, Qt::Key_Return);
+        QCOMPARE(a.cadence_prise_de_vue, exacte);
+        QCOMPARE(a.pointage.delta_t, 1.0 / exacte);
+        a.change_langue(Langue::Anglais);
+        a.rafraichit();
+        QCOMPARE(cadence->text(), u"59.94"_s);
+        QVERIFY2(cadence->toolTip().contains(u"reports 60 frames"_s), qUtf8Printable(cadence->toolTip()));
+        a.change_langue(Langue::Francais);
+        a.rafraichit();
+        // une cadence corrigée à la main n'est plus celle du téléphone
+        cadence->selectAll();
+        QTest::keyClicks(cadence, "240");
+        QTest::keyClick(cadence, Qt::Key_Return);
+        QCOMPARE(a.cadence_prise_de_vue, 240.0);
+        QVERIFY(!cadence->toolTip().contains(u"annonce"_s));
     }
 
     void ralenti_et_a_propos()

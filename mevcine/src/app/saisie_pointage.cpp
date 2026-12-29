@@ -19,7 +19,7 @@ bool App::image_affichee() const
     return video && !image.isNull() && image_cle == std::pair{index, video->rotation()};
 }
 
-bool App::saisie_permise() const
+bool App::pointage_ok() const
 {
     if (!image_affichee() || !(etat == Etat::Pointage || etat == Etat::SerieEnCours) || choix_origine)
         return false;
@@ -29,23 +29,6 @@ bool App::saisie_permise() const
     if (simplifie() && !guide.pointage_permis(refait.has_value()))
         return false;
     return true;
-}
-
-bool App::pointage_ok() const
-{
-    return saisie_permise() && !image_a_rejoindre();
-}
-
-std::optional<int> App::image_a_rejoindre() const
-{
-    const auto prem = pointage.image_initiale(), der = pointage.image_finale();
-    if (!prem || !der)
-        return std::nullopt;
-    if (index < *prem - 1)
-        return std::max(*prem - 1, premiere_image());
-    if (index > *der + 1)
-        return std::min(*der + 1, derniere_image());
-    return std::nullopt;
 }
 
 bool App::visee_assistee_active() const
@@ -275,6 +258,27 @@ void App::clic_pointage(Vecteur p, Pointage::Saisie provenance)
     prepare_clic_suivant();
 }
 
+void App::prepare_objet_de_l_image()
+{
+    if (refait || choix_origine || !(etat == Etat::Pointage || etat == Etat::SerieEnCours))
+        return;
+    // image quittée avant le dernier objet : les objets non pointés y restent sans mesure
+    if (etat == Etat::SerieEnCours)
+        passe_a_etat(Etat::Pointage);
+    int objet = 1;
+    if (pointage.nombre_objets() > 1 && std::ranges::any_of(pointage.ligne(index - 1), &Position::has_value)) {
+        while (objet <= pointage.nombre_objets() && (pointage.point_de_l_objet(objet, index - 1) ||
+                                                    Pointage::absence_signalee(pointage.saisie(objet, index - 1))))
+            ++objet;
+        if (objet > pointage.nombre_objets())
+            objet = 1;
+    }
+    if (objet != objet_courant) {
+        objet_courant = objet;
+        prepare_clic_suivant();
+    }
+}
+
 void App::passe_objet_suivant()
 {
     if (objet_courant < pointage.nombre_objets()) {
@@ -430,6 +434,7 @@ void App::lance_pointage()
         ajuste_nombre_objets();
     passe_a_etat(suivi_auto && !simplifie() ? Etat::SelectionMotifs : Etat::Pointage);
     va_a_image(index);
+    revient_au_debut_choisi();
 }
 
 void App::arrete_pointage()

@@ -8,6 +8,13 @@ Les changements visibles des logiciels de MevSuite, du plus récent au plus anci
 
 - Ouvrir une autre vidéo après avoir commencé un pointage, puis choisir « Continuer sans enregistrer »,
   ne fait plus planter le logiciel.
+- Le nombre d’images par seconde s’affiche avec deux décimales au plus (59,94 au lieu de 59,9401). Quand il
+  diffère un peu de celui choisi sur le téléphone, l’infobulle du champ l’explique.
+- Après le choix du début et de la fin de la vidéo, le pointage commence sur la première image choisie, et
+  non plus sur la dernière.
+- On peut passer les images inexploitables pendant le pointage : allez à une autre image (Page ↓, glissière ou
+  numéro d’image) et cliquez. Les dates restent justes. Avec plusieurs objets, on peut quitter une image où
+  l’un d’eux est caché.
 
 ## [0.6.5] — 2026-12-22
 

@@ -22,6 +22,10 @@ QChar separateur_decimal();
 /// la langue (les exports gardent le point)
 QString nombre_local(double v, int p);
 
+/// une cadence à afficher, en images par seconde : deux décimales suffisent (« 59,94 » pour
+/// 60000/1001), sauf pour les cadences très lentes
+QString cadence_locale(double v);
+
 /// l'écriture la plus courte qui redonne exactement le nombre (« 0.04 », « 320 »), pour les fichiers
 /// de projet
 QString texte_reel(double v);

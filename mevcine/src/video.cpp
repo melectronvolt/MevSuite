@@ -197,8 +197,8 @@ std::expected<InformationsVideo, QString> sonde(const QString &chemin, const std
     if (const auto *capture = av_dict_get(f.format->metadata, "com.android.capture.fps", nullptr, 0)) {
         bool ok = false;
         const double c = QString::fromUtf8(capture->value).toDouble(&ok);
-        if (ok && std::isfinite(c) && c > 0.0 && std::abs(c / info.cadence_lecture - 1.0) > 0.1)
-            info.cadence_capture = c;
+        if (ok && std::isfinite(c) && c > 0.0)
+            (std::abs(c / info.cadence_lecture - 1.0) > 0.1 ? info.cadence_capture : info.cadence_nominale) = c;
     }
     return info;
 }

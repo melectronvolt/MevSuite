@@ -39,6 +39,7 @@ void App::bascule_decoupage()
 {
     if (m_edition_decoupage) {
         termine_decoupage();
+        revient_au_debut_choisi();
     } else if (video && (etat == Etat::Preparation || (etat == Etat::Pointage && pointage_arrete)) && !refait) {
         choix_origine = false;
         m_edition_decoupage = true;
@@ -51,6 +52,12 @@ void App::termine_decoupage()
     m_prise = 0;
     va_a_image(index);
     verifie_points_decoupes();
+}
+
+void App::revient_au_debut_choisi()
+{
+    if (duree_decoupee() && !pointage.image_initiale())
+        va_a_image(debut_decoupe());
 }
 
 std::vector<Pointage::Cellule> App::points_hors_decoupage() const
@@ -100,6 +107,7 @@ void App::efface_points_hors_decoupage()
     objet_courant = 1;
     if (etat == Etat::SerieEnCours)
         passe_a_etat(Etat::Pointage);
+    revient_au_debut_choisi();
     affiche_statut(trad("Points effacés. Ctrl+Z permet de les retrouver."), icones::Statut::Reussite);
 }
 
@@ -186,7 +194,10 @@ void App::efface_cadre()
 
 void App::va_a_image(int i)
 {
+    const int avant = index;
     change_image(std::clamp(i, premiere_image(), derniere_image()));
+    if (index != avant)
+        prepare_objet_de_l_image();
 }
 
 Qt::CursorShape App::curseur_decoupage(Vecteur p, double echelle) const
@@ -239,6 +250,7 @@ void App::bascule_lecture()
     // à la fin de l'intervalle (ou de la vidéo), la lecture reprend au début
     if (index == fin_decoupe() || index >= nombre_images_video)
         change_image(debut_decoupe());
+    prepare_objet_de_l_image();
     regle_minuterie_lecture();
     m_lecture.start();
 }
@@ -271,6 +283,7 @@ void App::avance_lecture()
     // la fin continue jusqu'au bout de la vidéo avant de revenir au début.
     const bool au_bout = index == fin_decoupe() || index >= nombre_images_video;
     change_image(au_bout ? debut_decoupe() : index + 1);
+    prepare_objet_de_l_image();
     rafraichit();
     if (image.isNull()) {
         arrete_lecture();

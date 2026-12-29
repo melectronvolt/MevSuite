@@ -284,6 +284,9 @@ public:
     void bascule_decoupage();
     /// le réglage du découpage est fini : la vue découpée s'affiche, l'image reste dans l'intervalle
     void termine_decoupage();
+    /// Intervalle choisi et encore aucun point : affiche la première image de l'intervalle, celle où le
+    /// pointage commence. (Le réglage se termine d'ordinaire sur la dernière.)
+    void revient_au_debut_choisi();
     /// Les points placés hors des images choisies ne pourraient plus être continués : on propose de
     /// les effacer, ou de revenir à l'intervalle précédent.
     void verifie_points_decoupes();
@@ -315,13 +318,12 @@ public:
 
     // pointage
     bool image_affichee() const;
-    /// Un clic sur l'image affichée place un point.
+    /// Un clic sur l'image affichée place un point. Toute image de l'intervalle choisi convient : on peut
+    /// passer celles qui ne sont pas exploitables.
     bool pointage_ok() const;
-    /// L'étape et l'état permettent de pointer, sans tenir compte des points déjà placés.
-    bool saisie_permise() const;
-    /// Les images pointées se suivent. Si l'image affichée est trop loin des points déjà placés,
-    /// renvoie celle où continuer.
-    std::optional<int> image_a_rejoindre() const;
+    /// Après un changement d'image, le prochain clic vise le premier objet qui manque sur une image
+    /// pointée en partie, et l'objet 1 sur les autres.
+    void prepare_objet_de_l_image();
     bool visee_assistee_active() const;
     std::optional<Vecteur> visee_proposee() const;
     /// la cible proposée prolonge seulement le mouvement : le mobile n'a pas été reconnu
@@ -358,6 +360,9 @@ public:
     void ajuste_nombre_objets();
     /// La touche Entrée ou la sortie du champ valide la cadence dans les deux modes.
     void relie_saisie_cadence(QLineEdit *champ);
+    /// l'infobulle du champ « Images par seconde » : d'où vient le nombre, et pourquoi il diffère un
+    /// peu de celui choisi sur le téléphone
+    QString aide_cadence() const;
     /// Vérifie le nombre d'images par seconde saisi, et en déduit l'intervalle de temps entre deux
     /// images. Les mesures sont gardées : leurs dates sont recalculées.
     void controle_cadence();

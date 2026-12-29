@@ -150,6 +150,11 @@ QString nombre_local(double v, int p)
     return texte_significatif(v, p).replace(u'.', separateur_decimal());
 }
 
+QString cadence_locale(double v)
+{
+    return nombre_local(v >= 10.0 ? std::round(v * 100.0) / 100.0 : v, 6);
+}
+
 QString texte_reel(double v)
 {
     return QString::fromStdString(std::format("{}", v));

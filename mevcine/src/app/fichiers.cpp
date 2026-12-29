@@ -419,7 +419,7 @@ void App::charge_projet(const QString &fichier)
         pointage.origine = ecran_vers_image(*o);
     if (const auto dt = c.valeur_reelle(u"deltat"_s); dt && std::isfinite(*dt) && *dt > 0.0 && std::isfinite(1.0 / *dt)) {
         cadence_prise_de_vue = 1.0 / *dt;
-        saisie_cadence = nombre_local(cadence_prise_de_vue, 6);
+        saisie_cadence = cadence_locale(cadence_prise_de_vue);
     }
     nombre_objets_demandes = static_cast<int>(std::clamp<qint64>(c.valeur_entiere(u"nb_obj"_s).value_or(1), 1, 20));
     Echelle echelle;

@@ -48,7 +48,7 @@ TableauMesures::TableauMesures(App &app, QWidget *parent, Presentation presentat
         // Qt envoie le premier clic avant le double-clic. Rec doit revenir à l’image de départ.
         m_image_avant_clic = m_app.index;
         efface_apercu();
-        m_app.change_image(m_affiche.images.at(ligne) + 1);
+        m_app.va_a_image(m_affiche.images.at(ligne) + 1);
         m_app.rafraichit();
     });
     connect(m_table, &QTableWidget::cellDoubleClicked, this, [this](int ligne, int colonne) {

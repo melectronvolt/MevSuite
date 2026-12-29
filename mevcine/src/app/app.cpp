@@ -418,7 +418,8 @@ bool App::onglets_actifs() const
 
 bool App::controle_image_actif() const
 {
-    return (etat == Etat::Preparation || etat == Etat::Pointage) && !refait;
+    // y compris entre deux objets : l'un d'eux peut être invisible sur cette image
+    return (etat == Etat::Preparation || etat == Etat::Pointage || etat == Etat::SerieEnCours) && !refait;
 }
 
 bool App::repere_modifiable() const
@@ -490,12 +491,12 @@ bool App::ouvre_video(const QString &chemin_donne, int rotation, int derniere_me
     signature_source = seance::signature_video(chemin);
     image_cle.reset();
     image = QImage();
-    saisie_cadence = nombre_local(cadence_prise_de_vue, 6);
+    saisie_cadence = cadence_locale(cadence_prise_de_vue);
     if (etat != Etat::SansVideo)
         passe_a_etat(Etat::SansVideo);
     reinitialise_mesures();
     if (info.cadence_capture) {
-        const QString filmee = nombre_local(*info.cadence_capture, 6), lue = nombre_local(info.cadence_lecture, 6);
+        const QString filmee = cadence_locale(*info.cadence_capture), lue = cadence_locale(info.cadence_lecture);
         if (*info.cadence_capture > info.cadence_lecture)
             message(trad("Vidéo au ralenti"),
                     trad("Cette vidéo au ralenti a été filmée à {} images par seconde, et se lit à {} images par seconde.\n\n"
@@ -691,15 +692,36 @@ void App::relie_saisie_cadence(QLineEdit *champ)
     });
 }
 
+QString App::aide_cadence() const
+{
+    QString aide = trad("Le nombre d'images par seconde est détecté automatiquement. Pour une vidéo au ralenti, "
+                        "indiquez la cadence de prise de vue (par exemple 240).");
+    if (!video || !video->info.cadence_nominale)
+        return aide;
+    // l'explication ne vaut que pour la cadence détectée, pas pour une cadence corrigée à la main
+    const double lue = video->info.cadence_lecture;
+    const QString annoncee = cadence_locale(*video->info.cadence_nominale), affichee = cadence_locale(lue);
+    if (annoncee != affichee && std::abs(cadence_prise_de_vue / lue - 1.0) < 1e-9)
+        aide += u"\n\n"_s + trad("Le téléphone annonce {} images par seconde, mais la cadence enregistrée dans la vidéo est "
+                                "un peu différente : {}. C'est normal, et c'est elle qui sert aux calculs.", annoncee, affichee);
+    return aide;
+}
+
 void App::controle_cadence()
 {
+    // champ quitté sans changement : la cadence exacte (60000/1001) n'est pas remplacée par sa valeur
+    // affichée, arrondie
+    if (saisie_cadence == cadence_locale(cadence_prise_de_vue)) {
+        statut.clear();
+        return;
+    }
     const auto v = lit_reel(saisie_cadence);
     if (v && *v > 0.0 && std::isfinite(*v) && std::isfinite(1.0 / *v)) {
         cadence_prise_de_vue = *v;
         pointage.delta_t = 1.0 / *v;
         statut.clear();
     } else {
-        saisie_cadence = nombre_local(cadence_prise_de_vue, 6);
+        saisie_cadence = cadence_locale(cadence_prise_de_vue);
         affiche_statut(trad("Le nombre d'images par seconde doit être un nombre positif"), icones::Statut::Erreur);
     }
 }
@@ -993,12 +1015,8 @@ void App::geste(const Geste &g, const dessin::Vue &vue)
     } else if (etat == Etat::Pointage || etat == Etat::SerieEnCours) {
         // on pointe au relâchement du bouton, même après un petit glissement
         if ((g.type == T::Clic || g.type == T::FinGlisse) && dans_image(g.position)) {
-            const auto a_rejoindre = image_a_rejoindre();
             if (pointage_ok())
                 clic_pointage(g.position);
-            else if (saisie_permise() && a_rejoindre)
-                affiche_statut(trad("Les images pointées se suivent : allez à l'image {} pour continuer", *a_rejoindre),
-                               icones::Statut::Attention);
         }
     }
     if (g.type == T::Glisse)
@@ -1067,10 +1085,11 @@ void App::ouvre_notice()
 void App::change_langue(std::optional<Langue> l)
 {
     config.definit(u"langue"_s, l ? i18n::code(*l) : QString());
+    const bool cadence_affichee = saisie_cadence == cadence_locale(cadence_prise_de_vue);
     i18n::choisit(l.value_or(i18n::langue_du_systeme()));
     // la valeur affichée du nombre d'images par seconde suit la langue
-    if (const auto v = lit_reel(saisie_cadence); v && std::abs(*v - cadence_prise_de_vue) < 1e-9)
-        saisie_cadence = nombre_local(cadence_prise_de_vue, 6);
+    if (const auto v = lit_reel(saisie_cadence); cadence_affichee || (v && std::abs(*v - cadence_prise_de_vue) < 1e-9))
+        saisie_cadence = cadence_locale(cadence_prise_de_vue);
     prefs::sauve(config);
     maj_qt_traductions();
 }
@@ -1403,7 +1422,7 @@ void App::maj_barre_etat()
         const QString complet = u"%1 · %2 × %3 px · %4"_s.arg(QFileInfo(fichier_video).fileName())
                                     .arg(d.width())
                                     .arg(d.height())
-                                    .arg(trad("{} im/s", nombre_local(cadence_prise_de_vue, 4)));
+                                    .arg(trad("{} im/s", cadence_locale(cadence_prise_de_vue)));
         m_info_video->setText(m_info_video->fontMetrics().elidedText(complet, Qt::ElideMiddle, std::max(width() / 3, 120)));
         m_info_video->setToolTip(QDir::toNativeSeparators(fichier_video));
         m_info_image->setText(trad("Image {} sur {}", index, nombre_images_video));

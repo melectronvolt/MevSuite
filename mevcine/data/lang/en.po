@@ -828,6 +828,10 @@ msgstr "Times are computed with the frame rate of the video. For a slow-motion v
 msgid "Images par seconde :"
 msgstr "Frames per second:"
 
+#: src/app/app.cpp
+msgid "Le téléphone annonce {} images par seconde, mais la cadence enregistrée dans la vidéo est un peu différente : {}. C'est normal, et c'est elle qui sert aux calculs."
+msgstr "The phone reports {} frames per second, but the frame rate recorded in the video is slightly different: {}. This is normal, and it is the one used in the calculations."
+
 #: src/app/guide.cpp:740
 msgid "Cadence variable : les dates réelles des images sont utilisées."
 msgstr "Variable frame rate: the real times of the frames are used."
@@ -1701,8 +1705,8 @@ msgid "cadre de {} × {} px"
 msgstr "box of {} × {} px"
 
 #: src/app/app.cpp
-msgid "Les images pointées se suivent : allez à l'image {} pour continuer"
-msgstr "Marked frames follow one another: go to frame {} to continue"
+msgid "Image inexploitable ? Passez-la avec Page ↓ ou la glissière."
+msgstr "Unusable frame? Skip it with Page Down or the slider."
 
 #: src/app/decoupage.cpp
 msgid "Garder les points hors du nouvel intervalle ?"

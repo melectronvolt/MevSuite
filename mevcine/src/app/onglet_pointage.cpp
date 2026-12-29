@@ -1209,8 +1209,7 @@ void ControlesPointage::actualise()
                                               : trad("{} × {} px · {} image · {} s", d.width(), d.height(), a.nombre_images_video,
                                                      nombre_local(duree, 3)));
     }
-    const QString aide_ips = trad("Le nombre d'images par seconde est détecté automatiquement. Pour une vidéo au ralenti, "
-                                  "indiquez la cadence de prise de vue (par exemple 240).");
+    const QString aide_ips = a.aide_cadence();
     m_ips->setText(trad("Images par seconde :"));
     m_ips->setToolTip(aide_ips);
     m_ips->setEnabled(modifiable);

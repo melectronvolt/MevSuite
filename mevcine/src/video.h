@@ -54,6 +54,9 @@ struct InformationsVideo {
     /// cadence de prise de vue indiquée par le fichier, quand elle diffère de la cadence de lecture
     /// (vidéos au ralenti ou en accéléré des téléphones Android)
     std::optional<double> cadence_capture;
+    /// cadence nominale notée par le téléphone (60 pour 59,94 images par seconde), quand elle est
+    /// proche de la cadence de lecture : elle ne sert qu'à expliquer l'écart
+    std::optional<double> cadence_nominale;
     /// fonction de transfert d'une vidéo HDR
     std::optional<Transfert> hdr;
     /// nom du codec selon FFmpeg (« h264 », « hevc »...)

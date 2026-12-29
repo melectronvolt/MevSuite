@@ -254,6 +254,8 @@ void App::va_a_l_etape(Etape e)
     // en quittant l'étape Vidéo, la vue découpée s'affiche et l'image reste dans l'intervalle choisi
     if (quitte_la_video)
         termine_decoupage();
+    if (quitte_la_video || e == Etape::Pointage)
+        revient_au_debut_choisi();
     if (e == Etape::Pointage) {
         pointage_arrete = false;
         montre_repere_attendu();
@@ -786,6 +788,8 @@ void PageGuide::actualise()
         if (cible)
             m_p_remarque->setText(trad("Cible bleue : mobile reconnu. Cible orange : position seulement prévue, à vérifier. "
                                        "Page ↑ et Page ↓ changent d'image."));
+        else if (mesures > 0)
+            m_p_remarque->setText(trad("Image inexploitable ? Passez-la avec Page ↓ ou la glissière."));
         else if (a.visee_assistee_active())
             m_p_remarque->setText(trad("Pointez toujours le même endroit du mobile, par exemple son centre."));
         else
@@ -801,6 +805,8 @@ void PageGuide::actualise()
         m_p_ralenti_texte->setText(trad("Les dates sont calculées avec la cadence de la vidéo. Pour une vidéo au ralenti, "
                                         "indiquez la cadence de prise de vue (par exemple 240 images par seconde)."));
         m_p_ips->setText(trad("Images par seconde :"));
+        m_p_ips->setToolTip(a.aide_cadence());
+        m_p_saisie_ips->setToolTip(a.aide_cadence());
         if (m_p_saisie_ips->text() != a.saisie_cadence) {
             const QSignalBlocker bloque(m_p_saisie_ips);
             m_p_saisie_ips->setText(a.saisie_cadence);
