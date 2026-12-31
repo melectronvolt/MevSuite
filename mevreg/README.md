@@ -191,8 +191,9 @@ enregistrent des captures de contrôle.
 
 Pour Windows x64, extraire le ZIP en entier sur une clé USB ou dans un dossier et ouvrir
 `mevreg.exe`. Le sous-dossier `profil` reçoit les réglages et les fichiers de récupération
-si le support est accessible en écriture. L'installateur crée un raccourci dans le menu Démarrer
-et utilise le profil Windows de chaque utilisateur. Les deux distributions fonctionnent hors ligne.
+si le support est accessible en écriture. Depuis un partage réseau, MeVReg utilise toujours le profil
+Windows de chaque utilisateur. L'installateur crée un raccourci dans le menu Démarrer
+et utilise lui aussi ce profil. Les deux distributions fonctionnent hors ligne.
 
 La commande `mevreg --selftest` réalise un TP court avec import CSV, loi d’Ohm, FFT complexe,
 calcul matriciel, réouverture du document et export SVG avec graduations personnalisées.

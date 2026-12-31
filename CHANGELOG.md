@@ -16,6 +16,12 @@ Les changements visibles des logiciels de MevSuite, du plus récent au plus anci
   numéro d’image) et cliquez. Les dates restent justes. Avec plusieurs objets, on peut quitter une image où
   l’un d’eux est caché.
 
+### MeVReg
+
+- Lancée depuis un partage réseau, la version portable (`.zip`) garde les réglages et les séances à
+  récupérer dans le profil Windows de chaque élève. Si le dossier du partage était modifiable, tous les
+  postes utilisaient les mêmes.
+
 ## [0.6.5] — 2026-12-22
 
 ### Toute la suite

@@ -14,7 +14,27 @@
 #include <QFile>
 #include <QDir>
 
+#ifdef Q_OS_WIN
+#include <qt_windows.h>
+#endif
+
 using namespace Qt::StringLiterals;
+
+#ifdef Q_OS_WIN
+namespace {
+
+/// Le dossier est sur un partage réseau : adresse \\serveur\partage ou lecteur réseau (Z:).
+bool sur_le_reseau(const QString &dossier)
+{
+    const QString chemin = QDir::toNativeSeparators(QDir(dossier).absolutePath());
+    if (chemin.startsWith(u"\\\\"_s))
+        return true;
+    const std::wstring racine = (chemin.left(2) + u'\\').toStdWString();
+    return GetDriveTypeW(racine.c_str()) == DRIVE_REMOTE;
+}
+
+} // namespace
+#endif
 
 QString fichier_reglages()
 {
@@ -25,7 +45,8 @@ QString fichier_reglages()
     if (!QStandardPaths::isTestModeEnabled()) {
         static const QString portable = []() -> QString {
             const QDir app(QCoreApplication::applicationDirPath());
-            if (!app.exists(u"mevreg.portable"_s) || !app.mkpath(u"profil"_s))
+            // un partage réseau sert à plusieurs élèves : chacun garde son propre profil Windows
+            if (!app.exists(u"mevreg.portable"_s) || sur_le_reseau(app.path()) || !app.mkpath(u"profil"_s))
                 return {};
             const QString dir = app.filePath(u"profil"_s);
             QTemporaryFile essai(QDir(dir).filePath(u".ecriture-XXXXXX"_s));

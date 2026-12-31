@@ -156,7 +156,7 @@ else
 fi
 REGLAGES='Les réglages sont rangés dans %APPDATA%\MeVSuite.'
 if [ "$APP" = mevreg ]; then
-    REGLAGES='Le ZIP conserve les réglages et la récupération dans profil, à côté de mevreg.exe. En installation ou si le dossier est en lecture seule, ils sont dans %APPDATA%\MeVSuite.'
+    REGLAGES='Le ZIP conserve les réglages et la récupération dans profil, à côté de mevreg.exe. Sur un partage réseau, en installation ou si le dossier est en lecture seule, ils sont dans %APPDATA%\MeVSuite.'
 fi
 cat > "$BUILD/LISEZMOI.txt" <<FIN
 $NOM $VERSION — Rémi MEVAERE — suite@sciences-physiques.net
